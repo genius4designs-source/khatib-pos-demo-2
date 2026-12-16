@@ -28,6 +28,7 @@ function renderGate() {
 
 function pickBranch(id) {
   UI.branch = id;
+  applyBranchAccent(id);
   UI.session = { branch: id, at: Date.now() };
   try { sessionStorage.setItem(SKEY, JSON.stringify(UI.session)); } catch (e) {}
   enterShell();
@@ -86,9 +87,34 @@ function refocus(sel) {
   if (el) { el.focus(); try { el.setSelectionRange(el.value.length, el.value.length); } catch (e) {} }
 }
 
+/* ---------- الأرقام: توحيد الأرقام العربية (٠-٩ / ۰-۹) وتحويلها لإنجليزي ---------- */
+const AR_D = /[\u0660-\u0669\u06F0-\u06F9]/;
+function toAsciiDigits(s) {
+  return String(s)
+    .replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+    .replace(/[\u06F0-\u06F9]/g, (d) => String(d.charCodeAt(0) - 0x06F0));
+}
+function cleanNumField(t) {
+  const before = t.value;
+  let v = toAsciiDigits(before).replace(/[^\d.]/g, '');
+  const dot = v.indexOf('.');
+  if (dot > -1) v = v.slice(0, dot + 1) + v.slice(dot + 1).replace(/\./g, '');
+  if (v === before) return;
+  const caret = t.selectionStart;
+  t.value = v;
+  if (caret != null && v.length === before.length) { try { t.setSelectionRange(caret, caret); } catch (e) {} }
+}
+
+/* ---------- لون الفرع: متغير واحد --gold بيتغير مع الفرع ---------- */
+function applyBranchAccent(id) {
+  const el = document.documentElement;
+  if (id) el.dataset.branch = id; else delete el.dataset.branch;
+}
+
 /* ---------- delegated input / change ---------- */
 document.addEventListener('input', (e) => {
   const t = e.target, id = t.id;
+  if (t.dataset && t.dataset.num === '1') cleanNumField(t);
   if (id === 'search') {
     UI.q = t.value;
     const g = $('#products');
@@ -193,7 +219,7 @@ document.addEventListener('click', (e) => {
   const id = t.dataset.id;
   switch (a) {
     case 'pick-branch': pickBranch(id); break;
-    case 'change-branch': UI.session = null; try { sessionStorage.removeItem(SKEY); } catch (er) {} renderGate(); break;
+    case 'change-branch': UI.session = null; applyBranchAccent(null); try { sessionStorage.removeItem(SKEY); } catch (er) {} renderGate(); break;
     case 'nav': UI.view = t.dataset.view; UI.cartOpen = false; render(); break;
     case 'theme': UI.theme = UI.theme === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.theme = UI.theme; DB().settings.theme = UI.theme; Store.save(); renderShell(); break;
     case 'cat': UI.cat = t.dataset.cat; render(); break;
@@ -342,7 +368,7 @@ function boot() {
   document.documentElement.dataset.theme = UI.theme;
   try {
     const s = JSON.parse(sessionStorage.getItem(SKEY) || 'null');
-    if (s && d.branches.some((b) => b.id === s.branch)) { UI.session = s; UI.branch = s.branch; enterShell(); }
+    if (s && d.branches.some((b) => b.id === s.branch)) { UI.session = s; UI.branch = s.branch; applyBranchAccent(s.branch); enterShell(); }
     else renderGate();
   } catch (e) { renderGate(); }
   let bc = null;
