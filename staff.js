@@ -148,6 +148,7 @@ function renderStaff() {
     '</tbody></table></div>' +
     '<div class="card" style="margin-top:14px"><h3 style="margin:0 0 10px;font-size:14px">الصلاحيات بالتفصيل</h3>' +
       '<div class="perm-grid">' +
+        '<div class="perm-head"><span>الصلاحية</span><span>مدير</span><span>كاشير</span></div>' +
         ['بيع', 'خصم', 'مرتجعات', 'مخزون', 'تكويد', 'تقارير', 'موردين', 'مستخدمين', 'إعدادات'].map((lbl, i) => {
           const keys = ['pos', 'discount', 'returns', 'stock', 'code', 'reports', 'suppliers', 'staff', 'settings'];
           const k = keys[i];
@@ -156,7 +157,6 @@ function renderStaff() {
             '<span class="' + (PERMS.cashier.includes(k) ? 'yes' : 'no') + '">' + (PERMS.cashier.includes(k) ? icon('check') : icon('x')) + '</span></div>';
         }).join('') +
       '</div>' +
-      '<div class="perm-head"><span>الصلاحية</span><span>مدير</span><span>كاشير</span></div>' +
     '</div>';
 }
 
