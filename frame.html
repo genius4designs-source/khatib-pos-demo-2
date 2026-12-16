@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>demo frame</title>
+<link rel="stylesheet" href="fonts.css">
+<style>
+  html,body{margin:0;padding:0;background:#0a0b0e;font-family:"IBM Plex Sans Arabic","Cairo",system-ui,sans-serif;color:#e9e6df}
+  .wrap{width:1920px;height:1080px;display:grid;grid-template-columns:1fr 1fr;gap:18px;padding:18px;box-sizing:border-box}
+  .pane{position:relative;border-radius:18px;overflow:hidden;border:1px solid #23252c;background:#0d0f13;
+        transition:transform .9s cubic-bezier(.2,.8,.2,1), box-shadow .9s}
+  .pane.zoom{transform:scale(1.06);box-shadow:0 0 0 2px #c9a75f, 0 30px 80px -20px rgba(201,167,95,.45);z-index:5}
+  .lbl{position:absolute;top:0;right:0;left:0;z-index:9;display:flex;align-items:center;gap:10px;
+       padding:12px 18px;font-size:22px;font-weight:700;background:linear-gradient(180deg,rgba(10,11,14,.96),rgba(10,11,14,.55) 70%,transparent)}
+  .lbl .dot{width:9px;height:9px;border-radius:50%;background:#3ecf8e;box-shadow:0 0 0 4px rgba(62,207,142,.18)}
+  .lbl .tag{margin-right:auto;font-size:14px;font-weight:600;padding:3px 10px;border-radius:999px;background:rgba(201,167,95,.16);color:#e3c483}
+  iframe{position:absolute;inset:0;width:100%;height:100%;border:0;padding-top:56px;box-sizing:border-box}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="pane" id="cashier">
+    <div class="lbl"><span class="dot"></span>شاشة الكاشير <span class="tag">البيع</span></div>
+    <iframe id="f1" src="index.html"></iframe>
+  </div>
+  <div class="pane" id="owner">
+    <div class="lbl"><span class="dot"></span>شاشة صاحب المحل <span class="tag">مباشر</span></div>
+    <iframe id="f2" src="index.html"></iframe>
+  </div>
+</div>
+</body>
+</html>
