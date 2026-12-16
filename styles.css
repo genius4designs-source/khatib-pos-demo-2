@@ -40,6 +40,21 @@ html[data-theme="light"]{
   --shadow-1:0 1px 2px rgba(20,24,33,.06), 0 10px 24px -16px rgba(20,24,33,.25);
   --shadow-2:0 24px 60px -20px rgba(20,24,33,.3);
 }
+/* ===== لون كل فرع (أكسنت) — نفس الهوية، اللون بس بيتغير ===== */
+html[data-theme="dark"][data-branch="b1"]{--gold:#C9A75F; --gold-2:#E7CE95; --gold-ink:#1A1408}
+html[data-theme="light"][data-branch="b1"]{--gold:#9A7526; --gold-2:#B8912F; --gold-ink:#FFFFFF}
+html[data-theme="dark"][data-branch="b2"]{--gold:#A98BD8; --gold-2:#CDB8F0; --gold-ink:#160F22}
+html[data-theme="light"][data-branch="b2"]{--gold:#6E4FA0; --gold-2:#8A6BBD; --gold-ink:#FFFFFF}
+html[data-theme="dark"][data-branch="b3"]{--gold:#86C5E8; --gold-2:#BFE2F6; --gold-ink:#06141D}
+html[data-theme="light"][data-branch="b3"]{--gold:#2A6F9E; --gold-2:#4A93BF; --gold-ink:#FFFFFF}
+/* نقطة لون الفرع على بطاقات البوابة */
+.branch-pick{--acc:var(--gold)}
+.branch-pick[data-id="b1"]{--acc:#C9A75F}
+.branch-pick[data-id="b2"]{--acc:#A98BD8}
+.branch-pick[data-id="b3"]{--acc:#86C5E8}
+html[data-theme="light"] .branch-pick[data-id="b1"]{--acc:#9A7526}
+html[data-theme="light"] .branch-pick[data-id="b2"]{--acc:#6E4FA0}
+html[data-theme="light"] .branch-pick[data-id="b3"]{--acc:#2A6F9E}
 *{box-sizing:border-box}
 html,body{height:100%}
 body{
@@ -90,6 +105,8 @@ svg{display:block}
 .input{height:42px; padding:0 12px; border-radius:11px; background:var(--panel-2); border:1px solid var(--line); color:var(--tx); width:100%; transition:.15s}
 .input:focus{outline:none; border-color:var(--gold); background:var(--panel)}
 .input::placeholder{color:var(--tx-3)}
+/* الأرقام: اتجاه لاتيني عشان الأرقام ماتتقلبش في واجهة عربية */
+.input[data-num]{direction:ltr; text-align:center; unicode-bidi:isolate}
 select.input{appearance:none; padding-left:34px; background-repeat:no-repeat; background-position:left 14px center;
   background-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2388909f' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")}
 input[type="file"].input{padding:7px 10px; font-size:12.5px; color:var(--tx-2)}
