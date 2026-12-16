@@ -117,7 +117,7 @@ function cartFootHTML() {
   const pay = UI.pay || 'cash';
   const cash = Number(UI.cash || 0);
   return '<div class="disc-row"><span class="muted" style="font-size:12.5px">خصم</span>' +
-      '<input class="input" id="disc" type="number" min="0" placeholder="0" value="' + (UI.discount || '') + '">' +
+      '<input class="input" id="disc" type="text" inputmode="decimal" data-num="1" placeholder="0" value="' + (UI.discount || '') + '">' +
       '<span class="dim" style="font-size:12px">ج.م</span></div>' +
     '<div class="trow"><span>الإجمالي</span><b>' + money(t.sub) + '</b></div>' +
     (t.disc ? '<div class="trow"><span>الخصم</span><b style="color:var(--bad)">- ' + money(t.disc) + '</b></div>' : '') +
@@ -128,7 +128,7 @@ function cartFootHTML() {
         return '<button class="pay' + (pay === k ? ' on' : '') + '" data-act="pay" data-pay="' + k + '">' + l + '</button>'; }).join('') +
     '</div>' +
     (pay === 'cash' ? '<div class="cash-in"><span class="dim" style="font-size:12px">المستلم</span>' +
-      '<input class="input" id="cashIn" type="number" placeholder="' + Math.round(t.total) + '" value="' + (UI.cash || '') + '">' +
+      '<input class="input" id="cashIn" type="text" inputmode="decimal" data-num="1" placeholder="' + Math.round(t.total) + '" value="' + (UI.cash || '') + '">' +
       '<span class="dim" style="font-size:12px">ج.م</span></div>' +
       '<div class="change"><span>الباقي</span><b>' + (cash > t.total ? money(cash - t.total) + ' ج.م' : '—') + '</b></div>' : '') +
     '<button class="pay-btn" data-act="checkout"' + (CART.length ? '' : ' disabled') + '>' + icon('check') + 'إتمام البيع <kbd>F4</kbd></button>';
