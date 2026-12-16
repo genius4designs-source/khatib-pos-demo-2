@@ -51,6 +51,15 @@ const NAV = [
   ['settings', 'الإعدادات', 'gear', 'settings'],
 ];
 function navItems() { return NAV.filter((n) => !n[3] || can(n[3])); }
+const MOBILE_NAV = ['pos', 'stock', 'customers', 'reports'];
+function moreSheet() {
+  const rest = navItems().filter((n) => MOBILE_NAV.indexOf(n[0]) === -1);
+  openModal('<div class="modal-head"><h3>المزيد</h3><button class="x" data-act="close-modal">' + icon('x') + '</button></div>' +
+    '<div class="modal-body"><div class="more-grid">' +
+      rest.map(([v, l, ic]) => '<button class="more-item' + (UI.view === v ? ' on' : '') + '" data-act="nav" data-view="' + v + '">' +
+        '<span class="mi-ico">' + icon(ic) + '</span><span>' + l + '</span></button>').join('') +
+    '</div></div>', 'narrow');
+}
 function viewTitle() {
   const n = NAV.find((x) => x[0] === UI.view);
   if (n) return n[1];
@@ -69,7 +78,8 @@ function enterShell() {
 
 function renderShell() {
   $('#rail').innerHTML = logoSlot('sm') +
-    navItems().map(([v, l, ic]) => '<button class="rail-btn' + (UI.view === v ? ' on' : '') + '" data-act="nav" data-view="' + v + '">' + icon(ic) + '<span>' + l + '</span></button>').join('') +
+    navItems().map(([v, l, ic]) => '<button class="rail-btn' + (UI.view === v ? ' on' : '') + '"' + (MOBILE_NAV.indexOf(v) > -1 ? ' data-m="1"' : '') + ' data-act="nav" data-view="' + v + '">' + icon(ic) + '<span>' + l + '</span></button>').join('') +
+    '<button class="rail-btn more-btn" data-act="more-sheet">' + icon('gear') + '<span>المزيد</span></button>' +
     '<span class="rail-sp"></span>' +
     '<button class="rail-btn" data-act="theme">' + icon(UI.theme === 'dark' ? 'sun' : 'moon') + '<span>' + (UI.theme === 'dark' ? 'فاتح' : 'داكن') + '</span></button>';
   const today = todayStats();
@@ -373,7 +383,8 @@ document.addEventListener('click', (e) => {
     case 'po-photo': { const pf = $('#po-photo-input'); if (pf) pf.click(); break; }
     case 'po-photo-rm': if (UI.po) { UI.po.photos.splice(+t.dataset.i, 1); render(); } break;
     case 'change-branch': UI.session = null; applyBranchAccent(null); try { sessionStorage.removeItem(SKEY); } catch (er) {} renderGate(); break;
-    case 'nav': UI.view = t.dataset.view; UI.cartOpen = false; render(); break;
+    case 'nav': UI.view = t.dataset.view; UI.cartOpen = false; if ($('#modalRoot').classList.contains('on')) closeModal(); render(); break;
+    case 'more-sheet': moreSheet(); break;
     case 'theme': UI.theme = UI.theme === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.theme = UI.theme; DB().settings.theme = UI.theme; Store.save(); renderShell(); break;
     case 'cat': UI.cat = t.dataset.cat; render(); break;
     case 'open-size': openSizeSheet(id); break;
