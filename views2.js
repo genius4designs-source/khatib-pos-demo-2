@@ -171,6 +171,36 @@ function saveProduct(pid) {
 }
 
 /* ---------- التقارير ---------- */
+function ownerGauge(pct, label, sub) {
+  const p = clamp(pct, 0, 100);
+  const R = 78, C = 2 * Math.PI * R;
+  const dash = (p / 100) * C * 0.75;
+  return '<div class="gauge">' +
+    '<svg viewBox="0 0 200 200" class="gauge-svg">' +
+      '<circle cx="100" cy="100" r="' + R + '" class="gauge-track" transform="rotate(135 100 100)" ' +
+        'stroke-dasharray="' + (C * 0.75) + ' ' + C + '" />' +
+      '<circle cx="100" cy="100" r="' + R + '" class="gauge-fill" transform="rotate(135 100 100)" ' +
+        'stroke-dasharray="' + dash + ' ' + C + '" />' +
+    '</svg>' +
+    '<div class="gauge-mid"><b>' + Math.round(p) + '<small>%</small></b><span>' + esc(label) + '</span></div>' +
+    '<div class="gauge-sub">' + sub + '</div></div>';
+}
+
+function ownerHeat(today, hours, byBranch) {
+  const max = Math.max(1, ...hours.map((h) => h.v));
+  return '<div class="heat"><div class="heat-head"><span></span>' +
+      hours.map((h) => '<span>' + h.h + '</span>').join('') + '</div>' +
+    byBranch.map((x) => {
+      const cells = hours.map((h) => {
+        const v = sum(today.filter((s) => s.branch === x.b.id && new Date(s.ts).getHours() === h.h), (s) => s.total);
+        const a = v ? 0.16 + 0.84 * (v / max) : 0;
+        return '<span class="heat-cell" style="--a:' + a.toFixed(2) + '" title="' + esc(x.b.name) + ' — ' + h.h + ':00 — ' + money(v) + ' ج.م">' +
+          (v ? '<i>' + (v >= 1000 ? Math.round(v / 1000) + 'k' : v) + '</i>' : '') + '</span>';
+      }).join('');
+      return '<div class="heat-row"><span class="heat-lbl">' + esc(x.b.name) + '</span>' + cells + '</div>';
+    }).join('') + '</div>';
+}
+
 function reportsHTML(compact) {
   const now = new Date();
   const today = salesOn(now);
@@ -185,7 +215,7 @@ function reportsHTML(compact) {
   const hStart = Math.max(0, hNow - 8);
   for (let h = hStart; h <= hNow; h++) {
     const list = today.filter((s) => new Date(s.ts).getHours() === h);
-    hours.push({ h, v: sum(list, (s) => s.total), n: list.length });
+    hours.push({ h: h, v: sum(list, (s) => s.total), n: list.length });
   }
   const maxHour = Math.max(1, ...hours.map((x) => x.v));
   const itemCount = {};
@@ -196,42 +226,54 @@ function reportsHTML(compact) {
     ['كاش', stats(today.filter((s) => s.pay === 'cash')).total],
     ['فيزا', stats(today.filter((s) => s.pay === 'card')).total],
     ['إنستاباي', stats(today.filter((s) => s.pay === 'instapay')).total],
-  ];
+    ['آجل', stats(today.filter((s) => s.pay === 'credit')).total],
+  ].filter((x) => x[1] > 0);
   const payMax = Math.max(1, ...payMix.map((p) => p[1]));
+  const target = (DB().settings && DB().settings.target) || 40000;
+  const targetPct = Math.round((t.total / target) * 100);
+  const bestHour = hours.slice().sort((a, b) => b.v - a.v)[0];
 
   return '<div class="owner">' +
-    '<div style="display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap">' +
-      '<div><h1 style="font-size:' + (compact ? '19px' : '23px') + '">مبيعات النهاردة</h1>' +
-        '<p class="dim" style="margin:2px 0 0;font-size:12.5px">' + fmtDate(now) + ' · كل الفروع · <span style="color:var(--ok)"><i class="dot pulse"></i> مباشر</span></p></div>' +
-      '<div style="margin-right:auto;display:flex;gap:6px">' +
+    '<div class="own-top">' +
+      '<div><h1>شاشة صاحب المحل</h1><p class="dim">' + fmtDate(now) + ' · كل الفروع · <span class="live"><i class="dot pulse"></i>مباشر</span></p></div>' +
+      '<div class="own-acts"><button class="btn sm ghost" data-act="phone-mode">' + icon('phone') + 'شكل الموبايل</button>' +
+        '<button class="btn sm ghost" data-act="share-report">' + icon('download') + 'شير التقرير</button>' +
         '<button class="btn sm ghost" data-act="refresh">' + icon('refresh') + 'تحديث</button></div>' +
     '</div>' +
-    '<div class="owner-hero">' +
-      '<div class="kpi gold"><div class="k">مبيعات اليوم · كل الفروع</div><div class="v">' + money(t.total) + '</div><div class="d">' +
-        (dTotal >= 0 ? '<span style="color:var(--ok)">▲ ' + dTotal + '%</span>' : '<span style="color:var(--bad)">▼ ' + Math.abs(dTotal) + '%</span>') + ' عن أمس</div></div>' +
-      '<div class="kpi"><div class="k">عدد الفواتير</div><div class="v">' + t.n + '</div><div class="d">' + t.qty + ' قطعة مباعة</div></div>' +
-      '<div class="kpi"><div class="k">متوسط الفاتورة</div><div class="v">' + money(Math.round(t.avg)) + '</div><div class="d">أمس ' + money(Math.round(y.avg)) + ' ج.م</div></div>' +
-      '<div class="kpi"><div class="k">تنبيهات المخزون</div><div class="v" style="color:' + (low.length ? 'var(--warn)' : 'var(--ok)') + '">' + low.length + '</div><div class="d">صنف محتاج طلب</div></div>' +
+    '<div class="own-hero">' +
+      '<div class="own-main">' +
+        '<span class="own-k">مبيعات النهاردة</span>' +
+        '<div class="own-big">' + money(t.total) + '<small>ج.م</small></div>' +
+        '<div class="own-sub"><span class="delta ' + (dTotal >= 0 ? 'up' : 'down') + '">' + (dTotal >= 0 ? '▲ ' + dTotal + '%' : '▼ ' + Math.abs(dTotal) + '%') + '</span> عن أمس · ' + money(y.total) + ' ج.م</div>' +
+        '<div class="own-mini">' +
+          '<div><b>' + t.n + '</b><span>فاتورة</span></div>' +
+          '<div><b>' + t.qty + '</b><span>قطعة</span></div>' +
+          '<div><b>' + money(Math.round(t.avg)) + '</b><span>متوسط الفاتورة</span></div>' +
+          '<div><b>' + (bestHour ? bestHour.h + ':00' : '—') + '</b><span>أقوى ساعة</span></div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="own-gauge">' + ownerGauge(targetPct, 'من التارجت', 'التارجت ' + money(target) + ' ج.م · فاضل ' + money(Math.max(0, target - t.total))) + '</div>' +
     '</div>' +
-    '<div class="owner-grid">' +
+    '<div class="own-grid2">' +
+      '<div class="panel"><div class="panel-head"><h3>خريطة الساعات</h3><span class="more">كل فرع · آخر ' + hours.length + ' ساعات</span></div>' + ownerHeat(today, hours, byBranch) +
+        '<div class="heat-legend"><span>أقل</span><i style="--a:.16"></i><i style="--a:.4"></i><i style="--a:.65"></i><i style="--a:.95"></i><span>أعلى</span></div></div>' +
+      '<div class="panel"><div class="panel-head"><h3>مبيعات الفروع</h3></div>' +
+        byBranch.map((x) => '<div class="bbar2"><div class="bb-top"><span>' + esc(x.b.name) + '</span><b>' + money(x.s.total) + '</b></div>' +
+          '<div class="track"><div class="fill" style="width:' + Math.round((x.s.total / maxBranch) * 100) + '%"></div></div>' +
+          '<div class="bb-sub">' + x.s.n + ' فاتورة · ' + x.s.qty + ' قطعة</div></div>').join('') +
+        '<div class="sep"></div><div class="panel-head"><h3>طرق الدفع</h3></div>' +
+        payMix.map(([k, v]) => '<div class="bbar2"><div class="bb-top"><span>' + k + '</span><b>' + money(v) + '</b></div>' +
+          '<div class="track"><div class="fill soft" style="width:' + Math.round((v / payMax) * 100) + '%"></div></div></div>').join('') +
+      '</div>' +
+    '</div>' +
+    '<div class="own-grid3">' +
+      '<div class="panel"><div class="panel-head"><h3>الأصناف الأكثر بيعاً</h3></div><div class="list">' +
+        (topItems.length ? topItems.map(([n, q], i) => '<div class="lrow"><span class="rank' + (i === 0 ? ' top' : '') + '">' + (i + 1) + '</span><div><div class="nm">' + esc(n) + '</div></div><span class="rt">' + q + ' قطعة</span></div>').join('') : '<div class="empty">مفيش مبيعات</div>') +
+      '</div></div>' +
       '<div class="panel"><div class="panel-head"><h3>آخر عمليات البيع</h3><span class="more">لحظة بلحظة</span></div>' +
         '<div class="feed">' + (feed.length ? feed.map((s) => '<div class="feed-row"><span class="who2">' + esc(branchName(s.branch).charAt(0)) + '</span>' +
           '<div><div class="t">' + esc(s.no) + '</div><div class="s">' + esc(branchName(s.branch)) + ' · ' + sum(s.items, (i) => i.qty) + ' قطعة · ' + ago(s.ts) + '</div></div>' +
           '<span class="amt">' + money(s.total) + '</span></div>').join('') : '<div class="empty">مفيش مبيعات</div>') + '</div></div>' +
-      '<div class="panel"><div class="panel-head"><h3>مبيعات الفروع</h3></div><div class="branchbars">' +
-        byBranch.map((x) => '<div class="bbar"><span>' + esc(x.b.name) + '</span><div class="track"><div class="fill" style="width:' + Math.round((x.s.total / maxBranch) * 100) + '%"></div></div>' +
-          '<span class="val">' + money(x.s.total) + '</span></div>').join('') +
-        '</div><div class="sep"></div><div class="panel-head"><h3>المبيعات بالساعة</h3></div>' +
-        '<div class="hbars">' + hours.map((x) => '<div class="b"><i style="height:' + Math.max(3, Math.round((x.v / maxHour) * 100)) + '%" title="' + money(x.v) + '"></i><span>' + x.h + '</span></div>').join('') + '</div>' +
-        '<div class="sep"></div><div class="panel-head"><h3>طرق الدفع</h3></div><div class="branchbars">' +
-        payMix.map(([k, v]) => '<div class="bbar"><span>' + k + '</span><div class="track"><div class="fill" style="width:' + Math.round((v / payMax) * 100) + '%"></div></div><span class="val">' + money(v) + '</span></div>').join('') +
-        '</div>' +
-      '</div>' +
-    '</div>' +
-    '<div class="owner-grid">' +
-      '<div class="panel"><div class="panel-head"><h3>الأصناف الأكثر بيعاً</h3></div><div class="list">' +
-        (topItems.length ? topItems.map(([n, q], i) => '<div class="lrow"><span class="rank' + (i === 0 ? ' top' : '') + '">' + (i + 1) + '</span><div><div class="nm">' + esc(n) + '</div></div><span class="rt">' + q + ' قطعة</span></div>').join('') : '<div class="empty">مفيش مبيعات</div>') +
-      '</div></div>' +
       '<div class="panel"><div class="panel-head"><h3>محتاج طلب</h3></div><div class="list">' +
         (low.length ? low.slice(0, 6).map((p) => '<div class="lrow"><span class="stk low">' + prodQty(p) + '</span><div><div class="nm">' + esc(p.name) + '</div><div class="sb">' + esc(p.color) + '</div></div>' +
           '<span class="rt dim" style="font-family:var(--font);font-weight:400;font-size:11.5px">' + esc(p.cat) + '</span></div>').join('') : '<div class="empty">كل الأصناف متوفرة</div>') +
@@ -247,8 +289,7 @@ function renderReports() {
       '<div class="phone-wrap"><div class="phone"><div class="phone-bar"><span>' + fmtTime(new Date()) + '</span><span>' + esc(branchName(UI.branch)) + '</span></div>' +
       '<div class="phone-inner">' + reportsHTML(true) + '</div></div></div>';
   }
-  return '<div class="page-head"><div><h1>التقارير</h1><p>النهاردة وأمس، كل فرع لوحده، وأكثر الأصناف مبيعاً</p></div>' +
-    '<div class="actions"><button class="btn" data-act="phone-mode">' + icon('phone') + 'شكل الموبايل</button></div></div>' + reportsHTML(false);
+  return reportsHTML(false);
 }
 
 /* ---------- الإعدادات ---------- */

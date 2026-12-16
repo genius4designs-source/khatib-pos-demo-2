@@ -37,7 +37,8 @@ function cartSetQty(i, q) {
 }
 function cartTotals() {
   const sub = sum(CART, (l) => l.price * l.qty);
-  const disc = Math.min(sub, Math.max(0, Number(UI.discount || 0)));
+  const discOk = (typeof can !== 'function') || can('discount') || UI.discOk;
+  const disc = discOk ? Math.min(sub, Math.max(0, Number(UI.discount || 0))) : 0;
   const taxable = sub - disc;
   const vat = DB().settings.vat ? taxable * (DB().settings.vatRate / 100) : 0;
   return { sub, disc, vat, total: taxable + vat, qty: sum(CART, (l) => l.qty) };
@@ -116,15 +117,23 @@ function cartFootHTML() {
   const t = cartTotals();
   const pay = UI.pay || 'cash';
   const cash = Number(UI.cash || 0);
+  const discLocked = (typeof can === 'function') && !can('discount') && !UI.discOk;
   return '<div class="disc-row"><span class="muted" style="font-size:12.5px">خصم</span>' +
-      '<input class="input" id="disc" type="text" inputmode="decimal" data-num="1" placeholder="0" value="' + (UI.discount || '') + '">' +
-      '<span class="dim" style="font-size:12px">ج.م</span></div>' +
+      (discLocked
+        ? '<input class="input locked" id="disc" value="—" readonly title="الخصم للمدير فقط"><span class="dim" style="font-size:12px">' +
+            '<button class="btn sm ghost" data-act="ask-discount" title="موافقة مدير للخصم">' + icon('finger') + 'مدير</button></span>'
+        : '<input class="input" id="disc" type="text" inputmode="decimal" data-num="1" placeholder="0" value="' + (UI.discount || '') + '">' +
+          '<span class="dim" style="font-size:12px">ج.م</span>') + '</div>' +
     '<div class="trow"><span>الإجمالي</span><b>' + money(t.sub) + '</b></div>' +
     (t.disc ? '<div class="trow"><span>الخصم</span><b style="color:var(--bad)">- ' + money(t.disc) + '</b></div>' : '') +
     (t.vat ? '<div class="trow"><span>ضريبة ' + DB().settings.vatRate + '%</span><b>' + money(t.vat) + '</b></div>' : '') +
+    '<div class="cust-row">' + icon('users') +
+      (UI.custId && typeof custById === 'function' && custById(UI.custId)
+        ? '<b>' + esc(custById(UI.custId).name) + '</b><button class="btn sm ghost" data-act="cart-clear-cust">تغيير</button>'
+        : '<button class="btn sm ghost" data-act="cart-pick-cust">ربط عميل بالفاتورة</button>') + '</div>' +
     '<div class="trow total"><span>المطلوب</span><b>' + money(t.total) + ' <small style="font-size:12px;color:var(--tx-3)">ج.م</small></b></div>' +
     '<div class="pays">' +
-      ['cash|كاش', 'card|فيزا', 'instapay|إنستاباي'].map((x) => { const [k, l] = x.split('|');
+      ['cash|كاش', 'card|فيزا', 'instapay|إنستاباي'].concat((typeof can === 'function' && can('discount')) ? ['credit|آجل'] : []).map((x) => { const k = x.split('|')[0], l = x.split('|')[1];
         return '<button class="pay' + (pay === k ? ' on' : '') + '" data-act="pay" data-pay="' + k + '">' + l + '</button>'; }).join('') +
     '</div>' +
     (pay === 'cash' ? '<div class="cash-in"><span class="dim" style="font-size:12px">المستلم</span>' +
@@ -180,11 +189,13 @@ function checkout() {
     id: uid('s'), no: 'INV-' + seq, ts: Date.now(), branch: UI.branch,
     items: CART.map((l) => ({ pid: l.pid, name: l.name, size: l.size, barcode: l.barcode, price: l.price, qty: l.qty, cost: l.cost })),
     subtotal: t.sub, discount: t.disc, vat: t.vat, total: t.total, pay, cash: pay === 'cash' ? cash : t.total,
+    paid: pay === 'credit' ? 0 : t.total, credit: pay === 'credit' ? true : false,
+    by: (typeof myName === 'function' ? myName() : ''), discOk: UI.discOk ? true : false, customerId: UI.custId || null,
   };
   CART.forEach((l) => { const p = prodById(l.pid), v = variantOf(p, l.barcode); if (v) v.qty -= l.qty; });
   DB().sales.push(sale);
   Store.save();
-  CART = []; UI.discount = 0; UI.cash = 0; UI.cartOpen = false;
+  CART = []; UI.discount = 0; UI.cash = 0; UI.cartOpen = false; UI.discOk = false; UI.custId = null;
   renderCart();
   render();
   showReceipt(sale, true);
@@ -205,7 +216,7 @@ function receiptHTML(sale) {
       '<div class="rc-sub">' + esc(st.tagline) + '</div>' +
       '<div class="rc-sub">' + esc(branchName(sale.branch)) + ' — ' + esc(st.phone) + '</div></div>' +
     '<div class="rc-meta"><span>' + fmtDT(new Date(sale.ts)) + '</span><span>' + esc(sale.no) + '</span></div>' +
-    '<div class="rc-meta"><span>البائع: ' + esc(st.cashier || '—') + '</span><span>الفرع: ' + esc(branchName(sale.branch)) + '</span></div>' +
+    '<div class="rc-meta"><span>البائع: ' + esc((typeof sale.by !== 'undefined' && sale.by) || (typeof myName === 'function' ? myName() : st.cashier) || '—') + '</span><span>الفرع: ' + esc(branchName(sale.branch)) + '</span></div>' +
     '<table class="rc-items"><thead><tr><th style="text-align:right">الصنف</th><th style="text-align:center">كمية</th><th style="text-align:left">إجمالي</th></tr></thead><tbody>' + rows + '</tbody></table>' +
     '<div class="rc-tot"><span>عدد القطع</span><span>' + sum(sale.items, (i) => i.qty) + '</span></div>' +
     '<div class="rc-tot"><span>الإجمالي</span><span>' + money(sale.subtotal) + '</span></div>' +

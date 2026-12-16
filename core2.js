@@ -108,10 +108,10 @@ const Store = {
     if (raw) {
       try {
         const d = JSON.parse(raw);
-        if (d && d.products && d.branches) { this.data = d; this.lastRaw = raw; return d; }
+        if (d && d.products && d.branches) { migrate(d); this.data = d; this.lastRaw = raw; return d; }
       } catch (e) { /* corrupt -> reseed */ }
     }
-    this.data = seed();
+    this.data = migrate(seed());
     this.seeding = true;   /* أول تشغيل على جهاز جديد: منبعتش البذرة للسيرفر عشان ما نمسحش بيانات جهاز تاني */
     this.save();
     this.seeding = false;
@@ -149,7 +149,7 @@ const Store = {
   },
   reset() {
     try { localStorage.removeItem(KEY); } catch (e) {}
-    this.data = seed();
+    this.data = migrate(seed());
     this.save();
   },
   poll() {
@@ -167,6 +167,97 @@ const Store = {
   on(f) { this.listeners.push(f); },
 };
 const DB = () => Store.data;
+
+
+/* ---------------- العملاء ---------------- */
+function seedCustomers() {
+  return [
+    { id: 'c1', name: 'منى عبد الرحمن', phone: '0100 555 1122', notes: 'بتفضل السادة — مقاس M', since: Date.now() - 220 * 86400000 },
+    { id: 'c2', name: 'هدى مصطفى', phone: '0111 444 8899', notes: 'سواريه للمناسبات', since: Date.now() - 180 * 86400000 },
+    { id: 'c3', name: 'أميرة سامي', phone: '0122 333 7766', notes: '', since: Date.now() - 120 * 86400000 },
+    { id: 'c4', name: 'نورهان عادل', phone: '0109 222 4455', notes: 'بتحب الطرح الحرير', since: Date.now() - 90 * 86400000 },
+    { id: 'c5', name: 'ياسمين فؤاد', phone: '0128 111 3344', notes: 'مقاس L — عبايات واسعة', since: Date.now() - 60 * 86400000 },
+    { id: 'c6', name: 'سلمى حسن', phone: '0106 999 2211', notes: '', since: Date.now() - 30 * 86400000 },
+    { id: 'c7', name: 'دعاء إبراهيم', phone: '0114 777 6633', notes: 'بتسأل على العروض', since: Date.now() - 14 * 86400000 },
+    { id: 'c8', name: 'ريم خالد', phone: '0155 888 9900', notes: 'عميلة جديدة', since: Date.now() - 5 * 86400000 },
+  ];
+}
+function linkCustomers(d) {
+  if (!Array.isArray(d.customers) || !d.customers.length) d.customers = seedCustomers();
+  if (!Array.isArray(d.sales)) return d;
+  d.sales.forEach((s, i) => {
+    if (!s.customerId && i % 3 !== 0) s.customerId = d.customers[i % d.customers.length].id;
+    if (s.paid == null) s.paid = s.total;
+    if (s.customerId && i % 7 === 0) s.paid = 0;
+    else if (s.customerId && i % 11 === 0) s.paid = Math.round(s.total * 0.4);
+  });
+  if (Array.isArray(d.purchases)) d.purchases.forEach((p, i) => { if (p.paid == null) p.paid = i === 0 ? p.total : (i === 1 ? Math.round(p.total * 0.5) : 0); });
+  return d;
+}
+
+/* ---------------- ترقية بيانات الأجهزة اللي عليها نسخة أقدم ---------------- */
+function migrate(d) {
+  if (!d) return d;
+  d.seq = d.seq || {};
+  if (!Array.isArray(d.users) || !d.users.length) {
+    d.users = [
+      { id: 'u1', name: 'سارة عبد الله', role: 'manager', pin: '1234', phone: '0100 123 4567', active: true },
+      { id: 'u2', name: 'منى حسن', role: 'cashier', pin: '1111', phone: '0111 222 3344', active: true },
+      { id: 'u3', name: 'أحمد سمير', role: 'cashier', pin: '2222', phone: '0122 555 6677', active: true },
+    ];
+  }
+  if (!Array.isArray(d.returns)) d.returns = [];
+  if (!d.seq.ret) d.seq.ret = 1000 + d.returns.length;
+  if (!d.seq.po) d.seq.po = 1000;
+  if (!d.seq.invoice) d.seq.invoice = 1000;
+  (d.products || []).forEach((p) => { if (typeof p.low !== 'number') p.low = 4; });
+
+  /* موردين وفواتير شراء: بتتحضّر مرة واحدة لو الجهاز عليه بيانات قديمة من غيرهم */
+  if (!Array.isArray(d.suppliers) || !d.suppliers.length) {
+    const P = d.products || [];
+    const pick = (i) => (P[i] ? P[i].id : null);
+    d.suppliers = [
+      { id: 'sp1', name: 'مصنع النور للعبايات', phone: '0100 234 5678', notes: 'عبايات كريب وجيرسيه — ٥٠٪ مقدم والباقي عند الاستلام', items: [pick(0), pick(1), pick(3), pick(4), pick(15)].filter(Boolean) },
+      { id: 'sp2', name: 'شركة الحرير للأقمشة والطرح', phone: '0111 987 6543', notes: 'طرح وشيل وإيشارب — توريد كل أسبوعين', items: [pick(10), pick(11), pick(12), pick(13), pick(14)].filter(Boolean) },
+      { id: 'sp3', name: 'أتيليه ديزاين للسواريه', phone: '0122 456 7890', notes: 'فساتين سواريه وعبايات مطرزة — كميات محدودة', items: [pick(2), pick(5), pick(6)].filter(Boolean) },
+      { id: 'sp4', name: 'الشرق للتريكو', phone: '0109 333 2211', notes: 'كارديجان وبلوزات — أسعار جملة من ١٢ قطعة', items: [pick(8), pick(9), pick(16), pick(17)].filter(Boolean) },
+    ];
+    if (!Array.isArray(d.purchases)) d.purchases = [];
+  linkCustomers(d);
+    if (!d.purchases.length && P.length >= 18) {
+      const day = 86400000;
+      let n = 1040;
+      const mk = (daysAgo, supId, rows) => {
+        const lines = rows.map(([pi, si, qty, cost]) => {
+          const p = P[pi], v = p.sizes[Math.min(si, p.sizes.length - 1)];
+          return { pid: p.id, name: p.name, size: v.size, barcode: v.barcode, qty: qty, cost: cost || p.cost };
+        });
+        n++;
+        d.purchases.push({ id: uid('po'), no: 'PO-' + n, ts: Date.now() - daysAgo * day - 3 * 3600000, branch: 'b1', supplierId: supId, items: lines, total: sum(lines, (l) => l.cost * l.qty), photos: [], by: 'سارة عبد الله', note: '' });
+      };
+      mk(18, 'sp1', [[0, 0, 6, 620], [0, 1, 6, 620], [1, 1, 4, 830], [4, 2, 8, 470]]);
+      mk(9, 'sp2', [[10, 0, 20, 140], [11, 0, 24, 70], [13, 0, 30, 55]]);
+      mk(4, 'sp4', [[8, 1, 6, 410], [9, 1, 4, 380], [16, 0, 8, 240], [17, 0, 10, 210]]);
+      mk(2, 'sp3', [[2, 0, 3, 1250], [5, 0, 2, 940]]);
+      d.purchases.sort((a, b) => a.ts - b.ts);
+      d.seq.po = n;
+    }
+  }
+  if (!Array.isArray(d.purchases)) d.purchases = [];
+
+  /* مرتجعين كعيّنة لو الجهاز عليه مبيعات قديمة */
+  if (!d.returns.length && Array.isArray(d.sales) && d.sales.length > 7) {
+    const mk = (saleIdx, li, qty, reason) => {
+      const s = d.sales[saleIdx]; const it = s && s.items[li]; if (!it) return;
+      d.returns.push({ id: uid('r'), no: 'RET-' + (1000 + d.returns.length + 1), ts: s.ts + 40 * 60000, branch: s.branch, saleId: s.id, saleNo: s.no, items: [{ pid: it.pid, name: it.name, size: it.size, barcode: it.barcode, price: it.price, qty: qty, cost: it.cost }], total: it.price * qty, reason: reason, method: 'cash', by: 'سارة عبد الله' });
+    };
+    mk(2, 0, 1, 'المقاس مش مناسب');
+    mk(7, 0, 1, 'عيب في الخياطة');
+    d.seq.ret = 1000 + d.returns.length;
+  }
+  return d;
+}
+
 
 /* ---------------- seed ---------------- */
 function seed() {
@@ -238,7 +329,7 @@ function seed() {
     inv++;
     sales.push({ id: uid('s'), no: 'INV-' + inv, ts, branch, items: lines, subtotal: sub, discount: disc, total: sub - disc, pay: pick(['cash', 'cash', 'cash', 'card', 'instapay']) });
   };
-  for (let i = 0; i < 21; i++) {
+  for (let i = 0; i < 13; i++) {
     const ts = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, 11 + Math.floor(rnd() * 9), Math.floor(rnd() * 59)).getTime();
     const b = pick(['b1', 'b1', 'b2', 'b3']);
     const items = []; const n = 1 + Math.floor(rnd() * 3);
@@ -246,7 +337,7 @@ function seed() {
     mkSale(ts, b, items);
   }
   const hourNow = now.getHours();
-  const todayCount = 12;
+  const todayCount = 27;
   for (let i = 0; i < todayCount; i++) {
     const back = Math.round(((todayCount - i) / todayCount) * 330); // up to ~5.5h back
     const ts = Date.now() - back * 60000 - Math.floor(rnd() * 8) * 60000;
@@ -256,6 +347,73 @@ function seed() {
     mkSale(ts, b, items);
   }
   sales.sort((a, b) => a.ts - b.ts);
+
+
+  /* ---------------- الموردين ---------------- */
+  const day = 86400000;
+  const suppliers = [
+    { id: 'sp1', name: 'مصنع النور للعبايات', phone: '0100 234 5678', notes: 'عبايات كريب وجيرسيه — ٥٠٪ مقدم والباقي عند الاستلام', items: ['p1', 'p2', 'p4', 'p5', 'p16'] },
+    { id: 'sp2', name: 'شركة الحرير للأقمشة والطرح', phone: '0111 987 6543', notes: 'طرح وشيل وإيشارب — توريد كل أسبوعين', items: ['p11', 'p12', 'p13', 'p14', 'p15'] },
+    { id: 'sp3', name: 'أتيليه ديزاين للسواريه', phone: '0122 456 7890', notes: 'فساتين سواريه وعبايات مطرزة — كميات محدودة', items: ['p3', 'p6', 'p7'] },
+    { id: 'sp4', name: 'الشرق للتريكو', phone: '0109 333 2211', notes: 'كارديجان وبلوزات — أسعار جملة من ١٢ قطعة', items: ['p9', 'p10', 'p17', 'p18'] },
+  ];
+
+  /* ---------------- فواتير شراء مسجلة ---------------- */
+  const purchases = [];
+  let poNo = 1040;
+  const mkPO = (daysAgo, supId, rows, photos) => {
+    const lines = rows.map(([pi, si, qty, cost]) => {
+      const p = products[pi], v = p.sizes[Math.min(si, p.sizes.length - 1)];
+      return { pid: p.id, name: p.name, size: v.size, barcode: v.barcode, qty, cost: cost || p.cost };
+    });
+    poNo++;
+    purchases.push({
+      id: uid('po'), no: 'PO-' + poNo, ts: Date.now() - daysAgo * day - 3 * 3600000,
+      branch: 'b1', supplierId: supId, items: lines,
+      total: sum(lines, (l) => l.cost * l.qty), photos: photos || [],
+      by: 'سارة عبد الله', note: '',
+    });
+  };
+  mkPO(18, 'sp1', [[0, 0, 6, 620], [0, 1, 6, 620], [1, 1, 4, 830], [4, 2, 8, 470]]);
+  mkPO(9, 'sp2', [[10, 0, 20, 140], [11, 0, 24, 70], [13, 0, 30, 55]]);
+  mkPO(4, 'sp4', [[8, 1, 6, 410], [9, 1, 4, 380], [16, 0, 8, 240], [17, 0, 10, 210]]);
+  mkPO(2, 'sp3', [[2, 0, 3, 1250], [5, 0, 2, 940]]);
+  purchases.sort((a, b) => a.ts - b.ts);
+
+  /* ---------------- مرتجعات مسجلة ---------------- */
+  const returns = [];
+  const mkRet = (saleIdx, rows, reason, method) => {
+    const s = sales[saleIdx]; if (!s) return;
+    const lines = rows.map(([li, qty]) => {
+      const it = s.items[li]; if (!it) return null;
+      return { pid: it.pid, name: it.name, size: it.size, barcode: it.barcode, price: it.price, qty, cost: it.cost };
+    }).filter(Boolean);
+    if (!lines.length) return;
+    returns.push({
+      id: uid('r'), no: 'RET-' + (1000 + returns.length + 1), ts: s.ts + 40 * 60000, branch: s.branch,
+      saleId: s.id, saleNo: s.no, items: lines, total: sum(lines, (l) => l.price * l.qty),
+      reason: reason, method: method || 'cash', by: 'سارة عبد الله',
+    });
+  };
+  mkRet(2, [[0, 1]], 'المقاس مش مناسب');
+  mkRet(7, [[0, 1]], 'عيب في الخياطة');
+  returns.sort((a, b) => a.ts - b.ts);
+
+  /* ---------------- المستخدمين ---------------- */
+  const users = [
+    { id: 'u1', name: 'سارة عبد الله', role: 'manager', pin: '1234', phone: '0100 123 4567', active: true },
+    { id: 'u2', name: 'منى حسن', role: 'cashier', pin: '1111', phone: '0111 222 3344', active: true },
+    { id: 'u3', name: 'أحمد سمير', role: 'cashier', pin: '2222', phone: '0122 555 6677', active: true },
+  ];
+
+  const customers = seedCustomers();
+  sales.forEach((sl, i) => {
+    if (i % 3 !== 0) sl.customerId = customers[i % customers.length].id;
+    sl.paid = sl.total;
+    if (sl.customerId && i % 7 === 0) sl.paid = 0;                       /* فاتورة آجلة */
+    else if (sl.customerId && i % 11 === 0) sl.paid = Math.round(sl.total * 0.4);
+  });
+  purchases.forEach((p, i) => { p.paid = i === 0 ? p.total : (i === 1 ? Math.round(p.total * 0.5) : 0); });
 
   return {
     v: 1,
@@ -271,8 +429,8 @@ function seed() {
       logo: '',
       autoPrint: false,
     },
-    branches, products, sales,
-    seq: { invoice: inv },
+    branches, products, sales, suppliers, purchases, returns, users, customers,
+    seq: { invoice: inv, ret: 1000 + returns.length, po: poNo },
   };
 }
 

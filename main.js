@@ -31,20 +31,33 @@ function pickBranch(id) {
   applyBranchAccent(id);
   branchTheme(id);
   UI.session = { branch: id, at: Date.now() };
+  UI.uid = null; UI.loginUid = null; UI.pin = '';
   try { sessionStorage.setItem(SKEY, JSON.stringify(UI.session)); } catch (e) {}
-  enterShell();
-  toast('أهلاً بيك في ' + branchName(id));
+  renderLogin();
 }
 
 /* ---------- shell ---------- */
 const NAV = [
-  ['pos', 'البيع', 'cart'],
-  ['sales', 'المبيعات', 'receipt'],
-  ['stock', 'المخزون', 'box'],
-  ['code', 'التكويد', 'scan'],
-  ['reports', 'التقارير', 'chart'],
-  ['settings', 'الإعدادات', 'gear'],
+  ['pos', 'البيع', 'cart', 'pos'],
+  ['sales', 'المبيعات', 'receipt', 'sales'],
+  ['returns', 'المرتجعات', 'refresh', 'returns'],
+  ['stock', 'المخزون', 'box', 'stock'],
+  ['code', 'التكويد', 'scan', 'code'],
+  ['suppliers', 'الموردين', 'bag', 'suppliers'],
+  ['customers', 'العملاء', 'users', 'customers'],
+  ['alerts', 'التنبيهات', 'alert', 'alerts'],
+  ['reports', 'التقارير', 'chart', 'reports'],
+  ['staff', 'المستخدمين', 'users', 'staff'],
+  ['settings', 'الإعدادات', 'gear', 'settings'],
 ];
+function navItems() { return NAV.filter((n) => !n[3] || can(n[3])); }
+function viewTitle() {
+  const n = NAV.find((x) => x[0] === UI.view);
+  if (n) return n[1];
+  if (UI.view === 'receive') return (UI.po && UI.po.mode === 'quick') ? 'استلام سريع' : 'فاتورة شراء';
+  if (UI.view === 'photoin') return 'استلام بالصور';
+  return 'الخطيب';
+}
 
 function enterShell() {
   $('#gate').hidden = true;
@@ -56,30 +69,45 @@ function enterShell() {
 
 function renderShell() {
   $('#rail').innerHTML = logoSlot('sm') +
-    NAV.map(([v, l, ic]) => '<button class="rail-btn' + (UI.view === v ? ' on' : '') + '" data-act="nav" data-view="' + v + '">' + icon(ic) + '<span>' + l + '</span></button>').join('') +
+    navItems().map(([v, l, ic]) => '<button class="rail-btn' + (UI.view === v ? ' on' : '') + '" data-act="nav" data-view="' + v + '">' + icon(ic) + '<span>' + l + '</span></button>').join('') +
     '<span class="rail-sp"></span>' +
     '<button class="rail-btn" data-act="theme">' + icon(UI.theme === 'dark' ? 'sun' : 'moon') + '<span>' + (UI.theme === 'dark' ? 'فاتح' : 'داكن') + '</span></button>';
   const today = todayStats();
   $('#topbar').innerHTML =
-    '<div><div class="tb-title">' + esc(NAV.find((n) => n[0] === UI.view)[1]) + '</div>' +
+    '<div><div class="tb-title">' + esc(viewTitle()) + '</div>' +
       '<div class="tb-sub">' + esc(branchName(UI.branch)) + ' · النهاردة (كل الفروع) ' + today.n + ' فاتورة · ' + egp(today.total) + '</div></div>' +
     '<span class="tb-sp"></span>' +
     '<span class="chip" id="offlineChip">' + icon('wifi') + (navigator.onLine ? 'متصل' : 'أوفلاين') + '</span>' +
     '<span class="tb-clock" id="clock">' + fmtTime(new Date()) + '</span>' +
-    '<button class="btn sm" data-act="change-branch">' + icon('bag') + esc(branchName(UI.branch)) + '</button>';
+    '<button class="btn sm bell" data-act="nav" data-view="alerts" title="التنبيهات">' + icon('alert') +
+      (can('alerts') && alertsCount() ? '<span class="badge">' + alertsCount() + '</span>' : '') + '</button>' +
+    '<button class="btn sm" data-act="change-branch">' + icon('bag') + esc(branchName(UI.branch)) + '</button>' +
+    '<button class="btn sm user-chip" data-act="logout" title="تبديل المستخدم">' +
+      '<span class="u-av xs">' + esc(initial(myName())) + '</span>' + esc(myName().split(' ')[0]) +
+      '<span class="role-tag">' + roleLabel(myRole()) + '</span></button>';
 }
 
 function render() {
   if (!UI.session) { renderGate(); return; }
+  if (!UI.uid) { renderLogin(); return; }
+  if (UI.view === 'receive' || UI.view === 'photoin' ? !can('suppliers') : !can(UI.view)) UI.view = 'pos';
   renderShell();
   const v = UI.view;
   const view = $('#view');
   if (v === 'pos') view.innerHTML = renderPos();
   else if (v === 'sales') view.innerHTML = renderSales();
+  else if (v === 'returns') view.innerHTML = renderReturns();
   else if (v === 'stock') view.innerHTML = renderStock();
   else if (v === 'code') view.innerHTML = renderCode();
+  else if (v === 'suppliers') view.innerHTML = renderSuppliers();
+  else if (v === 'customers') view.innerHTML = renderCustomers();
+  else if (v === 'photoin') view.innerHTML = renderPhotoIn();
+  else if (v === 'alerts') view.innerHTML = renderAlerts();
+  else if (v === 'receive') view.innerHTML = renderReceive();
   else if (v === 'reports') view.innerHTML = renderReports();
+  else if (v === 'staff') view.innerHTML = renderStaff();
   else view.innerHTML = renderSettings();
+  if (v === 'receive') { const ps = $('#po-scan'); if (ps) ps.focus(); }
   const b = $('#barcode'); if (b) b.focus();
 }
 
@@ -125,6 +153,15 @@ function branchTheme(id) {
 document.addEventListener('input', (e) => {
   const t = e.target, id = t.id;
   if (t.dataset && t.dataset.num === '1') cleanNumField(t);
+  if (id === 'ret-inv') { retFilter(t.value); return; }
+  if (id === 'retQ') { UI.retQ = t.value; render(); refocus('#retQ'); return; }
+  if (id === 'supQ') { UI.supQ = t.value; render(); refocus('#supQ'); return; }
+  if (id === 'po-scan') { poLiveSearch(t.value); return; }
+  if (id === 'pc-q') { pcFilter(t.value); return; }
+  if (id === 'custQ') { UI.custQ = t.value; render(); refocus('#custQ'); return; }
+  if (id && id.indexOf('pin-') === 0 && /-(n|s|q|c|p)-\d+$/.test(id)) { pinSync(id.split('-')[2]); return; }
+  if (id && id.indexOf('po-q-') === 0) { poSetQty(id.slice(5), t.value); refocus('#' + id); return; }
+  if (id && id.indexOf('po-c-') === 0) { poSetCost(id.slice(5), t.value); refocus('#' + id); return; }
   if (id === 'search') {
     UI.q = t.value;
     const g = $('#products');
@@ -151,6 +188,19 @@ document.addEventListener('input', (e) => {
 });
 document.addEventListener('change', (e) => {
   const t = e.target;
+  if (t.id === 'pin-files') { const fs = t.files; t.value = ''; if (fs && fs.length && UI.photoIn) pinAddFiles(fs); return; }
+  if (t.id === 'pin-sup') { if (UI.photoIn) UI.photoIn.supplierId = t.value; return; }
+  if (t.id === 'po-sup') { if (UI.po) UI.po.supplierId = t.value; return; }
+  if (t.id === 'po-photo-input') {
+    const f = t.files && t.files[0]; t.value = '';
+    if (!f || !UI.po) return;
+    makeThumb(f, 1100, 0.72).then((url) => {
+      UI.po.photos.push(url);
+      render();
+      toast('الصورة اترفقت بالفاتورة (' + Math.round(url.length * 0.75 / 1024) + ' كيلوبايت)');
+    }).catch(() => toast('الصورة مش مقروءة', 'bad'));
+    return;
+  }
   if (t.id === 'restore-file') { const f = t.files && t.files[0]; if (f) askRestore(f); t.value = ''; }
   else if (t.id === 'invBranch') { UI.invFilter.branch = t.value; render(); }
   else if (t.id === 'invPay') { UI.invFilter.pay = t.value; render(); }
@@ -186,6 +236,7 @@ document.addEventListener('change', (e) => {
 function scanCode(code) {
   code = String(code || '').trim();
   if (!code) return;
+  if (UI.view === 'receive' && UI.po) { poScanAdd(code); return; }
   const p = DB().products.find((x) => x.sizes.some((s) => s.barcode === code));
   const b = $('#barcode'); if (b) b.value = '';
   if (!p) { toast('الباركود ' + code + ' مش موجود في الكتالوج', 'bad'); return; }
@@ -206,6 +257,13 @@ document.addEventListener('keydown', (e) => {
 
   if (e.target && e.target.id === 'barcode' && e.key === 'Enter') {
     e.preventDefault(); scanCode(e.target.value); return;
+  }
+  if (e.target && e.target.id === 'mgr-pin' && e.key === 'Enter') { e.preventDefault(); mgrOk(); return; }
+  if (e.target && e.target.id === 'po-scan' && e.key === 'Enter') {
+    e.preventDefault();
+    const v = e.target.value; e.target.value = '';
+    if (v.trim()) poScanAdd(v);
+    return;
   }
   if (e.key === 'Enter' && sbuf.length >= 5 && sfast) {
     e.preventDefault(); scanCode(sbuf); sbuf = ''; return;
@@ -229,6 +287,91 @@ document.addEventListener('click', (e) => {
   const id = t.dataset.id;
   switch (a) {
     case 'pick-branch': pickBranch(id); break;
+    /* المستخدمين */
+    case 'login-pick': loginPick(id); break;
+    case 'pin': pinKey(t.dataset.k); break;
+    case 'pin-back': pinBack(); break;
+    case 'pin-ok': pinOk(); break;
+    case 'login-back': UI.loginUid = null; UI.pin = ''; renderLogin(); break;
+    case 'logout': logout(); break;
+    case 'mgr-ok': mgrOk(); break;
+    case 'ask-discount': askManager('الخصم محتاج موافقة مدير', () => { UI.discOk = true; renderCart(); toast('الخصم اتفعّل للفاتورة دي'); }); break;
+    case 'new-user': userForm(null); break;
+    case 'edit-user': userForm(id); break;
+    case 'save-user': saveUser(id || null); break;
+    case 'del-user': delUser(id); break;
+    case 'toggle-user': toggleUser(id); break;
+    /* المرتجعات */
+    case 'ret-new': returnStart(); break;
+    case 'ret-pick': retPick(id); break;
+    case 'ret-qty': retQty(t.dataset.i, +t.dataset.d); break;
+    case 'ret-do': retDo(); break;
+    case 'view-ret': { const r = (DB().returns || []).find((x) => x.id === id); if (r) showReturn(r, false); break; }
+    case 'print-ret': printReturn(id); break;
+    /* الموردين */
+    case 'new-supplier': supplierForm(null); break;
+    case 'edit-supplier': supplierForm(id); break;
+    case 'save-supplier': saveSupplier(id || null); break;
+    case 'del-supplier': delSupplier(id); break;
+    case 'sup-open': supplierDetail(id); break;
+    case 'po-new': poStart(id, 'full'); break;
+    case 'po-quick': poStart(null, 'quick'); break;
+    case 'po-full': poStart(null, 'full'); break;
+    case 'po-view': showPurchase(id); break;
+    case 'po-add': poAdd(id, +t.dataset.i); break;
+    case 'po-rm': poRemove(t.dataset.i); break;
+    case 'po-save': poSave(); break;
+    /* استلام بالصور */
+    case 'pin-photo': { const pf = $('#pin-files'); if (pf) pf.click(); break; }
+    case 'pin-apply': pinApplyAll(); break;
+    case 'pin-save': pinSave(); break;
+    case 'pin-cancel': UI.photoIn = null; UI.view = 'suppliers'; render(); break;
+    case 'pin-clear': UI.photoIn.rows = []; render(); break;
+    case 'pin-rm': UI.photoIn.rows.splice(+t.dataset.i, 1); render(); break;
+    case 'pin-open': photoInStart(); break;
+    /* العملاء */
+    case 'cust-new': UI.pickCustFor = true; customerForm(null); break;
+    case 'edit-cust': customerForm(id); break;
+    case 'save-cust': saveCustomer(id || null); break;
+    case 'del-cust': delCustomer(id); break;
+    case 'cust-sel': toggleCustSel(id); break;
+    case 'cust-select-all': custSelectAll(); break;
+    case 'cust-open': customerDetail(id); break;
+    case 'cust-wa': { const c = custById(id); if (c) waOpen(c.phone, waMsgGreet(c)); break; }
+    case 'cust-offer': bulkOffer(); break;
+    case 'offer-next': offerNext(); break;
+    case 'wa-offer-one': { const c = custById(id); if (c) waOpen(c.phone, waMsgOffer(c, 10, 3)); break; }
+    case 'wa-greet-one': { const c = custById(id); if (c) waOpen(c.phone, waMsgGreet(c)); break; }
+    case 'wa-invoice': {
+      const s2 = DB().sales.find((x) => x.id === id);
+      if (s2) { const c = s2.customerId ? custById(s2.customerId) : null; waOpen(c ? c.phone : '', waMsgInvoice(c, s2)); }
+      break;
+    }
+    case 'wa-report-text': waReportText(); break;
+    /* الحسابات والتنبيهات */
+    case 'pay-open': payForm(t.dataset.kind, id); break;
+    case 'pay-do': payDo(t.dataset.kind, id); break;
+    case 'statement': openStatement(t.dataset.kind, id); break;
+    case 'wa-alert': waOpen(t.dataset.phone, decodeURIComponent(t.dataset.msg || '')); break;
+    case 'wa-statement': {
+      const kind = t.dataset.kind, sid = t.dataset.id;
+      const o = kind === 'customer' ? custById(sid) : supById(sid);
+      if (!o) break;
+      const bal = kind === 'customer' ? custBalance(sid) : supBalance(sid);
+      const tot = kind === 'customer' ? custTotal(sid) : supTotal(sid);
+      const paidT = kind === 'customer' ? custPaidTotal(sid) : supPaidTotal(sid);
+      const msg = 'كشف حساب — ' + o.name + '\n' + DB().settings.shop + '\n' +
+        'إجمالي: ' + money(tot) + ' ج.م\nالمدفوع: ' + money(paidT) + ' ج.م\nالمتبقي: ' + money(bal) + ' ج.م';
+      waOpen(o.phone, msg);
+      break;
+    }
+    case 'share-report': shareReport(); break;
+    case 'cart-pick-cust': pickCustomer(); break;
+    case 'cust-pick': cartPickCustomer(id); break;
+    case 'cart-clear-cust': UI.custId = null; closeModal(); renderCart(); break;
+    case 'po-cancel': UI.po = null; UI.view = 'suppliers'; render(); break;
+    case 'po-photo': { const pf = $('#po-photo-input'); if (pf) pf.click(); break; }
+    case 'po-photo-rm': if (UI.po) { UI.po.photos.splice(+t.dataset.i, 1); render(); } break;
     case 'change-branch': UI.session = null; applyBranchAccent(null); try { sessionStorage.removeItem(SKEY); } catch (er) {} renderGate(); break;
     case 'nav': UI.view = t.dataset.view; UI.cartOpen = false; render(); break;
     case 'theme': UI.theme = UI.theme === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.theme = UI.theme; DB().settings.theme = UI.theme; Store.save(); renderShell(); break;
@@ -378,7 +521,11 @@ function boot() {
   document.documentElement.dataset.theme = UI.theme;
   try {
     const s = JSON.parse(sessionStorage.getItem(SKEY) || 'null');
-    if (s && d.branches.some((b) => b.id === s.branch)) { UI.session = s; UI.branch = s.branch; applyBranchAccent(s.branch); enterShell(); }
+    if (s && d.branches.some((b) => b.id === s.branch)) {
+      UI.session = s; UI.branch = s.branch; applyBranchAccent(s.branch);
+      const u = s.uid && (d.users || []).find((x) => x.id === s.uid && x.active !== false);
+      if (u) { UI.uid = u.id; enterShell(); } else renderLogin();
+    }
     else renderGate();
   } catch (e) { renderGate(); }
   let bc = null;
