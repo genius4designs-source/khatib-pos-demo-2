@@ -118,15 +118,15 @@ function productForm(pid) {
       '<div class="field full"><label>اسم الصنف</label><input class="input" id="f-name" value="' + esc(p ? p.name : '') + '" autofocus></div>' +
       '<div class="field"><label>الفئة</label><input class="input" id="f-cat" list="catlist" value="' + esc(p ? p.cat : 'عبايات') + '"><datalist id="catlist">' + cats.map((c) => '<option value="' + esc(c) + '">').join('') + '</datalist></div>' +
       '<div class="field"><label>اللون</label><input class="input" id="f-color" value="' + esc(p ? p.color : '') + '"></div>' +
-      '<div class="field"><label>سعر البيع</label><input class="input" id="f-price" type="number" value="' + (p ? p.price : '') + '"></div>' +
-      '<div class="field"><label>سعر التكلفة</label><input class="input" id="f-cost" type="number" value="' + (p ? p.cost : '') + '"></div>' +
-      '<div class="field"><label>حد التنبيه</label><input class="input" id="f-low" type="number" value="' + (p ? p.low : 4) + '"></div>' +
+      '<div class="field"><label>سعر البيع</label><input class="input" id="f-price" type="text" inputmode="decimal" data-num="1" value="' + (p ? p.price : '') + '"></div>' +
+      '<div class="field"><label>سعر التكلفة</label><input class="input" id="f-cost" type="text" inputmode="decimal" data-num="1" value="' + (p ? p.cost : '') + '"></div>' +
+      '<div class="field"><label>حد التنبيه</label><input class="input" id="f-low" type="text" inputmode="decimal" data-num="1" value="' + (p ? p.low : 4) + '"></div>' +
       '<div class="field"><label>المقاسات (بفاصلة)</label><input class="input" id="f-sizes" value="' + esc(p ? p.sizes.map((s) => s.size).join(', ') : 'S, M, L, XL') + '"></div>' +
       (p ? '<div class="field full"><label>تعديل الكميات</label><div class="size-grid" style="margin-top:6px">' +
         p.sizes.map((s, i) => '<div class="size-opt" style="cursor:default"><b>' + esc(s.size) + '</b>' +
           '<div class="qty" style="justify-content:center;margin-top:6px"><button data-act="stock-" data-id="' + p.id + '" data-i="' + i + '">' + icon('minus') + '</button>' +
           '<span>' + s.qty + '</span><button data-act="stock+" data-id="' + p.id + '" data-i="' + i + '">' + icon('plus') + '</button></div></div>').join('') +
-        '</div></div>' : '<div class="field full"><label>الكمية لكل مقاس</label><input class="input" id="f-qty" type="number" value="6"></div>') +
+        '</div></div>' : '<div class="field full"><label>الكمية لكل مقاس</label><input class="input" id="f-qty" type="text" inputmode="decimal" data-num="1" value="6"></div>') +
     '</div></div>' +
     '<div class="modal-foot"><button class="btn gold" data-act="save-product" data-id="' + (p ? p.id : '') + '">حفظ</button>' +
       '<button class="btn ghost" data-act="close-modal">إلغاء</button></div>');
