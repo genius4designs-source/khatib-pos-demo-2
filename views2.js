@@ -173,6 +173,7 @@ function saveProduct(pid) {
 /* ---------- التقارير ---------- */
 function ownerGauge(pct, label, sub) {
   const p = clamp(pct, 0, 100);
+  const shown = Math.round(pct);
   const R = 78, C = 2 * Math.PI * R;
   const dash = (p / 100) * C * 0.75;
   return '<div class="gauge">' +
@@ -182,7 +183,7 @@ function ownerGauge(pct, label, sub) {
       '<circle cx="100" cy="100" r="' + R + '" class="gauge-fill" transform="rotate(135 100 100)" ' +
         'stroke-dasharray="' + dash + ' ' + C + '" />' +
     '</svg>' +
-    '<div class="gauge-mid"><b>' + Math.round(p) + '<small>%</small></b><span>' + esc(label) + '</span></div>' +
+    '<div class="gauge-mid"><b>' + shown + '<small>%</small></b><span>' + esc(label) + '</span></div>' +
     '<div class="gauge-sub">' + sub + '</div></div>';
 }
 
@@ -252,18 +253,23 @@ function reportsHTML(compact) {
           '<div><b>' + (bestHour ? bestHour.h + ':00' : '—') + '</b><span>أقوى ساعة</span></div>' +
         '</div>' +
       '</div>' +
-      '<div class="own-gauge">' + ownerGauge(targetPct, 'من التارجت', 'التارجت ' + money(target) + ' ج.م · فاضل ' + money(Math.max(0, target - t.total))) + '</div>' +
+      '<div class="own-gauge">' + ownerGauge(targetPct, targetPct >= 100 ? 'تجاوزت التارجت' : 'من التارجت',
+        targetPct >= 100 ? 'التارجت ' + money(target) + ' ج.م · فوقه ' + money(t.total - target) + ' ج.م'
+                         : 'التارجت ' + money(target) + ' ج.م · فاضل ' + money(Math.max(0, target - t.total))) + '</div>' +
     '</div>' +
     '<div class="own-grid2">' +
-      '<div class="panel"><div class="panel-head"><h3>خريطة الساعات</h3><span class="more">كل فرع · آخر ' + hours.length + ' ساعات</span></div>' + ownerHeat(today, hours, byBranch) +
-        '<div class="heat-legend"><span>أقل</span><i style="--a:.16"></i><i style="--a:.4"></i><i style="--a:.65"></i><i style="--a:.95"></i><span>أعلى</span></div></div>' +
-      '<div class="panel"><div class="panel-head"><h3>مبيعات الفروع</h3></div>' +
-        byBranch.map((x) => '<div class="bbar2"><div class="bb-top"><span>' + esc(x.b.name) + '</span><b>' + money(x.s.total) + '</b></div>' +
-          '<div class="track"><div class="fill" style="width:' + Math.round((x.s.total / maxBranch) * 100) + '%"></div></div>' +
-          '<div class="bb-sub">' + x.s.n + ' فاتورة · ' + x.s.qty + ' قطعة</div></div>').join('') +
-        '<div class="sep"></div><div class="panel-head"><h3>طرق الدفع</h3></div>' +
-        payMix.map(([k, v]) => '<div class="bbar2"><div class="bb-top"><span>' + k + '</span><b>' + money(v) + '</b></div>' +
-          '<div class="track"><div class="fill soft" style="width:' + Math.round((v / payMax) * 100) + '%"></div></div></div>').join('') +
+      '<div class="panel heat-panel"><div class="panel-head"><h3>خريطة الساعات</h3>' +
+        '<span class="heat-legend inline"><span>أقل</span><i style="--a:.16"></i><i style="--a:.4"></i><i style="--a:.65"></i><i style="--a:.95"></i><span>أعلى</span></span></div>' +
+        ownerHeat(today, hours, byBranch) + '</div>' +
+      '<div class="own-col">' +
+        '<div class="panel"><div class="panel-head"><h3>مبيعات الفروع</h3></div>' +
+          byBranch.map((x) => '<div class="bbar2"><div class="bb-top"><span>' + esc(x.b.name) + '</span><b>' + money(x.s.total) + '</b></div>' +
+            '<div class="track"><div class="fill" style="width:' + Math.round((x.s.total / maxBranch) * 100) + '%"></div></div>' +
+            '<div class="bb-sub">' + x.s.n + ' فاتورة · ' + x.s.qty + ' قطعة</div></div>').join('') +
+          '<div class="sep"></div>' +
+          '<div class="pay-chips">' + (payMix.length ? payMix.map(([k, v]) => '<span class="pay-chip"><i>' + k + '</i><b>' + money(v) + '</b>' +
+            '<small>' + Math.round((v / Math.max(1, t.total)) * 100) + '%</small></span>').join('') : '<span class="dim">مفيش مبيعات</span>') + '</div>' +
+        '</div>' +
       '</div>' +
     '</div>' +
     '<div class="own-grid3">' +

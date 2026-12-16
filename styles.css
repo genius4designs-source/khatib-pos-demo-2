@@ -813,3 +813,34 @@ html[data-theme="dark"] .heat-cell i{color:#0B0B0D}
   .pin-grid{grid-template-columns:1fr}
   .heat-head,.heat-row{grid-template-columns:62px repeat(9,1fr)}
 }
+
+/* موازنة صفوف شاشة صاحب المحل */
+.own-grid2{align-items:stretch}
+.own-col{display:flex; flex-direction:column; gap:16px}
+.own-col .panel{flex:1; display:flex; flex-direction:column; justify-content:center}
+.heat-panel{display:flex; flex-direction:column}
+.heat-panel .heat{flex:1; justify-content:center}
+.heat-legend.inline{margin:0; gap:4px}
+.heat-legend.inline i{width:14px; height:8px}
+
+/* ضبط ارتفاع كارت خريطة الساعات مع العمود الجانبي */
+.heat-panel .heat{flex:none; justify-content:flex-start; gap:7px}
+.heat-cell{height:44px}
+.heat-panel .panel-head{margin-bottom:12px}
+.own-col .panel{justify-content:flex-start}
+.own-col .panel-head{margin-bottom:10px}
+.own-col .bbar2:last-child{margin-bottom:0}
+.toasts{left:22px; right:auto; transform:none; align-items:flex-start}
+.pay-chips{display:flex; flex-wrap:wrap; gap:7px; margin-top:2px}
+.pay-chip{display:inline-flex; align-items:baseline; gap:6px; padding:7px 11px; border-radius:11px; background:var(--panel-3); border:1px solid var(--line); font-size:12px}
+.pay-chip i{font-style:normal; color:var(--tx-3); font-size:11px}
+.pay-chip b{font-family:var(--display); font-size:14px; font-weight:800}
+.pay-chip small{color:var(--gold); font-size:10.5px; font-weight:700}
+.heat-cell{height:58px}
+.heat{gap:9px}
+/* خلي صفوف الهيت ماب تملأ الكارت بدل ما تسيب فراغ */
+.heat-panel .heat{flex:1; justify-content:stretch}
+.heat-panel .heat-head{flex:none}
+.heat-panel .heat-row{flex:1; align-items:stretch; min-height:46px}
+.heat-panel .heat-cell{height:auto; min-height:46px}
+.heat-panel .heat-lbl{align-self:center}
