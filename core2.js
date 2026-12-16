@@ -1,0 +1,313 @@
+/* ============ الخطيب POS — core: helpers, icons, store, seed ============ */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const pad2 = (n) => String(n).padStart(2, '0');
+const money = (n) => Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+const egp = (n) => money(n) + ' ج.م';
+const fmtTime = (d) => pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+const fmtDate = (d) => pad2(d.getDate()) + '/' + pad2(d.getMonth() + 1) + '/' + d.getFullYear();
+const fmtDT = (d) => fmtDate(d) + ' — ' + fmtTime(d);
+const dayKey = (d) => d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+const uid = (p) => p + '_' + Math.random().toString(36).slice(2, 9);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const sum = (arr, f) => arr.reduce((s, x) => s + (f ? f(x) : x), 0);
+const ago = (ts) => {
+  const m = Math.round((Date.now() - ts) / 60000);
+  if (m < 1) return 'الآن';
+  if (m < 60) return 'منذ ' + m + ' دقيقة';
+  const h = Math.round(m / 60);
+  if (h < 24) return 'منذ ' + h + ' ساعة';
+  return 'منذ ' + Math.round(h / 24) + ' يوم';
+};
+const initial = (name) => (name || '؟').trim().charAt(0);
+
+/* ---------------- icons ---------------- */
+const I = {
+  cart: '<path d="M3 4h2l2.4 11.2A2 2 0 0 0 9.4 17h8.2a2 2 0 0 0 2-1.6L21 8H6"/><circle cx="10" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/>',
+  receipt: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h3"/>',
+  box: '<path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>',
+  users: '<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><path d="M16 5.5a3 3 0 0 1 0 5.8M18 20c0-2.4-.9-4.2-2.3-5.3"/>',
+  finger: '<path d="M12 3a5 5 0 0 0-5 5v3.5a7 7 0 0 0 .6 2.8"/><path d="M17 11V8a5 5 0 0 0-2.5-4.3"/><path d="M9 20.5a9 9 0 0 1-1-4V8.2a4 4 0 0 1 8 0V13a9 9 0 0 0 .6 3.2"/><path d="M12.5 21a11 11 0 0 1-.5-3v-4a1.5 1.5 0 0 0-3 0v2"/>',
+  chart: '<path d="M4 20V4M4 20h16"/><rect x="7" y="12" width="3" height="5" rx="1"/><rect x="12" y="8" width="3" height="9" rx="1"/><rect x="17" y="5" width="3" height="12" rx="1"/>',
+  gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2 2 2 0 1 1-4 0 1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3 15a2 2 0 1 1 0-4 1.7 1.7 0 0 0 1.4-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 10 4.6a2 2 0 1 1 4 0 1.7 1.7 0 0 0 2.9 1.4l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1A1.7 1.7 0 0 0 21 11a2 2 0 1 1 0 4z"/>',
+  search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',
+  scan: '<path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5A1.5 1.5 0 0 1 18.5 20H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16"/><path d="M7 12h10"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  minus: '<path d="M5 12h14"/>',
+  trash: '<path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M6 7l1 13a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-13"/>',
+  x: '<path d="M6 6l12 12M18 6L6 18"/>',
+  check: '<path d="M5 12.5l4.5 4.5L19 7"/>',
+  print: '<path d="M7 8V3h10v5"/><rect x="4" y="8" width="16" height="8" rx="2"/><path d="M7 16h10v5H7z"/>',
+  moon: '<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19"/>',
+  phone: '<rect x="7" y="2" width="10" height="20" rx="2.5"/><path d="M11 18h2"/>',
+  alert: '<path d="M12 3l9.5 17H2.5z"/><path d="M12 9v5M12 17.2v.2"/>',
+  bag: '<path d="M6 8h12l1 12H5z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5.5l3.5 2"/>',
+  image: '<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-5 4 4 3-3 4 4"/>',
+  tag: '<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="7.5" r="1.4"/>',
+  exit: '<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 8l-4 4 4 4M6 12h9"/>',
+  wifi: '<path d="M2 8.5a15 15 0 0 1 20 0M5.5 12a10 10 0 0 1 13 0M9 15.5a5 5 0 0 1 6 0"/><circle cx="12" cy="19" r="1"/>',
+  download: '<path d="M12 3v12M7 11l5 5 5-5M4 21h16"/>',
+  arrow: '<path d="M14 6l-6 6 6 6"/>',
+  refresh: '<path d="M20 11a8 8 0 1 0-2.3 6.4"/><path d="M20 5v6h-6"/>',
+  spark: '<path d="M12 3l2 5.5L19.5 11 14 13l-2 6-2-6L4.5 11 10 8.5z"/>',
+  shift: '<path d="M12 3v9l6 3"/><circle cx="12" cy="12" r="9"/>',
+  cash: '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/>',
+};
+const icon = (n, cls) => '<svg class="' + (cls || '') + '" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">' + (I[n] || '') + '</svg>';
+
+/* ---------------- garment line art ---------------- */
+const GARMENT = {
+  'عبايات': '<path d="M42 14 30 18 18 62 30 66 36 34 34 112 66 112 64 34 70 66 82 62 70 18 58 14c-4 6-12 6-16 0z"/><path d="M46 40v70M54 40v70"/>',
+  'فساتين': '<path d="M42 14 32 20 26 44 36 47 34 60 24 112 76 112 66 60 64 47 74 44 68 20 58 14c-4 6-12 6-16 0z"/><path d="M36 47h28"/><path d="M40 70l-6 40M60 70l6 40"/>',
+  'كارديجان': '<path d="M40 14 28 20 22 108 38 108 38 40 46 34 46 108 54 108 54 34 62 40 62 108 78 108 72 20 60 14 50 24z"/><path d="M46 34v74M54 34v74"/>',
+  'طرح وشيل': '<path d="M30 24c10-10 30-10 40 0 6 8 4 22-4 32l-8 40c-4 8-12 8-16 0l-8-40c-8-10-10-24-4-32z"/><path d="M34 44c10 6 22 6 32 0"/><path d="M38 64c8 4 16 4 24 0"/>',
+  'بلوزات': '<path d="M40 16 26 24 22 56 32 59 34 36 34 88 66 88 66 36 68 59 78 56 74 24 60 16 50 26z"/><path d="M44 18c2 4 10 4 12 0"/><path d="M50 26v62"/>',
+  'أطقم': '<path d="M40 12 28 18 25 42 33 44 35 30 35 54 65 54 65 30 67 44 75 42 72 18 60 12 50 22z"/><path d="M34 60 30 110h40l-4-50z"/><path d="M50 62v46"/>',
+  'إيشارب': '<path d="M28 30c10-8 34-8 44 0 6 6 4 20-4 28-10 10-26 10-36 0-8-8-10-22-4-28z"/><path d="M34 44c10 5 22 5 32 0"/><path d="M36 56c9 4 19 4 28 0"/>',
+  'إكسسوار': '<rect x="10" y="48" width="80" height="24" rx="6"/><rect x="40" y="40" width="20" height="40" rx="5"/><path d="M50 48v24"/>',
+};
+const COLOR_HEX = { 'أسود': '#22242b', 'كحلي': '#27395f', 'بيج': '#d6c1a3', 'رمادي': '#8d939c', 'زيتي': '#5c6b3d', 'نبيتي': '#6e2130', 'أزرق': '#2f5588', 'كريمي': '#efe4cf', 'أبيض': '#f2f0ea', 'بني': '#6f4a2e', 'وردي': '#d98fa3', 'أوف وايت': '#ece5d6', 'ذهبي': '#c9a75f' };
+const colorOf = (n) => COLOR_HEX[n] || '#8d939c';
+const garment = (cat) => '<svg viewBox="0 0 100 120" fill="currentColor" fill-opacity=".13" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">' + (GARMENT[cat] || GARMENT['عبايات']) + '</svg>';
+
+/* ---------------- Code128 barcode ---------------- */
+const C128 = ('212222 222122 222221 121223 121322 131222 122213 122312 132212 221213 221312 231212 112232 122132 122231 113222 123122 123221 223211 221132 221231 213212 223112 312131 311222 321122 321221 312212 322112 322211 212123 212321 232121 111323 131123 131321 112313 132113 132311 211313 231113 231311 112133 112331 132131 113123 113321 133121 313121 211331 231131 213113 213311 213131 311123 311321 331121 312113 312311 332111 314111 221411 431111 111224 111422 121124 121421 141122 141221 112214 112412 122114 122411 142112 142211 241211 221114 413111 241112 134111 111242 121142 121241 114212 124112 124211 411212 421112 421211 212141 214121 412121 111143 111341 131141 114113 114311 411113 411311 113141 114131 311141 411131 211412 211214 211232 2331112').split(' ');
+function code128SVG(text, opts) {
+  opts = opts || {};
+  const h = opts.height || 44;
+  const mw = opts.moduleWidth || 1.35;
+  const vals = [104];
+  for (const ch of String(text)) vals.push(ch.charCodeAt(0) - 32 < 0 ? 0 : ch.charCodeAt(0) - 32);
+  let checksum = 104;
+  for (let i = 1; i < vals.length; i++) checksum += vals[i] * i;
+  vals.push(checksum % 103, 106);
+  let x = 0, bars = '';
+  for (const v of vals) {
+    const pat = C128[v] || C128[0];
+    for (let i = 0; i < pat.length; i++) {
+      const w = +pat[i] * mw;
+      if (i % 2 === 0) bars += '<rect x="' + x + '" y="0" width="' + w + '" height="' + h + '" fill="#111"/>';
+      x += w;
+    }
+  }
+  return '<svg viewBox="0 0 ' + x + ' ' + h + '" preserveAspectRatio="none" style="width:100%;height:' + h + 'px">' + bars + '</svg>';
+}
+
+/* ---------------- store ---------------- */
+const KEY = 'khatib_pos_v1';
+const API = (location.port && location.port !== '80' && location.port !== '443') ? '/api/state' : null; /* المزامنة المحلية بس (serve.py) */
+const Store = {
+  data: null,
+  lastRaw: '',
+  load() {
+    let raw = null;
+    try { raw = localStorage.getItem(KEY); } catch (e) { raw = null; }
+    if (raw) {
+      try {
+        const d = JSON.parse(raw);
+        if (d && d.products && d.branches) { this.data = d; this.lastRaw = raw; return d; }
+      } catch (e) { /* corrupt -> reseed */ }
+    }
+    this.data = seed();
+    this.seeding = true;   /* أول تشغيل على جهاز جديد: منبعتش البذرة للسيرفر عشان ما نمسحش بيانات جهاز تاني */
+    this.save();
+    this.seeding = false;
+    return this.data;
+  },
+  save() {
+    this.data.v = (this.data.v || 1) + 1;
+    this.data.savedAt = Date.now();
+    try { localStorage.setItem(KEY, JSON.stringify(this.data)); this.lastRaw = localStorage.getItem(KEY); } catch (e) { console.warn('save failed', e); }
+    this.emit();
+    if (API && !this.seeding) {
+      try {
+        fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(this.data) }).catch(() => {});
+      } catch (e) {}
+    }
+  },
+  /* when the demo runs from the local server, every screen shares one store,
+     so the owner screen on another device updates by itself */
+  async remote() {
+    if (!API) return false;
+    try {
+      const r = await fetch(API + '?t=' + Date.now(), { cache: 'no-store' });
+      const txt = await r.text();
+      if (!txt || txt === 'null') return false;
+      const d = JSON.parse(txt);
+      if (!d || !d.products) return false;
+      if ((d.v || 0) > ((this.data && this.data.v) || 0)) {
+        this.data = d;
+        this.lastRaw = txt;
+        try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) {}
+        return true;
+      }
+    } catch (e) {}
+    return false;
+  },
+  reset() {
+    try { localStorage.removeItem(KEY); } catch (e) {}
+    this.data = seed();
+    this.save();
+  },
+  poll() {
+    let raw = null;
+    try { raw = localStorage.getItem(KEY); } catch (e) { return false; }
+    if (!raw || raw === this.lastRaw) return false;
+    try {
+      const d = JSON.parse(raw);
+      if (!d || !d.products) return false;
+      this.data = d; this.lastRaw = raw; return true;
+    } catch (e) { return false; }
+  },
+  listeners: [],
+  emit() { this.listeners.forEach((f) => { try { f(); } catch (e) { console.error(e); } }); },
+  on(f) { this.listeners.push(f); },
+};
+const DB = () => Store.data;
+
+/* ---------------- seed ---------------- */
+function seed() {
+  let s = 20260101;
+  const rnd = () => { s = (s * 1103515245 + 12345) % 2147483648; return s / 2147483648; };
+  const pick = (a) => a[Math.floor(rnd() * a.length)];
+
+  const branches = [
+    { id: 'b1', name: 'الخطيب ستور', addr: 'الفرع الرئيسي', phone: '0100 000 0001' },
+    { id: 'b2', name: 'ديور', addr: 'الفرع الثاني', phone: '0100 000 0002' },
+    { id: 'b3', name: 'بيانكو', addr: 'الفرع الثالث', phone: '0100 000 0003' },
+  ];
+
+  const defs = [
+    ['عباية كلاسيك سادة', 'عبايات', 1250, 620, 'أسود', ['S', 'M', 'L', 'XL'], 14],
+    ['عباية كريب مطرزة', 'عبايات', 1650, 830, 'كحلي', ['M', 'L', 'XL'], 9],
+    ['عباية سواريه مطرزة', 'عبايات', 2450, 1250, 'أسود', ['S', 'M', 'L'], 5],
+    ['عباية كم واسع', 'عبايات', 1350, 680, 'بيج', ['M', 'L', 'XL'], 11],
+    ['عباية جيرسيه عملية', 'عبايات', 950, 470, 'رمادي', ['S', 'M', 'L', 'XL'], 18],
+    ['عباية مطرزة كتف', 'عبايات', 1850, 940, 'زيتي', ['M', 'L'], 4],
+    ['فستان سواريه', 'فساتين', 2200, 1120, 'نبيتي', ['S', 'M', 'L'], 6],
+    ['فستان كاجوال', 'فساتين', 1150, 560, 'أزرق', ['S', 'M', 'L', 'XL'], 8],
+    ['كارديجان تريكو طويل', 'كارديجان', 850, 410, 'كريمي', ['M', 'L', 'XL'], 12],
+    ['كارديجان صوف', 'كارديجان', 780, 380, 'بيج', ['S', 'M', 'L'], 3],
+    ['طرحة حرير', 'طرح وشيل', 320, 140, 'أسود', ['مقاس واحد'], 26],
+    ['طرحة قطن', 'طرح وشيل', 180, 70, 'أبيض', ['مقاس واحد'], 34],
+    ['شال تريكو', 'طرح وشيل', 420, 190, 'بني', ['مقاس واحد'], 0],
+    ['إيشارب ساتان', 'إيشارب', 150, 55, 'وردي', ['مقاس واحد'], 41],
+    ['إيشارب شيفون', 'إيشارب', 120, 45, 'أوف وايت', ['مقاس واحد'], 2],
+    ['طقم عبايه وطرحة', 'أطقم', 1450, 700, 'كحلي', ['M', 'L'], 7],
+    ['بلوزة ساتان', 'بلوزات', 550, 240, 'ذهبي', ['S', 'M', 'L'], 13],
+    ['بلوزة كتان', 'بلوزات', 480, 210, 'أبيض', ['S', 'M', 'L', 'XL'], 10],
+    ['جيبة بليسيه', 'فساتين', 650, 300, 'أسود', ['M', 'L'], 1],
+    ['حزام جلد', 'إكسسوار', 220, 90, 'بني', ['مقاس واحد'], 16],
+  ];
+  const products = defs.map((d, i) => ({
+    id: 'p' + (i + 1),
+    no: i + 1,
+    name: d[0], cat: d[1], price: d[2], cost: d[3], color: d[4],
+    low: 4,
+    sizes: d[5].map((sz, j) => ({ size: sz, barcode: eanFor(i + 1, j + 1), qty: 0 })),
+  }));
+  /* واقع المتجر: بعض المقاسات بأكواد قديمة من النظام القديم، وبعضها لسه من غير كود */
+  products[12].sizes.forEach((v, j) => { v.barcode = '62' + String(1000 + j); });
+  products[9].sizes.forEach((v, j) => { if (j > 0) v.barcode = ''; });
+  products.forEach((p, i) => {
+    p.sizes.forEach((v, j) => {
+      const base = defs[i][6];
+      v.qty = Math.max(0, Math.round(base / p.sizes.length) + (j === 0 ? 1 : 0) - (i === 12 ? 99 : 0));
+    });
+  });
+  products[5].sizes[0].qty = 2;
+  products[9].sizes[1].qty = 1;
+  products[12].sizes.forEach((v) => (v.qty = 0));
+  products[14].sizes[0].qty = 2;
+  products[18].sizes[0].qty = 1;
+
+  const now = new Date();
+  const sales = [];
+  let inv = 1041;
+  const mkSale = (ts, branch, items) => {
+    const lines = items.map(([pi, szIdx, qty]) => {
+      const p = products[pi];
+      const v = p.sizes[Math.min(szIdx, p.sizes.length - 1)];
+      return { pid: p.id, name: p.name, size: v.size, barcode: v.barcode, price: p.price, qty, cost: p.cost };
+    });
+    const sub = sum(lines, (l) => l.price * l.qty);
+    const disc = rnd() < 0.18 ? Math.round(sub * 0.05 / 5) * 5 : 0;
+    inv++;
+    sales.push({ id: uid('s'), no: 'INV-' + inv, ts, branch, items: lines, subtotal: sub, discount: disc, total: sub - disc, pay: pick(['cash', 'cash', 'cash', 'card', 'instapay']) });
+  };
+  for (let i = 0; i < 21; i++) {
+    const ts = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, 11 + Math.floor(rnd() * 9), Math.floor(rnd() * 59)).getTime();
+    const b = pick(['b1', 'b1', 'b2', 'b3']);
+    const items = []; const n = 1 + Math.floor(rnd() * 3);
+    for (let k = 0; k < n; k++) items.push([Math.floor(rnd() * 20), Math.floor(rnd() * 2), 1]);
+    mkSale(ts, b, items);
+  }
+  const hourNow = now.getHours();
+  const todayCount = 12;
+  for (let i = 0; i < todayCount; i++) {
+    const back = Math.round(((todayCount - i) / todayCount) * 330); // up to ~5.5h back
+    const ts = Date.now() - back * 60000 - Math.floor(rnd() * 8) * 60000;
+    const b = pick(['b1', 'b1', 'b2', 'b3']);
+    const items = []; const n = 1 + Math.floor(rnd() * 3);
+    for (let k = 0; k < n; k++) items.push([Math.floor(rnd() * 20), Math.floor(rnd() * 2), 1]);
+    mkSale(ts, b, items);
+  }
+  sales.sort((a, b) => a.ts - b.ts);
+
+  return {
+    v: 1,
+    savedAt: Date.now(),
+    settings: {
+      shop: 'محلات الخطيب',
+      tagline: 'الخطيب ستور · ديور · بيانكو',
+      phone: '0100 123 4567',
+      cashier: 'سارة عبد الله',
+      vat: false, vatRate: 14,
+      footer: 'شكراً لزيارتكم — الاستبدال خلال ١٤ يوم بالفاتورة',
+      theme: 'dark',
+      logo: '',
+      autoPrint: false,
+    },
+    branches, products, sales,
+    seq: { invoice: inv },
+  };
+}
+
+function logoSlot(cls) {
+  const lg = (DB().settings && DB().settings.logo) || '';
+  return '<span class="logo-slot ' + (cls || '') + '">' + (lg ? '<img src="' + lg + '" alt="لوجو المحل">' : '<span class="ph">مكان<br>اللوجو</span>') + '</span>';
+}
+
+/* ---------------- small UI helpers ---------------- */
+const TOAST_Q = [];
+let TOAST_LIVE = 0;
+function toast(msg, kind) {
+  TOAST_Q.push({ msg: msg, kind: kind || 'ok' });
+  pumpToasts();
+}
+function pumpToasts() {
+  const root = $('#toasts');
+  if (!root) return;
+  while (TOAST_LIVE < 2 && TOAST_Q.length) {
+    const item = TOAST_Q.shift();
+    TOAST_LIVE++;
+    const t = document.createElement('div');
+    t.className = 'toast ' + item.kind;
+    t.innerHTML = icon(item.kind === 'bad' ? 'alert' : item.kind === 'warn' ? 'alert' : 'check') + '<span>' + esc(item.msg) + '</span>';
+    root.appendChild(t);
+    setTimeout(() => { t.style.opacity = '0'; t.style.transform = 'translateY(6px)'; t.style.transition = 'all .25s'; }, 2200);
+    setTimeout(() => { t.remove(); TOAST_LIVE--; pumpToasts(); }, 2500);
+  }
+}
+function openModal(html, cls) {
+  document.body.classList.add('modal-open');
+  const root = $('#modalRoot');
+  root.innerHTML = '<div class="modal-bg" data-act="close-modal"></div><div class="modal ' + (cls || '') + '">' + html + '</div>';
+  root.classList.add('on');
+  const f = root.querySelector('[autofocus]');
+  if (f) setTimeout(() => f.focus(), 60);
+}
+function closeModal() { const r = $('#modalRoot'); r.classList.remove('on'); r.innerHTML = ''; document.body.classList.remove('modal-open'); }
