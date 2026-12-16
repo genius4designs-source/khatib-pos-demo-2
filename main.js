@@ -117,8 +117,26 @@ function render() {
   else if (v === 'reports') view.innerHTML = renderReports();
   else if (v === 'staff') view.innerHTML = renderStaff();
   else view.innerHTML = renderSettings();
+  labelizeTables();
   if (v === 'receive') { const ps = $('#po-scan'); if (ps) ps.focus(); }
   const b = $('#barcode'); if (b) b.focus();
+}
+
+/* موبايل: كل جدول يتحوّل كروت والعناوين تتنقل جوه الكارت */
+function labelizeTables() {
+  if (!window.matchMedia('(max-width:900px)').matches) return;
+  document.querySelectorAll('.table-wrap table').forEach((tbl) => {
+    const heads = Array.from(tbl.querySelectorAll('thead th')).map((th) => th.textContent.trim());
+    if (!heads.length) return;
+    tbl.querySelectorAll('tbody tr').forEach((tr) => {
+      Array.from(tr.children).forEach((td, i) => {
+        if (td.tagName !== 'TD') return;
+        if (td.hasAttribute('colspan')) return;
+        const lbl = heads[i] || '';
+        if (lbl && !td.getAttribute('data-label')) td.setAttribute('data-label', lbl);
+      });
+    });
+  });
 }
 
 function refocus(sel) {
@@ -145,18 +163,24 @@ function cleanNumField(t) {
 }
 
 /* ---------- لون الفرع: متغير واحد --gold بيتغير مع الفرع ---------- */
-const BRANCH_THEME = { b1: 'dark', b2: 'dark', b3: 'light' };
+const BRANCH_THEME = { b1: 'dark', b2: 'dark', b3: 'dark' };
+const THEME_KEY = 'khatib_theme_v1';
+function savedTheme() {
+  try { const t = localStorage.getItem(THEME_KEY); if (t === 'light' || t === 'dark') return t; } catch (e) {}
+  return 'dark';
+}
+function applyTheme(t) {
+  UI.theme = (t === 'light') ? 'light' : 'dark';
+  document.documentElement.dataset.theme = UI.theme;
+  const d = DB(); if (d && d.settings) d.settings.theme = UI.theme;
+}
 function applyBranchAccent(id) {
   const el = document.documentElement;
   if (id) el.dataset.branch = id; else delete el.dataset.branch;
 }
+/* كل الفروع بتفتح دارك — واللايت اختيار المستخدم وبيتفضل محفوظ */
 function branchTheme(id) {
-  const th = BRANCH_THEME[id];
-  if (!th) return;
-  UI.theme = th;
-  document.documentElement.dataset.theme = th;
-  const d = DB();
-  if (d.settings) { d.settings.theme = th; Store.save(); }
+  applyTheme(savedTheme());
 }
 
 /* ---------- delegated input / change ---------- */
@@ -385,7 +409,9 @@ document.addEventListener('click', (e) => {
     case 'change-branch': UI.session = null; applyBranchAccent(null); try { sessionStorage.removeItem(SKEY); } catch (er) {} renderGate(); break;
     case 'nav': UI.view = t.dataset.view; UI.cartOpen = false; if ($('#modalRoot').classList.contains('on')) closeModal(); render(); break;
     case 'more-sheet': moreSheet(); break;
-    case 'theme': UI.theme = UI.theme === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.theme = UI.theme; DB().settings.theme = UI.theme; Store.save(); renderShell(); break;
+    case 'theme': applyTheme(UI.theme === 'dark' ? 'light' : 'dark');
+      try { localStorage.setItem(THEME_KEY, UI.theme); } catch (er) {}
+      Store.save(); renderShell(); render(); break;
     case 'cat': UI.cat = t.dataset.cat; render(); break;
     case 'open-size': openSizeSheet(id); break;
     case 'add-size': cartAdd(id, t.dataset.size, 1); closeModal(); break;
@@ -528,8 +554,7 @@ async function doRestore() {
 function boot() {
   const d = Store.load();
   if (migrateCodes(d)) Store.save();
-  UI.theme = (d.settings && d.settings.theme) || 'dark';
-  document.documentElement.dataset.theme = UI.theme;
+  applyTheme(savedTheme());
   try {
     const s = JSON.parse(sessionStorage.getItem(SKEY) || 'null');
     if (s && d.branches.some((b) => b.id === s.branch)) {
