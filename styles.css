@@ -862,3 +862,23 @@ html[data-theme="dark"] .heat-cell i{color:#0B0B0D}
 .sup-card{justify-content:flex-start}
 .sup-card .sup-note{align-self:flex-start; min-height:0; height:auto; flex:0 0 auto; display:block; line-height:1.6; padding:7px 10px}
 .sup-card>*{flex-shrink:0}
+
+/* موبايل: الشريط السفلي بيبقى قابل للسحب بدل ما الأسماء تتقص */
+@media (max-width:900px){
+  .rail{justify-content:flex-start; overflow-x:auto; overflow-y:hidden; scrollbar-width:none; gap:2px; padding:6px 6px}
+  .rail::-webkit-scrollbar{display:none}
+  .rail-btn{flex:0 0 auto; min-width:62px; font-size:9.5px; letter-spacing:0}
+  .rail-btn span{white-space:nowrap}
+  .toasts{bottom:78px; left:12px; right:12px}
+  .toast{max-width:100%}
+  .own-big{font-size:52px; letter-spacing:-2px}
+  .heat-head,.heat-row{grid-template-columns:56px repeat(9,1fr); gap:3px}
+  .heat-panel .heat-cell{min-height:34px}
+  .heat-cell i{font-size:9px}
+  .al-act{flex-direction:column}
+  .sup-stats{grid-template-columns:repeat(3,1fr)}
+  .pin-3{grid-template-columns:repeat(2,1fr)}
+}
+/* إيصال ٨٠ مم: العنوان كامل ومش بيتقص */
+.rc-sub{white-space:normal; overflow-wrap:anywhere; line-height:1.5}
+.rc-meta span{white-space:normal; overflow-wrap:anywhere}
