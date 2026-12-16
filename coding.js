@@ -99,7 +99,7 @@ function renderCode() {
             Object.keys(LABEL_SIZES).map((k) => '<option value="' + k + '"' + (k === key ? ' selected' : '') + '>' + LABEL_SIZES[k].label + '</option>').join('') + '</select></div>' +
           '<div class="field"><label>عدد الملصقات في الصفحة</label><select class="input" id="sheet-per">' +
             opts.map((o) => '<option value="' + o.per + '"' + (o.per === per ? ' selected' : '') + '>' + o.per + ' ملصق (' + o.cols + '×' + o.rows + ')</option>').join('') + '</select></div>' +
-          '<div class="field"><label>نسخ لكل مقاس</label><input class="input" id="sheet-copies" type="number" min="1" max="30" value="' + copies + '"></div>' +
+          '<div class="field"><label>نسخ لكل مقاس</label><input class="input" id="sheet-copies" type="text" inputmode="decimal" data-num="1" value="' + copies + '"></div>' +
           '<div class="field full"><label class="chk"><input type="checkbox" id="sheet-only"' + (only ? ' checked' : '') + '> اطبع اللي لسه ما اتطبعش بس</label></div>' +
         '</div>' +
         '<div style="display:flex;gap:10px;align-items:center;margin-top:12px"><button class="btn gold" data-act="sheet-print">' + icon('print') + 'طباعة</button>' +
