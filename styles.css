@@ -41,20 +41,25 @@ html[data-theme="light"]{
   --shadow-2:0 24px 60px -20px rgba(20,24,33,.3);
 }
 /* ===== لون كل فرع (أكسنت) — نفس الهوية، اللون بس بيتغير ===== */
-html[data-theme="dark"][data-branch="b1"]{--gold:#C9A75F; --gold-2:#E7CE95; --gold-ink:#1A1408}
-html[data-theme="light"][data-branch="b1"]{--gold:#9A7526; --gold-2:#B8912F; --gold-ink:#FFFFFF}
-html[data-theme="dark"][data-branch="b2"]{--gold:#A98BD8; --gold-2:#CDB8F0; --gold-ink:#160F22}
-html[data-theme="light"][data-branch="b2"]{--gold:#6E4FA0; --gold-2:#8A6BBD; --gold-ink:#FFFFFF}
-html[data-theme="dark"][data-branch="b3"]{--gold:#86C5E8; --gold-2:#BFE2F6; --gold-ink:#06141D}
-html[data-theme="light"][data-branch="b3"]{--gold:#2A6F9E; --gold-2:#4A93BF; --gold-ink:#FFFFFF}
+/* الخطيب ستور — دهبي على أسود مع كريمي */
+html[data-theme="dark"][data-branch="b1"]{--gold:#C9A75F; --gold-2:#F0E3C6; --gold-ink:#14100A}
+html[data-theme="light"][data-branch="b1"]{--gold:#8C6B2C; --gold-2:#B08B3E; --gold-ink:#FFFFFF}
+/* ديور — أحمر على أسود */
+html[data-theme="dark"][data-branch="b2"]{--gold:#B3202E; --gold-2:#E2686B; --gold-ink:#FFF3F2}
+html[data-theme="light"][data-branch="b2"]{--gold:#A81E2B; --gold-2:#C8443F; --gold-ink:#FFFFFF}
+/* بيانكو — بينك على موف فاتح */
+html[data-theme="light"][data-branch="b3"]{--gold:#B23C6B; --gold-2:#D1698F; --gold-ink:#FFFFFF;
+  --bg:#F7EEF3; --bg-grad:radial-gradient(1200px 600px at 85% -10%, #FFFDFE 0%, #F6ECF1 60%);
+  --panel:#FFFFFF; --panel-2:#FCF4F8; --panel-3:#F6E9F0; --line:#EFDDE6; --line-2:#E2CBD7}
+html[data-theme="dark"][data-branch="b3"]{--gold:#D46A93; --gold-2:#F0A8C2; --gold-ink:#200A13}
 /* نقطة لون الفرع على بطاقات البوابة */
 .branch-pick{--acc:var(--gold)}
 .branch-pick[data-id="b1"]{--acc:#C9A75F}
-.branch-pick[data-id="b2"]{--acc:#A98BD8}
-.branch-pick[data-id="b3"]{--acc:#86C5E8}
-html[data-theme="light"] .branch-pick[data-id="b1"]{--acc:#9A7526}
-html[data-theme="light"] .branch-pick[data-id="b2"]{--acc:#6E4FA0}
-html[data-theme="light"] .branch-pick[data-id="b3"]{--acc:#2A6F9E}
+.branch-pick[data-id="b2"]{--acc:#D2453E}
+.branch-pick[data-id="b3"]{--acc:#D1698F}
+html[data-theme="light"] .branch-pick[data-id="b1"]{--acc:#8C6B2C}
+html[data-theme="light"] .branch-pick[data-id="b2"]{--acc:#A81E2B}
+html[data-theme="light"] .branch-pick[data-id="b3"]{--acc:#B23C6B}
 *{box-sizing:border-box}
 html,body{height:100%}
 body{
