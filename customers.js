@@ -69,7 +69,7 @@ function renderCustomers() {
     '</div>' +
     '<div class="toolbar"><input class="input" id="custQ" placeholder="ابحث بالاسم أو التليفون..." value="' + esc(UI.custQ || '') + '">' +
       '<button class="btn sm ghost" data-act="cust-select-all">' + (sel.size === list.length && list.length ? 'إلغاء التحديد' : 'تحديد الكل') + '</button></div>' +
-    '<div class="table-wrap"><table><thead><tr><th style="width:34px"></th><th>العميل</th><th>التليفون</th><th class="num">فواتير</th><th>آخر زيارة</th><th class="num">إجمالي اشترى</th><th></th></tr></thead><tbody>' +
+    '<div class="table-wrap"><table><thead><tr><th style="width:34px"></th><th>العميل</th><th>التليفون</th><th class="num">فواتير</th><th>آخر زيارة</th><th class="num">إجمالي اشترى</th><th>واتساب</th><th>إجراءات</th></tr></thead><tbody>' +
       (list.length ? list.map((c) => {
         const n = custSales(c.id).length, t = custTotal(c.id), last = custLast(c.id);
         const on = sel.has(c.id);
@@ -79,10 +79,9 @@ function renderCustomers() {
           '<td class="num">' + n + '</td>' +
           '<td class="muted" style="font-size:12px">' + (last ? fmtDate(new Date(last)) : 'لسه مشتراش') + '</td>' +
           '<td class="num"><b>' + money(t) + '</b></td>' +
-          '<td style="text-align:left;white-space:nowrap">' +
-            '<button class="btn sm wa" data-act="cust-wa" data-id="' + c.id + '" title="واتساب">' + icon('phone') + '</button> ' +
-            '<button class="btn sm ghost" data-act="cust-open" data-id="' + c.id + '">تفاصيل</button></td></tr>';
-      }).join('') : '<tr><td colspan="7"><div class="empty">' + icon('users') + '<div>مفيش عملاء' + (q ? ' مطابقين للبحث' : '') + '<br><small class="dim">ابدأ بـ «عميل جديد» أو اربط عميل من شاشة البيع</small></div></div></td></tr>') +
+          '<td><button class="btn sm wa" data-act="cust-wa" data-id="' + c.id + '">' + icon('phone') + 'واتساب</button></td>' +
+          '<td><button class="btn sm ghost" data-act="cust-open" data-id="' + c.id + '">تفاصيل</button></td></tr>';
+      }).join('') : '<tr><td colspan="8"><div class="empty">' + icon('users') + '<div>مفيش عملاء' + (q ? ' مطابقين للبحث' : '') + '<br><small class="dim">ابدأ بـ «عميل جديد» أو اربط عميل من شاشة البيع</small></div></div></td></tr>') +
     '</tbody></table></div>';
 }
 

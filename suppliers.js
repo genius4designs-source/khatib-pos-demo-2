@@ -279,11 +279,14 @@ function renderPhotoIn() {
       '<label class="fl">المقاس الافتراضي<input class="input" id="pin-size" value="' + esc(f.size) + '"></label>' +
       '<label class="fl">الكمية لكل صنف<input class="input" id="pin-qty" data-num="1" inputmode="numeric" value="' + f.qty + '"></label>' +
     '</div>' +
-    '<div class="po-top" style="grid-template-columns:repeat(4,1fr);margin-top:0">' +
+    '<div class="po-top" style="grid-template-columns:repeat(2,1fr);margin-top:0">' +
       '<label class="fl">سعر الشراء الافتراضي<input class="input" id="pin-cost" data-num="1" inputmode="decimal" value="' + (f.cost || '') + '" placeholder="0"></label>' +
       '<label class="fl">سعر البيع الافتراضي<input class="input" id="pin-price" data-num="1" inputmode="decimal" value="' + (f.price || '') + '" placeholder="0"></label>' +
-      '<div class="fl">' + '<span> </span><button class="btn" data-act="pin-apply">طبّق على الكل</button></div>' +
-      '<div class="fl">' + '<span> </span><button class="btn ghost" data-act="pin-clear">مسح الصور</button></div>' +
+    '</div>' +
+    '<div class="apply-bar">' +
+      '<span>' + icon('refresh') + 'القيم اللي فوق (الفئة · البادئة · المقاس · الكمية · الشراء · البيع) تتطبق على كل الصور</span>' +
+      '<button class="btn gold sm" data-act="pin-apply">طبّق على كل الأصناف</button>' +
+      '<button class="btn ghost sm" data-act="pin-clear">مسح الصور</button>' +
     '</div>' +
     (f.rows.length ? '<div class="pin-grid">' + f.rows.map((r, i) =>
       '<div class="pin-card"><div class="pin-thumb">' + (r.photo ? '<img src="' + r.photo + '" alt="">' : '<span class="ph-ph">' + icon('image') + '</span>') + '</div>' +

@@ -844,3 +844,21 @@ html[data-theme="dark"] .heat-cell i{color:#0B0B0D}
 .heat-panel .heat-row{flex:1; align-items:stretch; min-height:46px}
 .heat-panel .heat-cell{height:auto; min-height:46px}
 .heat-panel .heat-lbl{align-self:center}
+
+/* تظبيط كروت الموردين والإحصائيات */
+.sup-note{flex:none}
+.sup-stats{display:grid; grid-template-columns:repeat(3,1fr); gap:8px; text-align:center}
+.sup-stats>div{background:color-mix(in srgb, var(--tx) 4%, transparent); border:1px solid var(--line); border-radius:11px; padding:7px 4px}
+.sup-stats b{display:block; font-family:var(--display); font-size:16px; font-weight:800; line-height:1.2}
+.sup-stats span{font-size:10.5px; color:var(--tx-3)}
+.stat{display:flex; flex-direction:column; justify-content:center}
+.stat .v{margin-top:2px}
+.apply-bar{display:flex; align-items:center; gap:10px; flex-wrap:wrap; padding:10px 14px; border-radius:13px;
+  background:color-mix(in srgb, var(--gold) 8%, transparent); border:1px solid color-mix(in srgb, var(--gold) 26%, transparent);
+  font-size:12.5px; color:var(--tx-2); margin-bottom:14px}
+.apply-bar svg{color:var(--gold)}
+.apply-bar .btn{margin-inline-start:auto}
+.apply-bar .btn+.btn{margin-inline-start:0}
+.sup-card{justify-content:flex-start}
+.sup-card .sup-note{align-self:flex-start; min-height:0; height:auto; flex:0 0 auto; display:block; line-height:1.6; padding:7px 10px}
+.sup-card>*{flex-shrink:0}
