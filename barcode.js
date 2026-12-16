@@ -1,0 +1,123 @@
+/* ============ EAN-13: توليد الأكواد + رسم الباركود + شيت ملصقات A4 ============ */
+
+const EAN_L = ['0001101','0011001','0010011','0111101','0100011','0110001','0101111','0111011','0110111','0001011'];
+const EAN_G = ['0100111','0110011','0011011','0100001','0011101','0111001','0000101','0010001','0001001','0010111'];
+const EAN_R = ['1110010','1100110','1101100','1000010','1011100','1001110','1010000','1000100','1001000','1110100'];
+const EAN_PARITY = ['LLLLLL','LLGLGG','LLGGLG','LLGGGL','LGLLGG','LGGLLG','LGGGLL','LGLGLG','LGLGGL','LGGLGL'];
+
+/* خانة التحقق (mod 10) */
+function ean13Check(d12) {
+  let s = 0;
+  for (let i = 0; i < 12; i++) s += (+d12[i]) * (i % 2 ? 3 : 1);
+  return (10 - (s % 10)) % 10;
+}
+function ean13Valid(code) {
+  const c = String(code || '');
+  return /^\d{13}$/.test(c) && ean13Check(c.slice(0, 12)) === +c[12];
+}
+/* كود لكل صنف × مقاس: 2 (بادئة داخلية) + رقم الصنف 6 + رقم المقاس 5 + خانة تحقق */
+function eanFor(prodNo, varNo) {
+  const body = '2' + String(prodNo).padStart(6, '0') + String(varNo).padStart(5, '0');
+  return body + ean13Check(body);
+}
+function ean13Bits(code) {
+  const d = String(code).split('').map(Number);
+  const par = EAN_PARITY[d[0]];
+  let bits = '101';
+  for (let i = 1; i <= 6; i++) bits += (par[i - 1] === 'L' ? EAN_L : EAN_G)[d[i]];
+  bits += '01010';
+  for (let i = 7; i <= 12; i++) bits += EAN_R[d[i]];
+  return bits + '101'; // 95 module
+}
+function ean13SVG(code, o) {
+  o = o || {};
+  const m = o.module || 2, h = o.height || 40;
+  const guard = Math.round(h * 0.14);
+  const qz = 9 * m;
+  const bits = ean13Bits(code);
+  let rects = '';
+  for (let i = 0; i < bits.length; i++) {
+    if (bits[i] !== '1') continue;
+    let w = 1;
+    while (i + w < bits.length && bits[i + w] === '1') w++;
+    const isGuard = i < 3 || (i >= 45 && i < 50) || i >= 92;
+    rects += '<rect x="' + (qz + i * m) + '" y="0" width="' + (w * m) + '" height="' + (h + (isGuard ? guard : 0)) + '" fill="#000"/>';
+    i += w - 1;
+  }
+  const W = bits.length * m + qz * 2;
+  return '<svg class="ean" viewBox="0 0 ' + W + ' ' + (h + guard) + '" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges">' + rects + '</svg>';
+}
+function codeDigitsHTML(code) {
+  const c = String(code || '');
+  if (!ean13Valid(c)) return '<div class="lbl-digits plain">' + esc(c) + '</div>';
+  return '<div class="lbl-digits"><i>' + c[0] + '</i>' + c.slice(1) + '</div>';
+}
+/* أي كود: EAN-13 لو سليم، وإلا Code128 — عشان الأكواد القديمة تتطبع زي ما هي */
+function codeSym(code) { return ean13Valid(code) ? 'ean13' : 'code128'; }
+function anyBarcodeSVG(code, o) {
+  o = o || {};
+  const c = String(code || '');
+  if (ean13Valid(c)) return ean13SVG(c, o);
+  return code128SVG(c, { height: o.height || 40 });
+}
+
+/* ترحيل خفيف: يدّي كل صنف رقم داخلي للتوليد — ومش بيلمس أي كود موجود */
+function migrateCodes(db) {
+  if (!db || !db.products) return false;
+  let changed = false, seq = db.settings.prodSeq || 0;
+  const used = {};
+  db.products.forEach((p) => { if (p.no) used[p.no] = (used[p.no] || 0) + 1; });
+  db.products.forEach((p) => {
+    if (!p.no || used[p.no] > 1) { do { seq++; } while (used[seq]); p.no = seq; used[seq] = (used[seq] || 0) + 1; changed = true; }
+  });
+  db.settings.prodSeq = Math.max(seq, db.settings.prodSeq || 0);
+  return changed;
+}
+function nextProductNo(db) {
+  let n = db.settings.prodSeq || 0;
+  const used = {};
+  db.products.forEach((p) => { if (p.no) used[p.no] = 1; });
+  do { n++; } while (used[n]);
+  db.settings.prodSeq = n;
+  return n;
+}
+
+/* ---------------- شيت الملصقات ---------------- */
+const LABEL_SIZES = {
+  '38x25': { w: 38, h: 25, cols: 5, rows: 11, label: '38 × 25 مم' },
+  '50x30': { w: 50, h: 30, cols: 4, rows: 9, label: '50 × 30 مم' },
+};
+function labelPageOptions(key) {
+  const s = LABEL_SIZES[key] || LABEL_SIZES['38x25'];
+  const out = [];
+  for (let r = s.rows; r >= Math.max(2, s.rows - 5); r--) out.push({ per: r * s.cols, rows: r, cols: s.cols });
+  return out;
+}
+function labelHTML(it) {
+  return '<div class="lbl">' +
+      '<div class="lbl-name">' + esc(it.name) + '</div>' +
+      '<div class="lbl-meta"><span class="sz">' + esc(it.size) + '</span><span class="pr">' + money(it.price) + ' ج.م</span></div>' +
+      '<div class="lbl-bar">' + anyBarcodeSVG(it.code) + '</div>' +
+      codeDigitsHTML(it.code) +
+    '</div>';
+}
+function buildLabelSheetHTML(items, key, perPage) {
+  const s = LABEL_SIZES[key] || LABEL_SIZES['38x25'];
+  const per = Math.max(s.cols, Math.min(perPage || s.cols * s.rows, s.cols * s.rows));
+  let html = '';
+  for (let i = 0; i < items.length; i += per) {
+    const chunk = items.slice(i, i + per);
+    html += '<div class="lpage" style="--cols:' + s.cols + ';--lw:' + s.w + 'mm;--lh:' + s.h + 'mm">' +
+      chunk.map(labelHTML).join('') + '</div>';
+  }
+  return html;
+}
+function printSheetHTML(html) {
+  let st = document.getElementById('pageSize');
+  if (!st) { st = document.createElement('style'); st.id = 'pageSize'; document.head.appendChild(st); }
+  st.textContent = '@page{size:A4;margin:0}';
+  const pa = $('#printArea');
+  pa.className = 'print-area';
+  pa.innerHTML = html;
+  setTimeout(() => window.print(), 170);
+}

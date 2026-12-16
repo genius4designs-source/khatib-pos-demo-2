@@ -1,0 +1,280 @@
+/* ============ POS: catalog, cart, checkout, receipt ============ */
+let CART = [];
+const UI = {
+  view: 'pos', branch: 'b1', q: '', cat: 'all', cartOpen: false,
+  theme: 'dark', session: null, phoneMode: false,
+  invFilter: { q: '', branch: 'all', pay: 'all' },
+  stockQ: '', stockLow: false,
+};
+
+const branchName = (id) => (DB().branches.find((b) => b.id === id) || {}).name || '—';
+const prodById = (id) => DB().products.find((p) => p.id === id);
+const variantOf = (p, barcode) => (p ? p.sizes.find((s) => s.barcode === String(barcode)) : null);
+const prodQty = (p) => sum(p.sizes, (s) => s.qty);
+
+/* ---------- cart ---------- */
+function cartAdd(pid, size, qty) {
+  const p = prodById(pid);
+  if (!p) return;
+  const v = p.sizes.find((s) => s.size === size) || p.sizes[0];
+  if (!v) return;
+  const inCart = sum(CART.filter((l) => l.barcode === v.barcode), (l) => l.qty);
+  if (inCart + (qty || 1) > v.qty) { toast('المخزون لا يكفي — المتاح ' + v.qty + ' قطعة', 'warn'); return; }
+  const line = CART.find((l) => l.barcode === v.barcode);
+  if (line) line.qty += qty || 1;
+  else CART.push({ pid: p.id, name: p.name, cat: p.cat, size: v.size, barcode: v.barcode, price: p.price, qty: qty || 1, cost: p.cost });
+  renderCart();
+  const bc = $('#barcode'); if (bc) { bc.value = ''; bc.focus(); }
+}
+function cartSetQty(i, q) {
+  const l = CART[i]; if (!l) return;
+  const p = prodById(l.pid); const v = variantOf(p, l.barcode);
+  const max = v ? v.qty : 0;
+  if (q <= 0) { CART.splice(i, 1); }
+  else if (q > max) { toast('المتاح في المخزون ' + max + ' فقط', 'warn'); l.qty = max; }
+  else l.qty = q;
+  renderCart();
+}
+function cartTotals() {
+  const sub = sum(CART, (l) => l.price * l.qty);
+  const disc = Math.min(sub, Math.max(0, Number(UI.discount || 0)));
+  const taxable = sub - disc;
+  const vat = DB().settings.vat ? taxable * (DB().settings.vatRate / 100) : 0;
+  return { sub, disc, vat, total: taxable + vat, qty: sum(CART, (l) => l.qty) };
+}
+
+/* ---------- product card ---------- */
+function productCard(p) {
+  const q = prodQty(p);
+  const stkCls = q === 0 ? 'out' : q <= p.low ? 'low' : '';
+  return '<button class="pcard' + (q === 0 ? ' out' : '') + '" data-act="open-size" data-id="' + p.id + '"' + (q === 0 ? ' disabled' : '') + '>' +
+    '<span class="add-hint">' + icon('plus') + '</span>' +
+    (photoOf(p.id)
+      ? '<div class="pcard-media has-img"><img src="' + photoOf(p.id) + '" alt="' + esc(p.name) + '" loading="lazy"><span class="sw-dot" style="background:' + colorOf(p.color) + '"></span></div>'
+      : '<div class="pcard-media" style="--sw:' + colorOf(p.color) + '">' + garment(p.cat) + '<span class="sw-dot" style="background:' + colorOf(p.color) + '"></span></div>') +
+    '<div class="pcard-name">' + esc(p.name) + '</div>' +
+    '<div class="pcard-meta">' + esc(p.color) + ' · ' + p.sizes.length + ' مقاس</div>' +
+    '<div class="pcard-foot"><span class="price">' + money(p.price) + ' <i>ج.م</i></span>' +
+    '<span class="stk ' + stkCls + '">' + (q === 0 ? 'خلص' : q + ' قطعة') + '</span></div>' +
+    '</button>';
+}
+
+function filteredProducts() {
+  const q = UI.q.trim().toLowerCase();
+  return DB().products.filter((p) => {
+    if (UI.cat !== 'all' && p.cat !== UI.cat) return false;
+    if (!q) return true;
+    if (p.name.toLowerCase().includes(q) || p.color.toLowerCase().includes(q)) return true;
+    return p.sizes.some((s) => s.barcode.includes(q));
+  });
+}
+
+function renderPos() {
+  const cats = ['all'].concat(Array.from(new Set(DB().products.map((p) => p.cat))));
+  const prods = filteredProducts();
+  const lowCount = DB().products.filter((p) => prodQty(p) <= p.low).length;
+  return '<div class="page-head">' +
+      '<div><h1>نقطة البيع</h1><p>امسح الباركود أو اختار الصنف — ' + DB().products.length + ' صنف في الكتالوج</p></div>' +
+      '<div class="actions">' +
+        (lowCount ? '<span class="chip warn">' + icon('alert') + lowCount + ' أصناف تحت حد الطلب</span>' : '') +
+      '</div></div>' +
+    '<div class="pos">' +
+      '<section class="catalog">' +
+        '<div class="cat-top">' +
+          '<div class="search">' + icon('search') + '<input class="input" id="search" placeholder="ابحث بالاسم أو الكود أو المقاس..." value="' + esc(UI.q) + '" autocomplete="off"></div>' +
+          '<div class="scan">' + icon('scan') + '<input id="barcode" placeholder="امسح الباركود هنا..." autocomplete="off"><span class="live"><i class="dot pulse"></i> جاهز</span></div>' +
+        '</div>' +
+        '<div class="cats">' + cats.map((c) => '<button class="cat' + (UI.cat === c ? ' on' : '') + '" data-act="cat" data-cat="' + esc(c) + '">' + (c === 'all' ? 'كل الأصناف' : esc(c)) + '</button>').join('') + '</div>' +
+        (prods.length ? '<div class="grid" id="products">' + prods.map(productCard).join('') + '</div>'
+          : '<div class="empty">' + icon('search') + '<div>مفيش صنف بالاسم ده</div></div>') +
+      '</section>' +
+      '<aside class="cart' + (UI.cartOpen ? ' open' : '') + '" id="cartPanel">' +
+        '<span class="cart-handle" data-act="close-cart"></span>' +
+        '<div class="cart-head"><h3>الفاتورة الحالية</h3><span class="count" id="cartCount">' + cartTotals().qty + ' قطعة</span>' +
+          '<button class="clr" data-act="clear-cart">تفريغ</button></div>' +
+        '<div class="cart-lines" id="cartLines">' + cartLinesHTML() + '</div>' +
+        '<div class="cart-foot" id="cartFoot">' + cartFootHTML() + '</div>' +
+      '</aside>' +
+      '<button class="cart-mini" id="cartMini" data-act="open-cart"><span class="n" id="miniCount">' + cartTotals().qty + '</span><span>الفاتورة</span><span class="go" id="miniTotal">' + egp(cartTotals().total) + '</span></button>' +
+    '</div>';
+}
+
+function cartLinesHTML() {
+  if (!CART.length) return '<div class="empty">' + icon('bag') + '<div>الفاتورة فاضية<br><small class="dim">امسح باركود أو دوس على صنف</small></div></div>';
+  return CART.map((l, i) =>
+    '<div class="cline' + (photoOf(l.pid) ? ' has-th' : '') + '">' +
+    (photoOf(l.pid) ? '<span class="cl-thumb"><img src="' + photoOf(l.pid) + '" alt=""></span>' : '') +
+    '<div><div class="nm">' + esc(l.name) + '</div><div class="sub">' + esc(l.size) + ' · ' + money(l.price) + ' ج.م</div>' +
+    '<div class="sub bc">' + esc(l.barcode) + '</div></div>' +
+    '<div class="rt"><div class="qty"><button data-act="qty-" data-i="' + i + '">' + icon('minus') + '</button><span>' + l.qty + '</span>' +
+    '<button data-act="qty+" data-i="' + i + '">' + icon('plus') + '</button></div>' +
+    '<div class="line-total">' + money(l.price * l.qty) + '</div>' +
+    '<button data-act="rm" data-i="' + i + '" style="color:var(--tx-3)">' + icon('trash') + '</button></div></div>'
+  ).join('');
+}
+function cartFootHTML() {
+  const t = cartTotals();
+  const pay = UI.pay || 'cash';
+  const cash = Number(UI.cash || 0);
+  return '<div class="disc-row"><span class="muted" style="font-size:12.5px">خصم</span>' +
+      '<input class="input" id="disc" type="number" min="0" placeholder="0" value="' + (UI.discount || '') + '">' +
+      '<span class="dim" style="font-size:12px">ج.م</span></div>' +
+    '<div class="trow"><span>الإجمالي</span><b>' + money(t.sub) + '</b></div>' +
+    (t.disc ? '<div class="trow"><span>الخصم</span><b style="color:var(--bad)">- ' + money(t.disc) + '</b></div>' : '') +
+    (t.vat ? '<div class="trow"><span>ضريبة ' + DB().settings.vatRate + '%</span><b>' + money(t.vat) + '</b></div>' : '') +
+    '<div class="trow total"><span>المطلوب</span><b>' + money(t.total) + ' <small style="font-size:12px;color:var(--tx-3)">ج.م</small></b></div>' +
+    '<div class="pays">' +
+      ['cash|كاش', 'card|فيزا', 'instapay|إنستاباي'].map((x) => { const [k, l] = x.split('|');
+        return '<button class="pay' + (pay === k ? ' on' : '') + '" data-act="pay" data-pay="' + k + '">' + l + '</button>'; }).join('') +
+    '</div>' +
+    (pay === 'cash' ? '<div class="cash-in"><span class="dim" style="font-size:12px">المستلم</span>' +
+      '<input class="input" id="cashIn" type="number" placeholder="' + Math.round(t.total) + '" value="' + (UI.cash || '') + '">' +
+      '<span class="dim" style="font-size:12px">ج.م</span></div>' +
+      '<div class="change"><span>الباقي</span><b>' + (cash > t.total ? money(cash - t.total) + ' ج.م' : '—') + '</b></div>' : '') +
+    '<button class="pay-btn" data-act="checkout"' + (CART.length ? '' : ' disabled') + '>' + icon('check') + 'إتمام البيع <kbd>F4</kbd></button>';
+}
+
+function renderCart() {
+  const lines = $('#cartLines'), foot = $('#cartFoot');
+  if (!lines) return;
+  const t = cartTotals();
+  lines.innerHTML = cartLinesHTML();
+  foot.innerHTML = cartFootHTML();
+  const c = $('#cartCount'); if (c) c.textContent = t.qty + ' قطعة';
+  const mc = $('#miniCount'); if (mc) mc.textContent = t.qty;
+  const mt = $('#miniTotal'); if (mt) mt.textContent = egp(t.total);
+}
+
+/* ---------- size picker ---------- */
+function openSizeSheet(pid) {
+  const p = prodById(pid); if (!p) return;
+  openModal(
+    '<div class="modal-head"><h3>' + esc(p.name) + '</h3><span class="chip">' + money(p.price) + ' ج.م</span>' +
+      '<button class="x" data-act="close-modal">' + icon('x') + '</button></div>' +
+    '<div class="modal-body">' +
+      (photoOf(p.id) ? '<div class="ss-media"><img src="' + photoOf(p.id) + '" alt=""></div>' : '') +
+      '<div class="muted" style="font-size:13px;margin-bottom:12px">اختار المقاس</div>' +
+      '<div class="size-grid">' + p.sizes.map((s) =>
+        '<button class="size-opt" data-act="add-size" data-id="' + p.id + '" data-size="' + esc(s.size) + '"' + (s.qty === 0 ? ' disabled' : '') + '>' +
+        '<b>' + esc(s.size) + '</b><small>' + (s.qty === 0 ? 'خلص' : s.qty + ' متاح') + '</small><span class="code">' + esc(s.barcode) + '</span></button>').join('') +
+      '</div>' +
+      '<div class="sep"></div>' +
+      '<div class="muted" style="font-size:12px">الباركود: ' + p.sizes.map((s) => s.barcode).join(' · ') + '</div>' +
+    '</div>', 'narrow');
+}
+
+/* ---------- checkout ---------- */
+function checkout() {
+  if (!CART.length) return;
+  const t = cartTotals();
+  const pay = UI.pay || 'cash';
+  const cash = Number(UI.cash || 0);
+  if (pay === 'cash' && cash > 0 && cash < t.total) { toast('المبلغ المستلم أقل من المطلوب', 'warn'); return; }
+  for (const l of CART) {
+    const p = prodById(l.pid), v = variantOf(p, l.barcode);
+    if (!v || v.qty < l.qty) { toast('المخزون اتغير — راجع ' + l.name, 'bad'); return; }
+  }
+  const seq = DB().seq.invoice + 1;
+  DB().seq.invoice = seq;
+  const sale = {
+    id: uid('s'), no: 'INV-' + seq, ts: Date.now(), branch: UI.branch,
+    items: CART.map((l) => ({ pid: l.pid, name: l.name, size: l.size, barcode: l.barcode, price: l.price, qty: l.qty, cost: l.cost })),
+    subtotal: t.sub, discount: t.disc, vat: t.vat, total: t.total, pay, cash: pay === 'cash' ? cash : t.total,
+  };
+  CART.forEach((l) => { const p = prodById(l.pid), v = variantOf(p, l.barcode); if (v) v.qty -= l.qty; });
+  DB().sales.push(sale);
+  Store.save();
+  CART = []; UI.discount = 0; UI.cash = 0; UI.cartOpen = false;
+  renderCart();
+  render();
+  showReceipt(sale, true);
+  /* تنبيه المخزون ظاهر كشيب ثابت في رأس الشاشة — مفيش داعي لتوست مكرر */
+  if (DB().settings.autoPrint) printSale(sale.id);
+}
+
+/* ---------- receipt ---------- */
+function receiptHTML(sale) {
+  const st = DB().settings;
+  const rows = sale.items.map((l) =>
+    '<tr><td style="text-align:right">' + esc(l.name) + '<br><small style="color:#666">' + esc(l.size) + '</small></td>' +
+    '<td style="text-align:center">' + l.qty + '</td><td style="text-align:left">' + money(l.price * l.qty) + '</td></tr>').join('');
+  const payLbl = { cash: 'كاش', card: 'فيزا', instapay: 'إنستاباي' }[sale.pay] || 'كاش';
+  return '<div class="receipt">' +
+    '<div class="rc-head">' + (st.logo ? '<img src="' + st.logo + '" style="height:44px;margin:0 auto 6px;display:block" alt="">' : '') +
+      '<div class="rc-brand">' + esc(st.shop) + '</div>' +
+      '<div class="rc-sub">' + esc(st.tagline) + '</div>' +
+      '<div class="rc-sub">' + esc(branchName(sale.branch)) + ' — ' + esc(st.phone) + '</div></div>' +
+    '<div class="rc-meta"><span>' + fmtDT(new Date(sale.ts)) + '</span><span>' + esc(sale.no) + '</span></div>' +
+    '<div class="rc-meta"><span>البائع: ' + esc(st.cashier || '—') + '</span><span>الفرع: ' + esc(branchName(sale.branch)) + '</span></div>' +
+    '<table class="rc-items"><thead><tr><th style="text-align:right">الصنف</th><th style="text-align:center">كمية</th><th style="text-align:left">إجمالي</th></tr></thead><tbody>' + rows + '</tbody></table>' +
+    '<div class="rc-tot"><span>عدد القطع</span><span>' + sum(sale.items, (i) => i.qty) + '</span></div>' +
+    '<div class="rc-tot"><span>الإجمالي</span><span>' + money(sale.subtotal) + '</span></div>' +
+    (sale.discount ? '<div class="rc-tot"><span>خصم</span><span>- ' + money(sale.discount) + '</span></div>' : '') +
+    (sale.vat ? '<div class="rc-tot"><span>ضريبة</span><span>' + money(sale.vat) + '</span></div>' : '') +
+    '<div class="rc-tot big"><span>المطلوب</span><span>' + money(sale.total) + ' ج.م</span></div>' +
+    '<div class="rc-tot"><span>طريقة الدفع</span><span>' + payLbl + '</span></div>' +
+    (sale.pay === 'cash' && sale.cash ? '<div class="rc-tot"><span>المستلم / الباقي</span><span>' + money(sale.cash) + ' / ' + money(sale.cash - sale.total) + '</span></div>' : '') +
+    '<div class="rc-barcode">' + code128SVG(sale.no.replace('INV-', ''), { height: 34 }) + '</div>' +
+    '<div class="rc-foot">' + esc(st.footer) + '</div>' +
+    '</div>';
+}
+
+function showReceipt(sale, fresh) {
+  openModal(
+    '<div class="modal-head"><h3>' + (fresh ? 'تم البيع — ' : 'فاتورة ') + esc(sale.no) + '</h3>' +
+      '<span class="chip ok">' + icon('check') + money(sale.total) + ' ج.م</span>' +
+      '<button class="x" data-act="close-modal">' + icon('x') + '</button></div>' +
+    '<div class="modal-body" style="background:var(--panel-2)">' + receiptHTML(sale) + '</div>' +
+    '<div class="modal-foot"><button class="btn gold" data-act="print-sale" data-id="' + sale.id + '">' + icon('print') + 'طباعة الفاتورة</button>' +
+      '<button class="btn ghost" data-act="close-modal">' + (fresh ? 'بيع جديد' : 'إغلاق') + '</button>' +
+      '<span class="sp"></span><span class="dim" style="font-size:12px;align-self:center">ورق 80mm</span></div>');
+}
+
+function measureHTML(html, widthPx) {
+  const holder = document.createElement('div');
+  holder.style.cssText = 'position:absolute;left:-99999px;top:0;width:' + widthPx + 'px;background:#fff';
+  holder.innerHTML = html;
+  const rc = holder.querySelector('.receipt');
+  if (rc) { rc.style.padding = '0'; rc.style.width = '72mm'; rc.style.margin = '0'; }
+  document.body.appendChild(holder);
+  const h = holder.getBoundingClientRect().height;
+  holder.remove();
+  return h;
+}
+
+/* prints on an 80mm roll: the page height is measured so the paper matches the receipt */
+function printReceiptHTML(html) {
+  const px = measureHTML(html, 272); // 72mm at 96dpi
+  const mm = Math.max(40, Math.ceil((px * 25.4) / 96) + 4);
+  let st = document.getElementById('pageSize');
+  if (!st) { st = document.createElement('style'); st.id = 'pageSize'; document.head.appendChild(st); }
+  st.textContent = '@page{size:80mm ' + mm + 'mm;margin:0}';
+  const pa = $('#printArea');
+  pa.className = 'print-area';
+  pa.innerHTML = html;
+  setTimeout(() => window.print(), 140);
+}
+
+function printSale(id) {
+  const sale = DB().sales.find((s) => s.id === id);
+  if (!sale) return;
+  printReceiptHTML(receiptHTML(sale));
+}
+
+function printLabels(pid) {
+  const p = prodById(pid); if (!p) return;
+  const pa = $('#printArea');
+  pa.className = 'print-area';
+  let cells = '';
+  p.sizes.forEach((s) => {
+    const n = Math.max(1, Math.min(6, Math.ceil(s.qty / 2)));
+    for (let i = 0; i < n; i++) {
+      cells += '<div class="label"><b>' + esc(p.name) + '</b><span>' + esc(p.color) + ' · ' + esc(s.size) + ' · ' + money(p.price) + ' ج.م</span>' + code128SVG(s.barcode, { height: 30 }) + '<span>' + s.barcode + '</span></div>';
+    }
+  });
+  pa.innerHTML = '<div class="labels">' + cells + '</div>';
+  let st = document.getElementById('pageSize');
+  if (!st) { st = document.createElement('style'); st.id = 'pageSize'; document.head.appendChild(st); }
+  st.textContent = '@page{size:A4;margin:6mm}';
+  setTimeout(() => window.print(), 150);
+}

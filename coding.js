@@ -1,0 +1,251 @@
+/* ============ شاشة التكويد والملصقات: استيراد أكواد موجودة، توليد الناقص، طباعة ============ */
+
+function codeStats() {
+  let vars = 0, withCode = 0, printed = 0;
+  DB().products.forEach((p) => p.sizes.forEach((v) => {
+    vars++;
+    if (String(v.barcode || '').trim()) withCode++;
+    if (v.printedAt) printed++;
+  }));
+  return { prods: DB().products.length, vars, withCode, noCode: vars - withCode, printed };
+}
+const normAr = (s) => String(s || '').replace(/[\u0640\u064B-\u0652]/g, '').replace(/\s+/g, ' ').trim();
+function codeOwner(code) {
+  code = String(code || '').trim();
+  for (const p of DB().products) for (const v of p.sizes) if (String(v.barcode) === code) return { p, v };
+  return null;
+}
+function findVariant(name, size) {
+  const n = normAr(name), sz = normAr(size);
+  if (!n) return null;
+  let pool = DB().products.filter((p) => normAr(p.name) === n);
+  if (!pool.length) pool = DB().products.filter((p) => n.length > 2 && normAr(p.name).includes(n));
+  if (!pool.length) return null;
+  const p = pool[0];
+  if (!sz) return p.sizes.length === 1 ? { p, v: p.sizes[0] } : null;
+  const v = p.sizes.find((x) => normAr(x.size) === sz) || p.sizes.find((x) => normAr(x.size).includes(sz) || sz.includes(normAr(x.size)));
+  return v ? { p, v } : null;
+}
+
+/* ---------- الشاشة ---------- */
+function renderCode() {
+  const st = codeStats();
+  const prods = DB().products;
+  const pid = UI.cdProd && prodById(UI.cdProd) ? UI.cdProd : (prods[0] ? prods[0].id : '');
+  const p = prodById(pid);
+  const key = UI.sheetKey || '38x25';
+  const opts = labelPageOptions(key);
+  const per = UI.sheetPer || opts[0].per;
+  const copies = UI.sheetCopies || 1;
+  const only = UI.sheetOnly !== false;
+  const sample = (p && p.sizes[0] && p.sizes[0].barcode) || '2000000000000';
+  const imp = UI.impMsg;
+  const q = normAr(UI.cdQ || '');
+  const rows = [];
+  DB().products.forEach((pp) => pp.sizes.forEach((v, i) => {
+    if (q && !(normAr(pp.name).includes(q) || String(v.barcode).includes(q))) return;
+    rows.push({ p: pp, v, i });
+  }));
+
+  return '<div class="page-head"><div><h1>التكويد والملصقات</h1>' +
+      '<p>عندك أكواد من النظام القديم؟ استوردها أو امسحها زي ما هي — والنظام يولّد كود بس للمقاس اللي مالوش كود، ويطبع اللي ناقص ملصقاته</p></div></div>' +
+
+    '<div class="stat-grid">' +
+      '<div class="stat"><div class="k">' + icon('box') + 'أصناف</div><div class="v">' + st.prods + '</div><div class="d">' + st.vars + ' مقاس</div></div>' +
+      '<div class="stat"><div class="k">' + icon('scan') + 'مقاسات عليها كود</div><div class="v">' + st.withCode + '</div><div class="d">جاهزة للبيع بالباركود</div></div>' +
+      '<div class="stat"><div class="k">' + icon('alert') + 'من غير كود</div><div class="v" style="color:' + (st.noCode ? 'var(--warn)' : 'var(--ok)') + '">' + st.noCode + '</div><div class="d">' + (st.noCode ? 'محتاجة كود' : 'كل حاجة متكوّدة') + '</div></div>' +
+      '<div class="stat"><div class="k">' + icon('print') + 'ملصقات مطبوعة</div><div class="v">' + st.printed + '</div><div class="d">من ' + st.vars + ' مقاس</div></div>' +
+    '</div>' +
+
+    '<div class="code-grid">' +
+      '<div class="panel"><div class="panel-head"><h3>' + icon('download') + 'استيراد أكواد موجودة</h3></div>' +
+        '<p class="muted" style="margin:0 0 10px;font-size:12.5px">ملف CSV بثلاث خانات: اسم الصنف، المقاس، الباركود. لو الأكواد عندك على ورق أو في النظام القديم — نزّل القالب، املا الأكواد، وارفعه.</p>' +
+        '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">' +
+          '<input id="im-file" type="file" accept=".csv,.txt,text/csv" hidden>' +
+          '<label class="btn gold" for="im-file">' + icon('download') + 'اختيار ملف الأكواد</label>' +
+          '<button class="btn" data-act="im-template">' + icon('receipt') + 'تنزيل قالب CSV</button>' +
+        '</div>' +
+        (imp ? '<div class="imp-res ' + (imp.ok ? 'ok' : 'bad') + '">اتظبط <b>' + imp.ok + '</b> كود' +
+          (imp.dup ? ' · مكرر <b>' + imp.dup + '</b>' : '') + (imp.miss ? ' · مش لاقي الصنف <b>' + imp.miss + '</b>' : '') +
+          (imp.bad ? ' · كود غلط <b>' + imp.bad + '</b>' : '') +
+          (imp.list.length ? '<div class="imp-list">' + imp.list.slice(0, 6).map((x) => '<span>' + esc(x) + '</span>').join('') + '</div>' : '') + '</div>'
+          : '<div class="imp-res">لسه مفيش ملف اترفع</div>') +
+      '</div>' +
+
+      '<div class="panel"><div class="panel-head"><h3>' + icon('scan') + 'كود لمقاس واحد (مسح أو كتابة)</h3></div>' +
+        '<div class="form-grid">' +
+          '<div class="field"><label>الصنف</label><select class="input" id="code-prod">' +
+            prods.map((x) => '<option value="' + x.id + '"' + (x.id === pid ? ' selected' : '') + '>' + esc(x.name) + '</option>').join('') + '</select></div>' +
+          '<div class="field"><label>المقاس</label><select class="input" id="code-size">' +
+            (p ? p.sizes.map((s, i) => '<option value="' + i + '">' + esc(s.size) + (s.barcode ? ' — ' + esc(s.barcode) : ' — من غير كود') + '</option>').join('') : '') + '</select></div>' +
+          '<div class="field full"><label>الباركود (امسح بالماسح أو اكتبه)</label><input class="input" id="code-val" placeholder="امسح الكود هنا... أو اكتبه بالإيد" autocomplete="off"></div>' +
+        '</div>' +
+        '<div style="margin-top:10px"><button class="btn gold" data-act="assign-code">' + icon('check') + 'حفظ الكود للمقاس ده</button></div>' +
+      '</div>' +
+    '</div>' +
+
+    '<div class="code-grid">' +
+      '<div class="panel"><div class="panel-head"><h3>' + icon('spark') + 'توليد الأكواد الناقصة</h3></div>' +
+        '<p class="muted" style="margin:0 0 10px;font-size:12.5px">بيولّد EAN-13 لبادئة داخلية (2…) لكل مقاس مالوش كود — ومش بيلمس أي كود موجود.</p>' +
+        '<div style="display:flex;align-items:center;gap:10px"><button class="btn gold" data-act="gen-missing"' + (st.noCode ? '' : ' disabled') + '>' + icon('spark') + 'ولّد ' + (st.noCode || '') + ' كود ناقص</button>' +
+        '<span class="dim" style="font-size:12px">' + (st.noCode ? 'باقي ' + st.noCode + ' مقاس' : 'مفيش ناقص') + '</span></div>' +
+      '</div>' +
+
+      '<div class="panel"><div class="panel-head"><h3>' + icon('print') + 'طباعة ملصقات</h3></div>' +
+        '<div class="form-grid">' +
+          '<div class="field"><label>الصنف</label><select class="input" id="sheet-prod">' +
+            '<option value="all"' + ((UI.sheetScope || 'all') === 'all' ? ' selected' : '') + '>كل الأصناف</option>' + prods.map((x) => '<option value="' + x.id + '"' + (UI.sheetScope === x.id ? ' selected' : '') + '>' + esc(x.name) + '</option>').join('') + '</select></div>' +
+          '<div class="field"><label>مقاس الملصق</label><select class="input" id="sheet-size">' +
+            Object.keys(LABEL_SIZES).map((k) => '<option value="' + k + '"' + (k === key ? ' selected' : '') + '>' + LABEL_SIZES[k].label + '</option>').join('') + '</select></div>' +
+          '<div class="field"><label>عدد الملصقات في الصفحة</label><select class="input" id="sheet-per">' +
+            opts.map((o) => '<option value="' + o.per + '"' + (o.per === per ? ' selected' : '') + '>' + o.per + ' ملصق (' + o.cols + '×' + o.rows + ')</option>').join('') + '</select></div>' +
+          '<div class="field"><label>نسخ لكل مقاس</label><input class="input" id="sheet-copies" type="number" min="1" max="30" value="' + copies + '"></div>' +
+          '<div class="field full"><label class="chk"><input type="checkbox" id="sheet-only"' + (only ? ' checked' : '') + '> اطبع اللي لسه ما اتطبعش بس</label></div>' +
+        '</div>' +
+        '<div style="display:flex;gap:10px;align-items:center;margin-top:12px"><button class="btn gold" data-act="sheet-print">' + icon('print') + 'طباعة</button>' +
+        '<span class="dim" style="font-size:12px">ورق استيكر A4 — من غير هوامش</span></div>' +
+        '<div class="sheet-prev"><div class="prev-wrap" style="--lw:' + LABEL_SIZES[key].w + 'mm;--lh:' + LABEL_SIZES[key].h + 'mm">' +
+          labelHTML({ name: p ? p.name : 'اسم الصنف', size: p ? p.sizes[0].size : 'M', price: p ? p.price : 1250, code: sample }) +
+        '</div></div>' +
+      '</div>' +
+    '</div>' +
+
+    '<div class="panel"><div class="panel-head"><h3>' + icon('scan') + 'كل المقاسات وأكوادها</h3>' +
+        '<div class="more"><input class="input sm" id="cdQ" placeholder="دوّر باسم الصنف أو الكود" value="' + esc(UI.cdQ || '') + '"></div></div>' +
+      '<div class="tbl-wrap"><table><thead><tr><th>الصنف</th><th>المقاس</th><th>الباركود</th><th>النوع</th><th>ملصق</th><th></th></tr></thead><tbody>' +
+      (rows.length ? rows.slice(0, 80).map((r) => '<tr><td>' + esc(r.p.name) + '</td><td>' + esc(r.v.size) + '</td>' +
+        '<td class="mono">' + (r.v.barcode ? esc(r.v.barcode) : '<span class="dim">—</span>') + '</td>' +
+        '<td>' + (r.v.barcode ? (ean13Valid(r.v.barcode) ? '<span class="tag ok">EAN-13</span>' : '<span class="tag">Code128</span>') : '<span class="tag bad">من غير كود</span>') + '</td>' +
+        '<td>' + (r.v.printedAt ? '<span class="tag ok">اتطبع</span>' : '<span class="dim">—</span>') + '</td>' +
+        '<td style="text-align:left"><button class="btn sm ghost" data-act="labels" data-id="' + r.p.id + '">ملصقات</button></td></tr>').join('')
+        : '<tr><td colspan="6" class="dim">مفيش نتايج</td></tr>') +
+      '</tbody></table></div></div>';
+}
+
+/* ---------- استيراد ---------- */
+function importTemplate() {
+  const lines = ['الصنف,المقاس,الباركود'];
+  DB().products.forEach((p) => p.sizes.forEach((v) => lines.push([p.name, v.size, v.barcode || ''].join(','))));
+  const blob = new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'قالب-أكواد-الخطيب.csv';
+  document.body.appendChild(a); a.click(); a.remove();
+  toast('القالب اتنزّل — املا عمود الباركود وارفعه');
+}
+function handleImportFile(file) {
+  const r = new FileReader();
+  r.onload = () => {
+    const text = String(r.result || '');
+    const res = { ok: 0, dup: 0, miss: 0, list: [] };
+    text.replace(/\r/g, '').split('\n').forEach((line) => {
+      if (!line.trim()) return;
+      const cells = line.split(/[,;\t]/).map((s) => s.trim().replace(/^"|"$/g, ''));
+      const code = cells.find((c) => /^\d{6,14}$/.test(c));
+      if (!code) return; // سطر العناوين أو سطر مش كود
+      const rest = cells.filter((c) => c !== code);
+      if (/^\d{13}$/.test(code) && !ean13Valid(code)) { res.bad = (res.bad || 0) + 1; if (res.list.length < 8) res.list.push('خانة تحقق غلط: ' + code); return; }
+      const hit = findVariant(rest[0], rest[1]);
+      if (!hit) { res.miss++; if (res.list.length < 8) res.list.push('مش لاقي: ' + (rest[0] || '؟') + ' / ' + (rest[1] || '؟')); return; }
+      const owner = codeOwner(code);
+      if (owner && owner.v !== hit.v) { res.dup++; if (res.list.length < 8) res.list.push('مكرر: ' + code); return; }
+      hit.v.barcode = code; res.ok++;
+    });
+    UI.impMsg = res;
+    if (res.ok) Store.save();
+    render();
+    toast(res.ok ? 'اتظبط ' + res.ok + ' كود' : 'مفيش أكواد اتظبطت', res.ok ? 'ok' : 'warn');
+  };
+  r.readAsText(file, 'utf-8');
+}
+
+/* ---------- حفظ كود لمقاس ---------- */
+function assignCode() {
+  const pid = $('#code-prod') && $('#code-prod').value;
+  const idx = Number($('#code-size') && $('#code-size').value || 0);
+  const code = ($('#code-val') && $('#code-val').value || '').trim();
+  const p = prodById(pid);
+  if (!p) return;
+  const v = p.sizes[idx];
+  if (!v) return;
+  if (!code) { toast('امسح الكود الأول', 'warn'); return; }
+  if (!/^[0-9A-Za-z\-\.\/\+\$%]{4,20}$/.test(code)) { toast('الكود فيه حروف مش مقروءة للماسح', 'warn'); return; }
+  if (/^\d{13}$/.test(code) && !ean13Valid(code)) { toast('الكود ١٣ رقم بس خانة التحقق غلط — راجع الرقم', 'bad'); return; }
+  const owner = codeOwner(code);
+  if (owner && owner.v !== v) { toast('الكود ده مستخدم بالفعل في ' + owner.p.name + ' — ' + owner.v.size, 'bad'); return; }
+  v.barcode = code;
+  Store.save(); render();
+  toast('الكود اتحفظ: ' + p.name + ' — ' + v.size);
+  const f = $('#code-val'); if (f) { f.value = ''; f.focus(); }
+}
+
+/* ---------- توليد الناقص ---------- */
+function genMissing() {
+  let n = 0;
+  DB().products.forEach((p) => {
+    if (!p.no) p.no = nextProductNo(DB());
+    p.sizes.forEach((v, j) => { if (!String(v.barcode || '').trim()) { v.barcode = eanFor(p.no, j + 1); n++; } });
+  });
+  Store.save(); render();
+  toast(n ? 'اتولّد ' + n + ' كود EAN-13' : 'مفيش مقاس ناقص كود', n ? 'ok' : 'warn');
+}
+
+/* ---------- طباعة الملصقات ---------- */
+function sheetModal(pid) {
+  if (pid) { UI.cdProd = pid; UI.sheetScope = pid; }
+  UI.view = 'code';
+  render();
+  const el = document.querySelector('[data-act="sheet-print"]');
+  if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+}
+function doPrintSheet() {
+  const scope = ($('#sheet-prod') && $('#sheet-prod').value) || 'all';
+  const only = !!($('#sheet-only') && $('#sheet-only').checked);
+  const copies = Math.max(1, Math.min(30, Number($('#sheet-copies') && $('#sheet-copies').value || 1)));
+  const items = [];
+  DB().products.forEach((p) => {
+    if (scope !== 'all' && p.id !== scope) return;
+    p.sizes.forEach((v) => {
+      if (!String(v.barcode || '').trim()) return;
+      if (only && v.printedAt) return;
+      for (let i = 0; i < copies; i++) items.push({ name: p.name, size: v.size, price: p.price, code: v.barcode });
+      v.printedAt = Date.now();
+    });
+  });
+  if (!items.length) { toast('مفيش مقاسات مطابقة للطباعة', 'warn'); return; }
+  const key = ($('#sheet-size') && $('#sheet-size').value) || UI.sheetKey || '38x25';
+  const per = Number(($('#sheet-per') && $('#sheet-per').value) || 0) || labelPageOptions(key)[0].per;
+  printSheetHTML(buildLabelSheetHTML(items, key, per));
+  Store.save();
+  toast('جاري طباعة ' + items.length + ' ملصق');
+  setTimeout(render, 400);
+}
+
+/* ---------- أحداث الشاشة ---------- */
+document.addEventListener('click', (e) => {
+  const t = e.target.closest('[data-act]');
+  if (!t) return;
+  const a = t.dataset.act;
+  if (a === 'im-template') { e.preventDefault(); importTemplate(); }
+  else if (a === 'assign-code') { e.preventDefault(); assignCode(); }
+  else if (a === 'gen-missing') { e.preventDefault(); genMissing(); }
+  else if (a === 'sheet-print') { e.preventDefault(); doPrintSheet(); }
+});
+document.addEventListener('change', (e) => {
+  const id = e.target.id;
+  if (id === 'im-file') { const f = e.target.files && e.target.files[0]; if (f) handleImportFile(f); }
+  else if (id === 'code-prod') { UI.cdProd = e.target.value; render(); const f = $('#code-val'); if (f) f.focus(); }
+  else if (id === 'sheet-prod') { UI.sheetScope = e.target.value; }
+  else if (id === 'sheet-size') { UI.sheetKey = e.target.value; UI.sheetPer = 0; render(); }
+  else if (id === 'sheet-per') { UI.sheetPer = Number(e.target.value); render(); }
+  else if (id === 'sheet-copies') { UI.sheetCopies = Number(e.target.value); }
+  else if (id === 'sheet-only') { UI.sheetOnly = e.target.checked; }
+});
+document.addEventListener('input', (e) => {
+  if (e.target.id === 'cdQ') {
+    UI.cdQ = e.target.value;
+    $('#view').innerHTML = renderCode();
+    const f = $('#cdQ');
+    if (f) { f.focus(); try { f.setSelectionRange(f.value.length, f.value.length); } catch (er) {} }
+  }
+});
