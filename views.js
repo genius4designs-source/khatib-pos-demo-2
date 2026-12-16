@@ -105,6 +105,112 @@ function productForm(pid) {
         '<div class="ph-prev" id="f-photo-prev">' + (photoOf(p ? p.id : '') ? '<img src="' + photoOf(p.id) + '" alt="">' : '<span class="ph-ph">' + icon('image') + 'مفيش صورة</span>') + '</div>' +
         '<div class="ph-actions">' +
           '<input id="f-photo" type="file" accept="image/*" capture="environment" hidden>' +
+
+function salesOn(day, branch) {
+  const k = dayKey(day);
+  return DB().sales.filter((s) => dayKey(new Date(s.ts)) === k && (!branch || s.branch === branch));
+}
+function stats(list) {
+  return {
+    n: list.length,
+    total: sum(list, (s) => s.total),
+    qty: sum(list, (s) => sum(s.items, (i) => i.qty)),
+    avg: list.length ? sum(list, (s) => s.total) / list.length : 0,
+    cash: sum(list.filter((s) => s.pay === 'cash'), (s) => s.total),
+    card: sum(list.filter((s) => s.pay !== 'cash'), (s) => s.total),
+  };
+}
+/* every "today" figure on every screen comes from this one helper */
+function todayStats(branchId) { return stats(salesOn(new Date(), branchId || null)); }
+function pctDelta(a, b) { if (!b) return a ? 100 : 0; return Math.round(((a - b) / b) * 100); }
+
+/* ---------- المبيعات ---------- */
+function renderSales() {
+  const f = UI.invFilter;
+  let list = DB().sales.slice().sort((a, b) => b.ts - a.ts);
+  if (f.branch !== 'all') list = list.filter((s) => s.branch === f.branch);
+  if (f.pay !== 'all') list = list.filter((s) => s.pay === f.pay);
+  if (f.q.trim()) {
+    const q = f.q.trim().toLowerCase();
+    list = list.filter((s) => s.no.toLowerCase().includes(q) || s.items.some((i) => i.name.includes(q) || i.barcode.includes(q)));
+  }
+  const t = stats(list);
+  const today = stats(salesOn(new Date(), f.branch === 'all' ? null : f.branch));
+  return '<div class="page-head"><div><h1>المبيعات</h1><p>كل فاتورة محفوظة — تقدر ترجع لها أو تطبعها تاني في أي وقت</p></div>' +
+      '<div class="actions"><button class="btn" data-act="export">' + icon('download') + 'تصدير CSV</button></div></div>' +
+    '<div class="stat-grid">' +
+      '<div class="stat"><div class="k">' + icon('receipt') + 'فواتير اليوم · ' + (f.branch === 'all' ? 'كل الفروع' : esc(branchName(f.branch))) + '</div><div class="v">' + today.n + '</div><div class="d">' + egp(today.total) + '</div></div>' +
+      '<div class="stat"><div class="k">' + icon('bag') + 'قطع اليوم</div><div class="v">' + today.qty + '</div><div class="d">متوسط الفاتورة ' + money(Math.round(today.avg)) + ' ج.م</div></div>' +
+      '<div class="stat"><div class="k">' + icon('cash') + 'كاش</div><div class="v" style="font-size:20px">' + money(today.cash) + '</div><div class="d">فيزا / إنستاباي ' + money(today.card) + '</div></div>' +
+      '<div class="stat"><div class="k">' + icon('chart') + 'نتيجة البحث</div><div class="v">' + t.n + '</div><div class="d">' + egp(t.total) + '</div></div>' +
+    '</div>' +
+    '<div class="toolbar">' +
+      '<input class="input" id="invQ" placeholder="ابحث برقم الفاتورة أو الصنف..." value="' + esc(f.q) + '">' +
+      '<select class="input" id="invBranch"><option value="all">كل الفروع</option>' +
+        DB().branches.map((b) => '<option value="' + b.id + '"' + (f.branch === b.id ? ' selected' : '') + '>' + esc(b.name) + '</option>').join('') + '</select>' +
+      '<select class="input" id="invPay"><option value="all">كل طرق الدفع</option>' +
+        '<option value="cash"' + (f.pay === 'cash' ? ' selected' : '') + '>كاش</option>' +
+        '<option value="card"' + (f.pay === 'card' ? ' selected' : '') + '>فيزا</option>' +
+        '<option value="instapay"' + (f.pay === 'instapay' ? ' selected' : '') + '>إنستاباي</option></select>' +
+    '</div>' +
+    '<div class="table-wrap"><table><thead><tr><th>الفاتورة</th><th>الوقت</th><th>الفرع</th><th>الأصناف</th><th class="num">قطع</th><th>الدفع</th><th class="num">الإجمالي</th><th></th></tr></thead><tbody>' +
+      (list.length ? list.slice(0, 150).map((s) => '<tr>' +
+        '<td><b>' + esc(s.no) + '</b></td>' +
+        '<td class="muted">' + fmtDT(new Date(s.ts)) + '</td>' +
+        '<td>' + esc(branchName(s.branch)) + '</td>' +
+        '<td class="muted">' + esc(s.items.map((i) => i.name).slice(0, 2).join(' · ')) + (s.items.length > 2 ? ' +' + (s.items.length - 2) : '') + '</td>' +
+        '<td class="num">' + sum(s.items, (i) => i.qty) + '</td>' +
+        '<td>' + ({ cash: 'كاش', card: 'فيزا', instapay: 'إنستاباي' }[s.pay] || '—') + '</td>' +
+        '<td class="num">' + money(s.total) + '</td>' +
+        '<td style="text-align:left"><button class="btn sm ghost" data-act="view-sale" data-id="' + s.id + '">عرض</button></td></tr>').join('')
+        : '<tr><td colspan="8"><div class="empty">مفيش فواتير مطابقة</div></td></tr>') +
+    '</tbody></table></div>';
+}
+
+/* ---------- المخزون ---------- */
+function renderStock() {
+  let list = DB().products.slice();
+  if (UI.stockQ.trim()) { const q = UI.stockQ.trim().toLowerCase(); list = list.filter((p) => p.name.toLowerCase().includes(q) || p.sizes.some((s) => s.barcode.includes(q))); }
+  if (UI.stockLow) list = list.filter((p) => prodQty(p) <= p.low);
+  const totalUnits = sum(DB().products, prodQty);
+  const stockValue = sum(DB().products, (p) => sum(p.sizes, (s) => s.qty * p.price));
+  const lowList = DB().products.filter((p) => prodQty(p) <= p.low);
+  return '<div class="page-head"><div><h1>المخزون</h1><p>بيقل لوحده مع كل بيعة — والتنبيه بيظهر قبل ما الصنف يخلص</p></div>' +
+      '<div class="actions"><button class="btn" data-act="low-only">' + icon('alert') + (UI.stockLow ? 'إظهار الكل' : 'الأصناف الناقصة') + '</button>' +
+      '<button class="btn gold" data-act="new-product">' + icon('plus') + 'صنف جديد</button></div></div>' +
+    '<div class="stat-grid">' +
+      '<div class="stat"><div class="k">' + icon('box') + 'إجمالي القطع</div><div class="v">' + money(totalUnits) + '</div><div class="d">' + DB().products.length + ' صنف</div></div>' +
+      '<div class="stat"><div class="k">' + icon('tag') + 'قيمة المخزون</div><div class="v" style="font-size:20px">' + money(stockValue) + '</div><div class="d">بسعر البيع</div></div>' +
+      '<div class="stat"><div class="k">' + icon('alert') + 'تحت حد الطلب</div><div class="v" style="color:var(--warn)">' + lowList.length + '</div><div class="d">محتاجة طلب</div></div>' +
+      '<div class="stat"><div class="k">' + icon('x') + 'خلصانة</div><div class="v" style="color:var(--bad)">' + DB().products.filter((p) => prodQty(p) === 0).length + '</div><div class="d">صفر مخزون</div></div>' +
+    '</div>' +
+    '<div class="toolbar"><input class="input" id="stockQ" placeholder="ابحث بالاسم أو الباركود..." value="' + esc(UI.stockQ) + '"></div>' +
+    '<div class="table-wrap"><table><thead><tr><th>الصنف</th><th>الفئة</th><th class="num">السعر</th><th>المقاسات (المتاح)</th><th class="num">الإجمالي</th><th>الحالة</th><th></th></tr></thead><tbody>' +
+      (list.length ? list.map((p) => {
+        const q = prodQty(p);
+        const st = q === 0 ? '<span class="stk out">خلص</span>' : q <= p.low ? '<span class="stk low">قرب يخلص</span>' : '<span class="stk">متاح</span>';
+        return '<tr><td><b>' + esc(p.name) + '</b><div class="dim" style="font-size:11.5px">' + esc(p.color) + '</div></td>' +
+          '<td class="muted">' + esc(p.cat) + '</td>' +
+          '<td class="num">' + money(p.price) + '</td>' +
+          '<td>' + p.sizes.map((s) => '<span class="stk ' + (s.qty === 0 ? 'out' : s.qty <= 2 ? 'low' : '') + '" style="margin-left:4px">' + esc(s.size) + ' · ' + s.qty + '</span>').join('') + '</td>' +
+          '<td class="num">' + q + '</td><td>' + st + '</td>' +
+          '<td style="text-align:left;white-space:nowrap"><button class="btn sm ghost" data-act="edit-product" data-id="' + p.id + '">تعديل</button>' +
+          '<button class="btn sm ghost" data-act="labels" data-id="' + p.id + '">ملصقات</button></td></tr>';
+      }).join('') : '<tr><td colspan="7"><div class="empty">مفيش أصناف مطابقة</div></td></tr>') +
+    '</tbody></table></div>';
+}
+
+function productForm(pid) {
+  UI.pendingPhoto = null;
+  const p = pid ? prodById(pid) : null;
+  const cats = Array.from(new Set(DB().products.map((x) => x.cat)));
+  openModal(
+    '<div class="modal-head"><h3>' + (p ? 'تعديل صنف' : 'صنف جديد') + '</h3><button class="x" data-act="close-modal">' + icon('x') + '</button></div>' +
+    '<div class="modal-body"><div class="form-grid">' +
+      '<div class="field full"><label>صورة الصنف</label><div class="ph-row">' +
+        '<div class="ph-prev" id="f-photo-prev">' + (photoOf(p ? p.id : '') ? '<img src="' + photoOf(p.id) + '" alt="">' : '<span class="ph-ph">' + icon('image') + 'مفيش صورة</span>') + '</div>' +
+        '<div class="ph-actions">' +
+          '<input id="f-photo" type="file" accept="image/*" capture="environment" hidden>' +
           '<label class="btn gold" for="f-photo">' + icon('image') + 'صوّر أو اختار صورة</label>' +
           '<button class="btn ghost" data-act="photo-clear" data-id="' + (p ? p.id : '') + '">' + icon('trash') + 'شيل الصورة</button>' +
           '<span class="dim" id="f-photo-note" style="font-size:11.5px">بتتصغّر لـ 600px وتتحفظ على الجهاز</span>' +
@@ -277,9 +383,7 @@ function renderSettings() {
         DB().branches.map((b) => '<div class="lrow"><span class="avatar">' + esc(initial(b.name)) + '</span><div><div class="nm">' + esc(b.name) + '</div><div class="sb">' + esc(b.addr) + ' · ' + esc(b.phone) + '</div></div></div>').join('') +
       '</div><div class="sep"></div><div class="panel-head"><h3>النظام</h3></div>' +
         '<div class="muted" style="font-size:12.5px;line-height:1.9">' +
-          'نسخة كل فرع على كمبيوتر الفرع (باركود · طابعة) وبتتزامن مع قاعدة بيانات سحابية.<br>' +
-          'الويب والموبايل لصاحب المحل.<br>' +
-          'البرنامج بيشتغل أوفلاين ويزامن أول ما النت يرجع.<br>' +
+          'نسخة كل فرع على كمبيوتر الفرع (باركود · طابعة)، والويب والموبايل لصاحب المحل. النسخة النهائية بتزامن على السحابة، والبرنامج بيشتغل أوفلاين ويزامن أول ما النت يرجع.<br>' +
           '<span class="chip ok" style="margin-top:8px">' + icon('wifi') + 'الديمو ده شغال أوفلاين ١٠٠٪ — مفيش أي نت مطلوب</span>' +
         '</div><div class="sep"></div>' +
         '<div class="muted" style="font-size:12.5px;line-height:1.9">نسخة احتياطية واحدة فيها كل حاجة: الأصناف والمقاسات والأكواد والمبيعات والفواتير والإعدادات وصور الأصناف. الملف بينزل على الجهاز وبيرجع منه في أي وقت على أي جهاز.</div>' +
