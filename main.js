@@ -29,6 +29,7 @@ function renderGate() {
 function pickBranch(id) {
   UI.branch = id;
   applyBranchAccent(id);
+  branchTheme(id);
   UI.session = { branch: id, at: Date.now() };
   try { sessionStorage.setItem(SKEY, JSON.stringify(UI.session)); } catch (e) {}
   enterShell();
@@ -106,9 +107,18 @@ function cleanNumField(t) {
 }
 
 /* ---------- لون الفرع: متغير واحد --gold بيتغير مع الفرع ---------- */
+const BRANCH_THEME = { b1: 'dark', b2: 'dark', b3: 'light' };
 function applyBranchAccent(id) {
   const el = document.documentElement;
   if (id) el.dataset.branch = id; else delete el.dataset.branch;
+}
+function branchTheme(id) {
+  const th = BRANCH_THEME[id];
+  if (!th) return;
+  UI.theme = th;
+  document.documentElement.dataset.theme = th;
+  const d = DB();
+  if (d.settings) { d.settings.theme = th; Store.save(); }
 }
 
 /* ---------- delegated input / change ---------- */
