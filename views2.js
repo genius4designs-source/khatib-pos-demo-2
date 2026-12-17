@@ -88,7 +88,8 @@ function renderStock() {
         return '<tr><td><b>' + esc(p.name) + '</b><div class="dim" style="font-size:11.5px">' + esc(p.color) + '</div></td>' +
           '<td class="muted">' + esc(p.cat) + '</td>' +
           '<td class="num">' + money(p.price) + '</td>' +
-          '<td>' + p.sizes.map((s) => '<span class="stk ' + (s.qty === 0 ? 'out' : s.qty <= 2 ? 'low' : '') + '" style="margin-left:4px">' + esc(s.size) + ' · ' + s.qty + '</span>').join('') + '</td>' +
+          '<td>' + p.sizes.map((s) => { const here = stockOf(s, UI.branch); return '<span class="stk ' + (here === 0 ? 'out' : here <= 2 ? 'low' : '') + '" style="margin-left:4px" title="' + esc(locBreakdown(s)) + '">' + esc(s.size) + ' · ' + here + '</span>'; }).join('') +
+            '<div class="dim" style="font-size:10.5px;margin-top:3px">' + esc(branchName(UI.branch)) + ' — الإجمالي ' + prodQty(p) + '</div></td>' +
           '<td class="num">' + q + '</td><td>' + st + '</td>' +
           '<td style="text-align:left;white-space:nowrap"><button class="btn sm ghost" data-act="edit-product" data-id="' + p.id + '">تعديل</button>' +
           '<button class="btn sm ghost" data-act="labels" data-id="' + p.id + '">ملصقات</button>' +
@@ -97,6 +98,10 @@ function renderStock() {
     '</tbody></table></div>';
 }
 
+function locBreakdown(v) {
+  if (!v.b) return 'الإجمالي ' + (v.qty || 0);
+  return Object.keys(v.b).map((k) => branchName(k) + ': ' + (v.b[k] || 0)).join(' · ');
+}
 function productForm(pid) {
   UI.pendingPhoto = null;
   const p = pid ? prodById(pid) : null;
@@ -371,8 +376,18 @@ function renderSettings() {
         '<div class="field"><label>طباعة تلقائية بعد البيع</label><select class="input" id="st-auto"><option value="0"' + (!st.autoPrint ? ' selected' : '') + '>لأ</option><option value="1"' + (st.autoPrint ? ' selected' : '') + '>أيوه</option></select></div>' +
       '</div><div class="sep"></div><div style="display:flex;gap:8px"><button class="btn gold" data-act="save-settings">حفظ</button>' +
         '<button class="btn" data-act="print-test">' + icon('print') + 'طباعة تجريبية</button></div></div>' +
-      '<div class="panel"><div class="panel-head"><h3>الفروع</h3></div><div class="list">' +
-        DB().branches.map((b) => '<div class="lrow"><span class="avatar">' + esc(initial(b.name)) + '</span><div><div class="nm">' + esc(b.name) + '</div><div class="sb">' + esc(b.addr) + ' · ' + esc(b.phone) + '</div></div></div>').join('') +
+      '<div class="panel"><div class="panel-head"><h3>الفروع وطابعاتها</h3></div><div class="list">' +
+        DB().branches.map((b) => '<div class="lrow" style="align-items:flex-start"><span class="avatar">' + esc(initial(b.name)) + '</span><div style="flex:1"><div class="nm">' + esc(b.name) + '</div><div class="sb">' + esc(b.addr) + ' · ' + esc(b.phone) + '</div>' +
+          '<div style="display:flex;gap:6px;align-items:center;margin-top:8px;flex-wrap:wrap">' +
+            '<span class="dim" style="font-size:11.5px">عرض ورق الريسيت</span>' +
+            '<select class="input" data-act="paper-set" data-id="' + b.id + '" style="max-width:130px;padding:5px 8px;font-size:12px">' +
+              [58, 80].map((w) => '<option value="' + w + '"' + (Number(b.paper || 80) === w ? ' selected' : '') + '>' + w + ' مم</option>').join('') +
+              '<option value="custom"' + ([58, 80].indexOf(Number(b.paper || 80)) === -1 ? ' selected' : '') + '>مخصص</option>' +
+            '</select>' +
+            '<input class="input" data-act="paper-custom" data-id="' + b.id + '" inputmode="numeric" value="' + esc(String(b.paper || 80)) + '" style="max-width:80px;padding:5px 8px;font-size:12px;direction:ltr">' +
+            '<span class="dim" style="font-size:11px">مم</span>' +
+            '<span class="chip" style="margin-inline-start:6px">رأس الملصق: ' + esc(b.labelHeader || b.name) + '</span>' +
+          '</div></div></div>').join('') +
       '</div><div class="sep"></div><div class="panel-head"><h3>النظام</h3></div>' +
         '<div class="muted" style="font-size:12.5px;line-height:1.9">' +
           'نسخة كل فرع على كمبيوتر الفرع (باركود · طابعة)، والويب والموبايل لصاحب المحل. النسخة النهائية بتزامن على السحابة، والبرنامج بيشتغل أوفلاين ويزامن أول ما النت يرجع.<br>' +
