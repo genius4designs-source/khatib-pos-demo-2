@@ -213,6 +213,7 @@ function saveProduct(pid) {
   }
   const g1 = ($('#f-g1') || {}).value || '', g2 = ($('#f-g2') || {}).value || '', g3 = ($('#f-g3') || {}).value || '';
   const prodBc = pid ? prodById(pid) : DB().products[DB().products.length - 1];
+  if (prodBc && typeof syncItemCodes === 'function') syncItemCodes(prodBc);
   if (prodBc) {
     if (String(g1).trim() || String(g2).trim() || String(g3).trim()) prodBc.bc = { g1: String(g1).trim(), g2: String(g2).trim(), g3: String(g3).trim() };
     else delete prodBc.bc;

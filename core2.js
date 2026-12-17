@@ -316,6 +316,21 @@ function migrate(d) {
     if (typeof p.grade !== 'string') p.grade = '';
   });
   d.bcDistributed = 1;
+  /* مرة واحدة: كل مقاس بياخد كود صنفه (موديل/مورد/نوع) بدل الأرقام القديمة */
+  if (!d.bcAsCode) { (d.products || []).forEach((p) => syncItemCodes(p)); d.bcAsCode = 1; }
+  /* صنف ليبل العميل 716/107/3 يفضل مطابق لليبل حتى على جهاز فيه بيانات قديمة */
+  if (!d.labelItemFixed) {
+    const li = (d.products || []).find((p) => p.bc && String(p.bc.g1) === '716' && String(p.bc.g2) === '107' && String(p.bc.g3) === '3');
+    if (li) {
+      li.name = 'فستان كتان قلوب هانا مود';
+      li.desc = 'فستان كتان قلوب هانا مود';
+      li.price = 650; li.priceOld = 1250; li.grade = '';
+      const mv = li.sizes.find((x) => x.size === 'M');
+      if (mv && !li.sizes.some((x) => x.size === '36')) mv.size = '36';
+      syncItemCodes(li);
+    }
+    d.labelItemFixed = 1;
+  }
 
   /* موردين وفواتير شراء: بتتحضّر مرة واحدة لو الجهاز عليه بيانات قديمة من غيرهم */
   if (!Array.isArray(d.suppliers) || !d.suppliers.length) {
@@ -497,6 +512,8 @@ function seed() {
   /* كود كل صنف: الموديل / المورد / النوع */
   products.forEach((p) => { p.bc = defaultBcFor(p, suppliers); });
   products[18].bc = { g1: '716', g2: '107', g3: '3' };   /* ليبل العميل */
+  /* الباركود اللي بيتطبع = نفس التلات أرقام، مش رقم متسلسل */
+  products.forEach(syncItemCodes);
 
   /* ---------------- فواتير شراء مسجلة ---------------- */
   const purchases = [];
@@ -657,6 +674,14 @@ function addStock(v, branchId, delta) {
   v.qty = stockTotal(v);
 }
 function branchStockOf(p, branchId) { return sum(p.sizes, (v) => stockOf(v, branchId)); }
+
+/* كود الصنف هو الباركود: التلات أرقام (موديل/مورد/نوع) هي اللي بتتطبع وبتتقرا */
+function syncItemCodes(p) {
+  if (!p || !p.sizes) return;
+  const c = itemCode(p);
+  if (!c) return;
+  p.sizes.forEach((v) => { v.barcode = c; });
+}
 
 /* ---------- أرقام الأصناف: موديل لكل صنف، ونوع حسب القسم، ومورد من اللي بيورّده ---------- */
 const ITEM_MODEL_NOS = ['112','204','318','402','515','606','707','808','909','1015','1122','1204','1318','1402','1515','1606','1707','1808','716','1909'];

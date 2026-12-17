@@ -18,10 +18,11 @@ function cartAdd(pid, size, qty) {
   if (!p) return;
   const v = p.sizes.find((s) => s.size === size) || p.sizes[0];
   if (!v) return;
-  const inCart = sum(CART.filter((l) => l.barcode === v.barcode), (l) => l.qty);
+  const sameLine = (l) => l.pid === p.id && l.size === v.size;
+  const inCart = sum(CART.filter(sameLine), (l) => l.qty);
   const avail = stockOf(v, UI.branch);
   if (inCart + (qty || 1) > avail) { toast('المخزون في ' + branchName(UI.branch) + ' لا يكفي — المتاح ' + avail + ' قطعة', 'warn'); return; }
-  const line = CART.find((l) => l.barcode === v.barcode);
+  const line = CART.find(sameLine);
   if (line) line.qty += qty || 1;
   else CART.push({ pid: p.id, name: p.name, cat: p.cat, size: v.size, barcode: v.barcode, price: p.price, qty: qty || 1, cost: p.cost });
   renderCart();
@@ -29,7 +30,7 @@ function cartAdd(pid, size, qty) {
 }
 function cartSetQty(i, q) {
   const l = CART[i]; if (!l) return;
-  const p = prodById(l.pid); const v = variantOf(p, l.barcode);
+  const p = prodById(l.pid); const v = p ? (p.sizes.find((s) => s.size === l.size) || variantOf(p, l.barcode)) : null;
   const max = v ? stockOf(v, UI.branch) : 0;
   if (q <= 0) { CART.splice(i, 1); }
   else if (q > max) { toast('المتاح في المخزون ' + max + ' فقط', 'warn'); l.qty = max; }

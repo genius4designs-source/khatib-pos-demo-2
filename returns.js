@@ -4,8 +4,9 @@ const RET_METHODS = { cash: 'كاش', card: 'فيزا', instapay: 'إنستاب�
 
 function retByNo(no) { return (DB().returns || []).find((r) => r.no === no); }
 function saleByNo(no) { return DB().sales.find((s) => String(s.no).toLowerCase() === String(no).toLowerCase().trim()); }
-function returnedQty(saleId, barcode) {
-  return sum((DB().returns || []).filter((r) => r.saleId === saleId), (r) => sum(r.items.filter((i) => i.barcode === barcode), (i) => i.qty));
+function returnedQty(saleId, pid, size) {
+  return sum((DB().returns || []).filter((r) => r.saleId === saleId),
+    (r) => sum(r.items.filter((i) => i.pid === pid && i.size === size), (i) => i.qty));
 }
 function retToday(branch) {
   const d = new Date(); const k = dayKey(d);
@@ -95,7 +96,7 @@ function retSheetHTML() {
   const s = DB().sales.find((x) => x.id === UI.ret.saleId);
   if (!s) return '<div class="modal-body"><div class="empty">الفاتورة مش موجودة</div></div>';
   const rows = s.items.map((it, i) => {
-    const already = returnedQty(s.id, it.barcode);
+    const already = returnedQty(s.id, it.pid, it.size);
     const left = Math.max(0, it.qty - already);
     const picked = UI.ret.rows[i] || 0;
     return '<tr class="' + (left === 0 ? 'dim-row' : '') + '"><td><b>' + esc(it.name) + '</b><div class="dim" style="font-size:11px">' + esc(it.size) + ' · ' + esc(it.barcode) + '</div></td>' +
@@ -132,7 +133,7 @@ function retQty(i, d) {
   const s = DB().sales.find((x) => x.id === UI.ret.saleId);
   if (!s) return;
   const it = s.items[+i];
-  const already = returnedQty(s.id, it.barcode);
+  const already = returnedQty(s.id, it.pid, it.size);
   const left = Math.max(0, it.qty - already);
   const cur = UI.ret.rows[+i] || 0;
   UI.ret.rows[+i] = clamp(cur + d, 0, left);
@@ -150,7 +151,7 @@ function retDo() {
   s.items.forEach((it, i) => {
     const q = UI.ret.rows[i] || 0;
     if (!q) return;
-    const already = returnedQty(s.id, it.barcode);
+    const already = returnedQty(s.id, it.pid, it.size);
     if (q > it.qty - already) { toast('كمية أكبر من المتاح للمرتجع في ' + it.name, 'bad'); return; }
     lines.push({ pid: it.pid, name: it.name, size: it.size, barcode: it.barcode, price: it.price, qty: q, cost: it.cost });
   });
@@ -163,7 +164,7 @@ function retDo() {
   };
   /* القطعة بترجع للمخزون */
   lines.forEach((l) => {
-    const p = prodById(l.pid); const v = p ? variantOf(p, l.barcode) : null;
+    const p = prodById(l.pid); const v = p ? (p.sizes.find((x) => x.size === l.size) || variantOf(p, l.barcode)) : null;
     if (v) addStock(v, s.branch, l.qty);
   });
   DB().returns.push(ret);

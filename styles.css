@@ -1271,3 +1271,11 @@ body.gate-open .app-clock{display:flex}
 /* كارت النتيجة: من غير تكرار الاسم — الاسم على الكارت نفسه */
 @media (max-width:640px){ .match{align-items:center} }
 .match-info .mk{margin-bottom:2px}
+
+/* سطر السعر على الليبل: عربي */
+.l25-cur{font-size:7.5pt; font-weight:700; margin-inline-start:2px}
+.l25-plabel{margin-inline-end:3px}
+.l25-prow{direction:rtl}
+
+/* السعر القديم مشطوب زي ليبل المحل */
+.l25-old{font-size:8.5pt; font-weight:700; margin-inline-start:auto; text-decoration:line-through; text-decoration-thickness:1.1px; color:#3a3a3a}

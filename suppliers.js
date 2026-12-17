@@ -136,8 +136,8 @@ function poScanAdd(code) {
   if (!code) return;
   const p = DB().products.find((x) => x.sizes.some((s) => s.barcode === code));
   if (!p) { toast('الباركود ' + code + ' مش في الكتالوج — أضفه من التكويد الأول', 'bad'); return; }
-  const v = p.sizes.find((s) => s.barcode === code);
-  const line = UI.po.lines.find((l) => l.barcode === code);
+  const v = p.sizes.find((s) => s.barcode === code) || p.sizes[0];
+  const line = UI.po.lines.find((l) => l.pid === p.id && l.size === v.size);
   if (line) line.qty++;
   else UI.po.lines.push({ pid: p.id, name: p.name, size: v.size, barcode: code, qty: 1, cost: p.cost });
   render();
@@ -147,8 +147,7 @@ function poScanAdd(code) {
 function poAdd(pid, sizeIdx) {
   const p = prodById(pid); if (!p) return;
   const v = p.sizes[sizeIdx]; if (!v) return;
-  const key = v.barcode || (p.id + '-' + v.size);
-  const line = UI.po.lines.find((l) => (l.barcode || (l.pid + '-' + l.size)) === key);
+  const line = UI.po.lines.find((l) => l.pid === p.id && l.size === v.size);
   if (line) line.qty++;
   else UI.po.lines.push({ pid: p.id, name: p.name, size: v.size, barcode: v.barcode || '', qty: 1, cost: p.cost });
   render();

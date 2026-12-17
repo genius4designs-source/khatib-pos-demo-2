@@ -60,7 +60,7 @@ function renderCode() {
   const per = UI.sheetPer || opts[0].per;
   const copies = UI.sheetCopies || 1;
   const only = UI.sheetOnly !== false;
-  const sample = (p && p.sizes[0] && p.sizes[0].barcode) || '2000000000000';
+  const sample = (p && itemCode(p)) || '716/107/3';
   const imp = UI.impMsg;
   const q = normAr(UI.cdQ || '');
   const rows = [];
@@ -160,8 +160,8 @@ function renderCode() {
         '<div class="more"><input class="input sm" id="cdQ" placeholder="دوّر باسم الصنف أو الكود" value="' + esc(UI.cdQ || '') + '"></div></div>' +
       '<div class="tbl-wrap"><table><thead><tr><th>الصنف</th><th>المقاس</th><th>الباركود</th><th>النوع</th><th>ملصق</th><th></th></tr></thead><tbody>' +
       (rows.length ? rows.slice(0, 80).map((r) => '<tr><td>' + esc(r.p.name) + '</td><td>' + esc(r.v.size) + '</td>' +
-        '<td class="mono">' + (r.v.barcode ? esc(r.v.barcode) : '<span class="dim">—</span>') + '</td>' +
-        '<td>' + (r.v.barcode ? (ean13Valid(r.v.barcode) ? '<span class="tag ok">EAN-13</span>' : '<span class="tag">Code128</span>') : '<span class="tag bad">من غير كود</span>') + '</td>' +
+        '<td class="mono">' + (itemCode(r.p) ? esc(itemCode(r.p)) : '<span class="dim">—</span>') + '</td>' +
+        '<td>' + (itemCode(r.p) ? '<span class="tag ok">كود الصنف</span>' : '<span class="tag bad">من غير كود</span>') + '</td>' +
         '<td>' + (r.v.printedAt ? '<span class="tag ok">اتطبع</span>' : '<span class="dim">—</span>') + '</td>' +
         '<td style="text-align:left"><button class="btn sm ghost" data-act="labels" data-id="' + r.p.id + '">' + icon('tag') + 'ملصقات</button></td></tr>').join('')
         : '<tr><td colspan="6" class="dim">مفيش نتايج</td></tr>') +
@@ -230,10 +230,12 @@ function genMissing() {
   let n = 0;
   DB().products.forEach((p) => {
     if (!p.no) p.no = nextProductNo(DB());
-    p.sizes.forEach((v, j) => { if (!String(v.barcode || '').trim()) { v.barcode = eanFor(p.no, j + 1); n++; } });
+    const c = itemCode(p);
+    if (!c) return;
+    p.sizes.forEach((v) => { if (String(v.barcode || '') !== c) { v.barcode = c; n++; } });
   });
   Store.save(); render();
-  toast(n ? 'اتولّد ' + n + ' كود EAN-13' : 'مفيش مقاس ناقص كود', n ? 'ok' : 'warn');
+  toast(n ? 'اتظبط ' + n + ' مقاس على كود الصنف (موديل/مورد/نوع)' : 'كل المقاسات على كود الصنف', n ? 'ok' : 'warn');
 }
 
 /* ---------- طباعة الملصقات ---------- */
@@ -254,7 +256,7 @@ function doPrintSheet() {
     p.sizes.forEach((v) => {
       if (!String(v.barcode || '').trim()) return;
       if (only && v.printedAt) return;
-      for (let i = 0; i < copies; i++) items.push({ name: p.name, size: v.size, price: p.price, code: v.barcode });
+      for (let i = 0; i < copies; i++) items.push({ name: p.name, size: v.size, price: p.price, code: itemCode(p) || v.barcode });
       v.printedAt = Date.now();
     });
   });

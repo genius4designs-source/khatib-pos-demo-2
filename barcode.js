@@ -146,7 +146,6 @@ function label25HTML(it) {
   const head = it.head ? '<div class="l25-head">' + esc(it.head) + '</div>' : '';
   const groups = it.groups ? '<div class="l25-groups">' + esc(it.groups) + '</div>' : '';
   const oldp = (it.priceOld && Number(it.priceOld) > Number(it.price)) ? '<span class="l25-old">' + l25num(it.priceOld) + '</span>' : '';
-  const star = it.desc ? '<span class="l25-star">*</span>' : '';
   const descTxt = it.desc ? (it.showNo && it.modelNo ? it.desc + ' ' + it.modelNo : it.desc) : '';
   const desc = descTxt ? '<span class="l25-desc">' + esc(descTxt) + '</span>' : '';
   const size = it.size ? '<span class="l25-size">' + esc(it.size) + '</span>' : '';
@@ -155,8 +154,8 @@ function label25HTML(it) {
       head +
       '<div class="l25-bar">' + anyBarcodeSVG(it.code) + '</div>' +
       groups +
-      '<div class="l25-prow"><span class="l25-plabel">Price:</span><span class="l25-price">' + Number(it.price || 0).toFixed(2) + '</span>' + oldp + '</div>' +
-      '<div class="l25-drow">' + star + desc + grade + size + '</div>' +
+      '<div class="l25-prow"><span class="l25-plabel">السعر</span><span class="l25-price">' + Number(it.price || 0).toFixed(2) + '</span><span class="l25-cur">ج.م</span>' + oldp + '</div>' +
+      '<div class="l25-drow">' + desc + grade + size + '</div>' +
     '</div>';
 }
 function buildLabel25Pages(items) {
