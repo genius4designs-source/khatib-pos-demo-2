@@ -57,6 +57,7 @@ const isWarehouse = () => { const b = (DB().branches || []).find((x) => x.id ===
 /* سياق المخزن: تكويد وموردين وطباعة وتوزيع — سياق الفرع: بيع ومرتجعات ومخزون وخزنة */
 const WH_VIEWS = ['code', 'suppliers', 'transfers', 'stock', 'reports', 'whrep', 'alerts', 'settings', 'staff'];
 const SHOP_VIEWS = ['pos', 'sales', 'returns', 'transfers', 'stock', 'customers', 'alerts', 'reports', 'settings', 'staff'];
+const BUILD = '17';
 const ROLE_VIEWS = {
   owner: null,                                   /* المالك: كل حاجة في أي مكان */
   supervisor: ['code', 'suppliers', 'transfers', 'stock', 'reports', 'whrep', 'alerts'],
@@ -73,9 +74,9 @@ function moreSheet() {
   const rest = navItems().filter((n) => MOBILE_NAV.indexOf(n[0]) === -1);
   openModal('<div class="modal-head"><h3>المزيد</h3><button class="x" data-act="close-modal">' + icon('x') + '</button></div>' +
     '<div class="modal-body"><div class="more-grid">' +
-      rest.map(([v, l, ic]) => '<button class="more-item' + (UI.view === v ? ' on' : '') + '" data-act="nav" data-view="' + v + '">' +
+      rest.map(([v, l, ic]) => '<button type="button" class="more-item' + (UI.view === v ? ' on' : '') + '" onclick="goView(\'' + v + '\')">' +
         '<span class="mi-ico">' + icon(ic) + '</span><span>' + l + '</span></button>').join('') +
-    '</div></div>', 'narrow');
+    '</div><div class="dim" style="font-size:11px;margin-top:10px;text-align:center">نسخة ' + BUILD + '</div></div>', 'narrow');
 }
 function viewTitle() {
   const n = NAV.find((x) => x[0] === UI.view);
@@ -118,9 +119,10 @@ function renderShell() {
       '<span class="role-tag">' + roleLabel(myRole()) + '</span></button>';
 }
 
-function render() {
+function renderView() {
   if (!UI.session) { renderGate(); return; }
   if (!UI.uid) { renderLogin(); return; }
+  if (!window.__hashDone) { window.__hashDone = true; applyHashView(); }
   const allowed = navItems().map((n) => n[0]).concat(['receive', 'photoin']);
   if (allowed.indexOf(UI.view) === -1 || (UI.view !== 'receive' && UI.view !== 'photoin' && !can(UI.view))) UI.view = isWarehouse() ? 'code' : 'pos';
   renderShell();
@@ -145,6 +147,48 @@ function render() {
   if (v === 'receive') { const ps = $('#po-scan'); if (ps) ps.focus(); }
   const b = $('#barcode'); if (b) b.focus();
 }
+
+/* ---------- التنقّل: مسار واحد لكل الشاشات، ومش بيسيب الشاشة فاضية لو حصل خطأ ---------- */
+function goView(v) {
+  if (!v) return;
+  UI.view = v;
+  UI.cartOpen = false;
+  const mr = $('#modalRoot');
+  if (mr && mr.classList.contains('on')) closeModal();
+  try { history.replaceState(null, '', '#' + v); } catch (er) {}
+  render();
+}
+function applyHashView() {
+  const h = String(location.hash || '').replace(/^#\/?/, '').trim();
+  if (!h) return false;
+  const ok = navItems().some((n) => n[0] === h);
+  if (!ok) return false;
+  UI.view = h;
+  return true;
+}
+function render() {
+  try { renderView(); }
+  catch (er) {
+    const msg = String((er && er.message) || er);
+    try { renderShell(); } catch (e2) {}
+    const view = $('#view');
+    if (view) {
+      view.innerHTML = '<div class="page-head"><div><h1>الشاشة مش راضية تفتح</h1>' +
+        '<p>حصل خطأ في «' + esc(viewTitle()) + '» — الرسالة تحت، ابعتها لي وأنا بظبطها</p></div></div>' +
+        '<div class="panel"><div class="panel-body"><div style="font-size:13px;line-height:1.9">' +
+        '<b>الشاشة:</b> ' + esc(viewTitle()) + ' · <b>نسخة:</b> ' + BUILD + '<br><b>الخطأ:</b> <span style="direction:ltr;display:inline-block">' + esc(msg) + '</span></div>' +
+        '<div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">' +
+        '<button class="btn gold" onclick="location.reload()">تحديث التطبيق</button>' +
+        '<button class="btn" onclick="goView(\'' + (isWarehouse() ? 'stock' : 'pos') + '\')">رجوع</button></div></div></div>';
+    }
+    try { toast('خطأ في «' + viewTitle() + '»: ' + msg, 'warn'); } catch (e3) {}
+    if (window.console && console.error) console.error('render error', er);
+  }
+}
+window.addEventListener('hashchange', () => {
+  if (applyHashView()) { if ($('#modalRoot').classList.contains('on')) closeModal(); render(); }
+});
+
 
 /* موبايل: كل جدول يتحوّل كروت والعناوين تتنقل جوه الكارت */
 function labelizeTables() {
@@ -836,7 +880,7 @@ document.addEventListener('click', (e) => {
     case 'po-photo': { const pf = $('#po-photo-input'); if (pf) pf.click(); break; }
     case 'po-photo-rm': if (UI.po) { UI.po.photos.splice(+t.dataset.i, 1); render(); } break;
     case 'change-branch': UI.session = null; applyBranchAccent(null); try { sessionStorage.removeItem(SKEY); } catch (er) {} renderGate(); break;
-    case 'nav': UI.view = t.dataset.view; UI.cartOpen = false; if ($('#modalRoot').classList.contains('on')) closeModal(); render(); break;
+    case 'nav': goView(t.dataset.view); break;
     case 'more-sheet': moreSheet(); break;
     case 'theme': applyTheme(UI.theme === 'dark' ? 'light' : 'dark');
       try { localStorage.setItem(THEME_KEY, UI.theme); } catch (er) {}

@@ -2,7 +2,7 @@
 
 function codeStats() {
   let vars = 0, withCode = 0, printed = 0;
-  DB().products.forEach((p) => p.sizes.forEach((v) => {
+  DB().products.forEach((p) => (p.sizes || []).forEach((v) => {
     vars++;
     if (String(v.barcode || '').trim()) withCode++;
     if (v.printedAt) printed++;
@@ -12,7 +12,7 @@ function codeStats() {
 const normAr = (s) => String(s || '').replace(/[\u0640\u064B-\u0652]/g, '').replace(/\s+/g, ' ').trim();
 function codeOwner(code) {
   code = String(code || '').trim();
-  for (const p of DB().products) for (const v of p.sizes) if (String(v.barcode) === code) return { p, v };
+  for (const p of DB().products) for (const v of (p.sizes || [])) if (String(v.barcode) === code) return { p, v };
   return null;
 }
 function findVariant(name, size) {
@@ -22,8 +22,9 @@ function findVariant(name, size) {
   if (!pool.length) pool = DB().products.filter((p) => n.length > 2 && normAr(p.name).includes(n));
   if (!pool.length) return null;
   const p = pool[0];
-  if (!sz) return p.sizes.length === 1 ? { p, v: p.sizes[0] } : null;
-  const v = p.sizes.find((x) => normAr(x.size) === sz) || p.sizes.find((x) => normAr(x.size).includes(sz) || sz.includes(normAr(x.size)));
+  const sizes = p.sizes || [];
+  if (!sz) return sizes.length === 1 ? { p, v: sizes[0] } : null;
+  const v = sizes.find((x) => normAr(x.size) === sz) || sizes.find((x) => normAr(x.size).includes(sz) || sz.includes(normAr(x.size)));
   return v ? { p, v } : null;
 }
 
@@ -61,7 +62,7 @@ function renderCode() {
   const imp = UI.impMsg;
   const q = normAr(UI.cdQ || '');
   const rows = [];
-  DB().products.forEach((pp) => pp.sizes.forEach((v, i) => {
+  DB().products.forEach((pp) => (pp.sizes || []).forEach((v, i) => {
     if (q && !(normAr(pp.name).includes(q) || String(v.barcode).includes(q))) return;
     rows.push({ p: pp, v, i });
   }));
@@ -77,7 +78,7 @@ function renderCode() {
     '</div>' +
 
     (function () {
-      const pv = p ? p.sizes[0] : null;
+      const pv = (p && p.sizes && p.sizes[0]) || null;
       const it = { name: p ? p.name : 'اسم الصنف', size: pv ? pv.size : '36', price: p ? p.price : 650,
         priceOld: p ? (p.priceOld || 0) : 1250, desc: p ? (p.desc || p.name) : 'فستان كتان قلوب هانا مود',
         grade: p ? (p.grade || '') : '', modelNo: p && p.bc ? (p.bc.g1 || '') : '716', showNo: (DB().settings || {}).labelShowModelNo !== false,
@@ -120,7 +121,7 @@ function renderCode() {
           '<div class="field"><label>الصنف</label><select class="input" id="code-prod">' +
             prods.map((x) => '<option value="' + x.id + '"' + (x.id === pid ? ' selected' : '') + '>' + esc(x.name) + '</option>').join('') + '</select></div>' +
           '<div class="field"><label>المقاس</label><select class="input" id="code-size">' +
-            (p ? p.sizes.map((s, i) => '<option value="' + i + '">' + esc(s.size) + (s.barcode ? ' — ' + esc(s.barcode) : ' — من غير كود') + '</option>').join('') : '') + '</select></div>' +
+            (p && p.sizes ? p.sizes.map((s, i) => '<option value="' + i + '">' + esc(s.size) + (s.barcode ? ' — ' + esc(s.barcode) : ' — من غير كود') + '</option>').join('') : '') + '</select></div>' +
           '<div class="field full"><label>الباركود (امسح بالماسح أو اكتبه)</label><input class="input" id="code-val" placeholder="امسح الكود هنا... أو اكتبه بالإيد" autocomplete="off"></div>' +
         '</div>' +
         '<div style="margin-top:10px"><button class="btn gold" data-act="assign-code">' + icon('check') + 'حفظ الكود للمقاس ده</button></div>' +
@@ -148,8 +149,8 @@ function renderCode() {
         '<div class="sheet-prev"><div class="prev-wrap" style="--lw:50mm;--lh:25mm">' +
           label25HTML({ name: p ? p.name : 'اسم الصنف', desc: p ? (p.desc || p.name) : 'اسم الصنف', grade: p ? (p.grade || '') : '',
             modelNo: p && p.bc ? (p.bc.g1 || '') : '', showNo: (DB().settings || {}).labelShowModelNo !== false,
-            head: labelHead(), size: p ? p.sizes[0].size : 'M', price: p ? p.price : 1250, priceOld: p ? (p.priceOld || 0) : 0,
-            code: sample, groups: p ? groupsText(p, p.sizes[0]) : '716/107/3' }) +
+            head: labelHead(), size: (p && p.sizes && p.sizes[0]) ? p.sizes[0].size : 'M', price: p ? p.price : 1250, priceOld: p ? (p.priceOld || 0) : 0,
+            code: sample, groups: (p && p.sizes && p.sizes[0]) ? groupsText(p, p.sizes[0]) : '' }) +
         '</div></div>' +
       '</div>' +
     '</div>' +
@@ -169,7 +170,7 @@ function renderCode() {
 /* ---------- استيراد ---------- */
 function importTemplate() {
   const lines = ['الصنف,المقاس,الباركود'];
-  DB().products.forEach((p) => p.sizes.forEach((v) => lines.push([p.name, v.size, v.barcode || ''].join(','))));
+  DB().products.forEach((p) => (p.sizes || []).forEach((v) => lines.push([p.name, v.size, v.barcode || ''].join(','))));
   const blob = new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
@@ -210,7 +211,7 @@ function assignCode() {
   const code = ($('#code-val') && $('#code-val').value || '').trim();
   const p = prodById(pid);
   if (!p) return;
-  const v = p.sizes[idx];
+  const v = (p.sizes || [])[idx];
   if (!v) return;
   if (!code) { toast('امسح الكود الأول', 'warn'); return; }
   if (!/^[0-9A-Za-z\-\.\/\+\$%]{4,20}$/.test(code)) { toast('الكود فيه حروف مش مقروءة للماسح', 'warn'); return; }
@@ -230,7 +231,7 @@ function genMissing() {
     if (!p.no) p.no = nextProductNo(DB());
     const c = itemCode(p);
     if (!c) return;
-    p.sizes.forEach((v) => { if (String(v.barcode || '') !== c) { v.barcode = c; n++; } });
+    (p.sizes || []).forEach((v) => { if (String(v.barcode || '') !== c) { v.barcode = c; n++; } });
   });
   Store.save(); render();
   toast(n ? 'اتظبط ' + n + ' مقاس على كود الصنف (موديل/مورد/نوع)' : 'كل المقاسات على كود الصنف', n ? 'ok' : 'warn');
@@ -251,7 +252,7 @@ function doPrintSheet() {
   const items = [];
   DB().products.forEach((p) => {
     if (scope !== 'all' && p.id !== scope) return;
-    p.sizes.forEach((v) => {
+    (p.sizes || []).forEach((v) => {
       if (!String(v.barcode || '').trim()) return;
       if (only && v.printedAt) return;
       for (let i = 0; i < copies; i++) items.push({ name: p.name, desc: p.desc || p.name, grade: p.grade || '', modelNo: p.bc ? (p.bc.g1 || '') : '',
@@ -278,7 +279,7 @@ function label25Items() {
   if (!p) return [];
   const copies = Math.max(1, Math.min(30, Number(UI.l25Copies || 1)));
   const out = [];
-  p.sizes.forEach((v) => {
+  (p.sizes || []).forEach((v) => {
     if (!String(v.barcode || '').trim()) return;
     for (let i = 0; i < copies; i++) {
       out.push({ name: p.name, size: v.size, price: p.price, priceOld: p.priceOld || 0, desc: p.desc || p.name, grade: p.grade || '', modelNo: p.bc ? (p.bc.g1 || '') : '', showNo: (DB().settings || {}).labelShowModelNo !== false, head: labelHead(), code: itemCode(p) || v.barcode, groups: groupsText(p, v) });
@@ -315,14 +316,14 @@ function lookupDel(kind, no) {
 function batchModal() {
   const p = prodById(UI.cdProd) || DB().products[18] || DB().products[0];
   if (!p) { toast('مفيش أصناف', 'warn'); return; }
-  const rows = sortSizes(p.sizes).map((v) => { const i = p.sizes.indexOf(v); return '<tr><td><b>' + esc(v.size) + '</b></td>' +
+  const rows = sortSizes(p.sizes || []).map((v) => { const i = (p.sizes || []).indexOf(v); return '<tr><td><b>' + esc(v.size) + '</b></td>' +
     '<td class="dim" style="font-size:11px">' + (v.qty || 0) + ' متاح</td>' +
     '<td style="width:110px"><input class="input bq" id="bq-' + i + '" data-num="1" inputmode="numeric" value="1" style="text-align:center;padding:6px 8px"></td></tr>'; }).join('');
   openModal('<div class="modal-head"><h3>طباعة دفعة — ' + esc(p.name) + '</h3><button class="x" data-act="close-modal">' + icon('x') + '</button></div>' +
     '<div class="modal-body"><div class="dim" style="font-size:12px;margin-bottom:10px;direction:ltr;text-align:right">' + esc(itemCode(p) || '') + '</div>' +
     '<p class="muted" style="margin:0 0 10px;font-size:12.5px">حدّد كمية الليبلات لكل مقاس — الملصقات بتطلع ورا بعضها على الرول في جوب واحد.</p>' +
     '<table class="tbl" style="width:100%"><thead><tr><th>المقاس</th><th>المتاح</th><th>عدد الليبلات</th></tr></thead><tbody>' + rows + '</tbody></table>' +
-    '<div class="dim" id="bq-total" style="margin-top:10px;font-size:12.5px">الإجمالي: ' + p.sizes.length + ' ملصق</div></div>' +
+    '<div class="dim" id="bq-total" style="margin-top:10px;font-size:12.5px">الإجمالي: ' + (p.sizes || []).length + ' ملصق</div></div>' +
     '<div class="modal-foot"><button class="btn gold" data-act="batch-print" data-id="' + p.id + '">' + icon('print') + 'طباعة الدفعة</button>' +
     '<button class="btn ghost" data-act="close-modal">' + icon('x') + 'إلغاء</button></div>', 'narrow');
   setTimeout(() => { const el = $('#bq-0'); if (el) { el.focus(); el.select(); } }, 80);
@@ -332,7 +333,7 @@ function batchItems() {
   const p = prodById(UI.cdProd) || DB().products[18] || DB().products[0];
   if (!p) return [];
   const out = [];
-  p.sizes.forEach((v, i) => {
+  (p.sizes || []).forEach((v, i) => {
     const el = $('#bq-' + i);
     const n = Math.max(0, Math.min(200, Number((el || {}).value || 0)));
     for (let k = 0; k < n; k++) out.push({ name: p.name, size: v.size, price: p.price, priceOld: p.priceOld || 0, desc: p.desc || p.name, grade: p.grade || '', modelNo: p.bc ? (p.bc.g1 || '') : '', showNo: (DB().settings || {}).labelShowModelNo !== false, head: labelHead(), code: itemCode(p) || v.barcode, groups: groupsText(p, v) });
