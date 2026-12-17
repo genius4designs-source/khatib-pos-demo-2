@@ -31,6 +31,7 @@ function renderSales() {
   const t = stats(list);
   const today = stats(salesOn(new Date(), f.branch === 'all' ? null : f.branch));
   return '<div class="page-head"><div><h1>المبيعات</h1><p>كل فاتورة محفوظة — تقدر ترجع لها أو تطبعها تاني في أي وقت</p></div>' +
+      '<button class="btn" data-act="a4" data-w="sales">' + icon('print') + 'طباعة A4</button>' +
       '<div class="actions"><button class="btn" data-act="export">' + icon('download') + 'تصدير CSV</button></div></div>' +
     '<div class="stat-grid">' +
       '<div class="stat"><div class="k">' + icon('receipt') + 'فواتير اليوم · ' + (f.branch === 'all' ? 'كل الفروع' : esc(branchName(f.branch))) + '</div><div class="v">' + today.n + '</div><div class="d">' + egp(today.total) + '</div></div>' +
@@ -70,6 +71,7 @@ function renderStock() {
   const stockValue = sum(DB().products, (p) => sum(p.sizes, (s) => s.qty * p.price));
   const lowList = DB().products.filter((p) => prodQty(p) <= p.low);
   return '<div class="page-head"><div><h1>المخزون</h1><p>بيقل لوحده مع كل بيعة — والتنبيه بيظهر قبل ما الصنف يخلص</p></div>' +
+      '<button class="btn" data-act="a4" data-w="stock">' + icon('print') + 'طباعة A4</button>' +
       '<div class="actions"><button class="btn" data-act="low-only">' + icon('alert') + (UI.stockLow ? 'إظهار الكل' : 'الأصناف الناقصة') + '</button>' +
       '<button class="btn gold" data-act="new-product">' + icon('plus') + 'صنف جديد</button></div></div>' +
     '<div class="stat-grid">' +
@@ -282,7 +284,8 @@ function reportsHTML(compact) {
   return '<div class="owner">' +
     '<div class="own-top">' +
       '<div><h1>شاشة صاحب المحل</h1><p class="dim">' + fmtDate(now) + ' · كل الفروع · <span class="live"><i class="dot pulse"></i>مباشر</span></p></div>' +
-      '<div class="own-acts"><button class="btn sm ghost" data-act="phone-mode">' + icon('phone') + 'شكل الموبايل</button>' +
+      '<div class="own-acts"><button class="btn sm ghost" data-act="a4" data-w="reports">' + icon('print') + 'طباعة A4</button>' +
+        '<button class="btn sm ghost" data-act="phone-mode">' + icon('phone') + 'شكل الموبايل</button>' +
         '<button class="btn sm ghost" data-act="share-report">' + icon('download') + 'شير التقرير</button>' +
         '<button class="btn sm ghost" data-act="refresh">' + icon('refresh') + 'تحديث</button></div>' +
     '</div>' +
@@ -336,6 +339,7 @@ function reportsHTML(compact) {
 function renderReports() {
   if (UI.phoneMode) {
     return '<div class="page-head"><div><h1>التقارير</h1><p>نفس الشاشة اللي بتفتح على موبايل صاحب المحل — بتتحدث لحظة بلحظة</p></div>' +
+      '<button class="btn" data-act="a4" data-w="reports">' + icon('print') + 'طباعة A4</button>' +
       '<div class="actions"><button class="btn" data-act="phone-mode">' + icon('chart') + 'عرض اللابتوب</button></div></div>' +
       '<div class="phone-wrap"><div class="phone"><div class="phone-bar"><span>' + fmtTime(new Date()) + '</span><span>' + esc(branchName(UI.branch)) + '</span></div>' +
       '<div class="phone-inner">' + reportsHTML(true) + '</div></div></div>';

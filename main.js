@@ -281,6 +281,95 @@ function pickSizeFor(p) {
       '<b>' + esc(s.size) + '</b><small>' + (s.qty === 0 ? 'خلص' : s.qty + ' متاح') + '</small></button>').join('') + '</div></div>', 'narrow');
 }
 
+/* ---------- طباعة التقارير على A4 ---------- */
+function a4Doc(title, meta, body) {
+  let st = document.getElementById('pageSize');
+  if (!st) { st = document.createElement('style'); st.id = 'pageSize'; document.head.appendChild(st); }
+  st.textContent = '@page{size:A4;margin:12mm 10mm}';
+  const pa = $('#printArea');
+  pa.className = 'print-area a4';
+  pa.innerHTML = '<div class="a4-doc">' +
+    '<div class="a4-head"><div class="a4-h1">' + esc(DB().settings.shop) + '</div>' +
+      '<div class="a4-h2">' + esc(title) + '</div>' +
+      '<div class="a4-meta">' + meta.map((m) => '<span>' + esc(m) + '</span>').join('') + '</div></div>' +
+    body +
+    '<div class="a4-foot">' + esc(DB().settings.shop) + ' · ' + esc(DB().settings.phone || '') + ' — طُبع من نظام محلات الخطيب</div>' +
+    '</div>';
+  setTimeout(() => window.print(), 170);
+}
+function a4Table(cols, rows, totals) {
+  return '<table class="a4-tbl"><thead><tr>' + cols.map((c) => '<th class="' + (c.num ? 'num' : '') + '">' + esc(c.h) + '</th>').join('') + '</tr></thead><tbody>' +
+    (rows.length ? rows.map((r) => '<tr>' + r.map((v, i) => '<td class="' + (cols[i] && cols[i].num ? 'num' : '') + '">' + v + '</td>').join('') + '</tr>').join('')
+      : '<tr><td colspan="' + cols.length + '">مفيش بيانات</td></tr>') +
+    '</tbody>' + (totals ? '<tfoot><tr>' + totals.map((v, i) => '<td class="' + (cols[i] && cols[i].num ? 'num' : '') + '">' + v + '</td>').join('') + '</tr></tfoot>' : '') + '</table>';
+}
+function a4Print(which) {
+  const now = new Date();
+  const stamp = 'وقت الطباعة: ' + fmtDT(now);
+  if (which === 'sales') {
+    const f = UI.invFilter;
+    let list = DB().sales.slice().sort((a, b) => b.ts - a.ts);
+    if (f.branch !== 'all') list = list.filter((x) => x.branch === f.branch);
+    if (f.pay !== 'all') list = list.filter((x) => x.pay === f.pay);
+    const t = stats(list);
+    a4Doc('تقرير المبيعات', ['الفرع: ' + (f.branch === 'all' ? 'كل الفروع' : branchName(f.branch)), 'الفواتير: ' + list.length, 'الإجمالي: ' + money(t.total) + ' ج.م', stamp],
+      a4Table([{ h: 'الفاتورة' }, { h: 'التاريخ' }, { h: 'الفرع' }, { h: 'قطع', num: 1 }, { h: 'الدفع' }, { h: 'الإجمالي', num: 1 }],
+        list.map((x) => [esc(x.no), fmtDT(new Date(x.ts)), esc(branchName(x.branch)), String(sum(x.items, (i) => i.qty)), ({ cash: 'كاش', card: 'فيزا', instapay: 'إنستاباي' }[x.pay] || '—'), money(x.total)]),
+        ['الإجمالي', '', '', String(t.qty), '', money(t.total)]));
+    return;
+  }
+  if (which === 'stock') {
+    const ps = DB().products;
+    const rows = ps.map((p) => [esc(p.name), esc(p.cat), esc(p.color || ''), String(sum(p.sizes, (s) => s.qty)), money(p.price), money(p.price * sum(p.sizes, (s) => s.qty))]);
+    a4Doc('تقرير المخزون', ['الفرع: ' + branchName(UI.branch), 'الأصناف: ' + ps.length, stamp],
+      a4Table([{ h: 'الصنف' }, { h: 'الفئة' }, { h: 'اللون' }, { h: 'القطع', num: 1 }, { h: 'السعر', num: 1 }, { h: 'قيمة المخزون', num: 1 }], rows,
+        ['الإجمالي', '', '', String(sum(ps, (p) => sum(p.sizes, (s) => s.qty))), '', money(sum(ps, (p) => p.price * sum(p.sizes, (s) => s.qty)))]));
+    return;
+  }
+  if (which === 'returns') {
+    const rs = DB().returns.slice().sort((a, b) => b.ts - a.ts);
+    a4Doc('تقرير المرتجعات', ['عدد المرتجعات: ' + rs.length, 'الإجمالي: ' + money(sum(rs, (r) => r.total)) + ' ج.م', stamp],
+      a4Table([{ h: 'المرتجع' }, { h: 'الفاتورة' }, { h: 'التاريخ' }, { h: 'السبب' }, { h: 'الإجمالي', num: 1 }],
+        rs.map((r) => [esc(r.no), esc(r.invNo || ''), fmtDT(new Date(r.ts)), esc(r.reason || ''), money(r.total)])));
+    return;
+  }
+  if (which === 'customers') {
+    const cs = DB().customers || [];
+    a4Doc('تقرير العملاء', ['عدد العملاء: ' + cs.length, stamp],
+      a4Table([{ h: 'العميل' }, { h: 'التليفون' }, { h: 'الفواتير', num: 1 }, { h: 'إجمالي الشراء', num: 1 }],
+        cs.map((c) => [esc(c.name), esc(c.phone || ''), String((c.invoices || []).length), money(c.total || 0)])));
+    return;
+  }
+  if (which === 'suppliers') {
+    const ss = DB().suppliers || [];
+    const pos = DB().purchases || [];
+    a4Doc('تقرير الموردين', ['الموردين: ' + ss.length, 'فواتير الشراء: ' + pos.length, stamp],
+      a4Table([{ h: 'رقم المورد', num: 1 }, { h: 'المورد' }, { h: 'التليفون' }, { h: 'فواتير', num: 1 }, { h: 'إجمالي المشتريات', num: 1 }],
+        ss.map((sp) => { const mine = pos.filter((x) => x.supplierId === sp.id); return [esc(sp.no || ''), esc(sp.name), esc(sp.phone || ''), String(mine.length), money(sum(mine, (x) => x.total))]; })));
+    return;
+  }
+  if (which === 'alerts') {
+    const low = DB().products.filter((p) => sum(p.sizes, (s) => s.qty) <= (p.low || 0));
+    a4Doc('تقرير التنبيهات — نواقص المخزون', ['الفرع: ' + branchName(UI.branch), 'أصناف تحت الحد: ' + low.length, stamp],
+      a4Table([{ h: 'الصنف' }, { h: 'الفئة' }, { h: 'المتاح', num: 1 }, { h: 'حد التنبيه', num: 1 }],
+        low.map((p) => [esc(p.name), esc(p.cat), String(sum(p.sizes, (s) => s.qty)), String(p.low || 0)])));
+    return;
+  }
+  /* التقرير العام (شاشة التقارير) */
+  const all = DB().sales;
+  const t = stats(all);
+  const t2 = stats(salesOn(new Date(), null));
+  const byBranch = DB().branches.map((b) => { const s2 = all.filter((x) => x.branch === b.id); const st2 = stats(s2); return [esc(b.name), String(s2.length), money(st2.total)]; });
+  const top = (() => {
+    const m = {};
+    all.forEach((x) => x.items.forEach((i) => { m[i.name] = m[i.name] || { q: 0, v: 0 }; m[i.name].q += i.qty; m[i.name].v += i.qty * i.price; }));
+    return Object.keys(m).map((k) => [k, m[k]]).sort((a, b) => b[1].v - a[1].v).slice(0, 12).map(([k, v]) => [esc(k), String(v.q), money(v.v)]);
+  })();
+  a4Doc('التقرير العام', ['كل الفروع', 'النهاردة: ' + t2.n + ' فاتورة · ' + money(t2.total) + ' ج.م', 'الإجمالي: ' + money(t.total) + ' ج.م', stamp],
+    '<div class="a4-sub">المبيعات حسب الفرع</div>' + a4Table([{ h: 'الفرع' }, { h: 'فواتير', num: 1 }, { h: 'الإجمالي', num: 1 }], byBranch, ['الإجمالي', String(t.n), money(t.total)]) +
+    '<div class="a4-sub">أكتر الأصناف مبيعاً</div>' + a4Table([{ h: 'الصنف' }, { h: 'قطع', num: 1 }, { h: 'القيمة', num: 1 }], top));
+}
+
 /* الكود: تحديث اسم كل رقم + الكود النهائي وانت بتكتب */
 function code3Refresh() {
   ['g3', 'g2', 'g1'].forEach((k) => {
@@ -488,6 +577,7 @@ document.addEventListener('click', (e) => {
     case 'refresh': render(); toast('اتحدث'); break;
     case 'open-cart': UI.cartOpen = true; $('#cartPanel').classList.add('open'); break;
     case 'close-cart': UI.cartOpen = false; $('#cartPanel').classList.remove('open'); break;
+    case 'a4': { e.preventDefault(); a4Print(t.dataset.w); break; }
     case 'pick-size': { e.preventDefault(); cartAdd(t.dataset.id, t.dataset.size, 1); closeModal(); toast(prodById(t.dataset.id).name + ' · ' + t.dataset.size); break; }
     case 'save-settings': saveSettings(); break;
     case 'print-test': printTest(); break;

@@ -19,6 +19,7 @@ function renderSuppliers() {
   const monthStart = new Date(); monthStart.setDate(1); monthStart.setHours(0, 0, 0, 0);
   const monthSpend = sum((DB().purchases || []).filter((p) => p.ts >= monthStart.getTime()), (p) => p.total);
   return '<div class="page-head"><div><h1>الموردين</h1><p>كل مورد بفواتير شرائه — والاستلام بيرفع المخزون ويحدّث سعر التكلفة</p></div>' +
+      '<button class="btn" data-act="a4" data-w="suppliers">' + icon('print') + 'طباعة A4</button>' +
       '<div class="actions"><button class="btn" data-act="new-supplier">' + icon('plus') + 'مورد جديد</button>' +
       '<button class="btn" data-act="pin-open">' + icon('image') + 'استلام بالصور</button>' +
       '<button class="btn gold" data-act="po-quick">' + icon('scan') + 'استلام سريع</button></div></div>' +

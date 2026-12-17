@@ -59,6 +59,7 @@ function renderCustomers() {
   const avgTicket = withSales.length ? Math.round(sum(withSales, (x) => x.t) / Math.max(1, sum(withSales, (x) => x.n))) : 0;
   const sel = UI.custSel || new Set();
   return '<div class="page-head"><div><h1>العملاء</h1><p>كل عميل بتاريخه وفواتيره — وواتساب على طول من غير أي اشتراك</p></div>' +
+      '<button class="btn" data-act="a4" data-w="customers">' + icon('print') + 'طباعة A4</button>' +
       '<div class="actions"><button class="btn" data-act="cust-new">' + icon('plus') + 'عميل جديد</button>' +
       '<button class="btn gold" data-act="cust-offer"' + (sel.size ? '' : ' disabled') + '>' + icon('phone') + 'إرسال عرض (' + sel.size + ')</button></div></div>' +
     '<div class="stat-grid">' +

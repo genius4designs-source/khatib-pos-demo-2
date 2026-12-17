@@ -21,6 +21,7 @@ function renderReturns() {
   const q = (UI.retQ || '').trim().toLowerCase();
   const list = q ? all.filter((r) => (r.no + ' ' + r.saleNo + ' ' + r.reason + ' ' + r.by).toLowerCase().includes(q)) : all;
   return '<div class="page-head"><div><h1>المرتجعات</h1><p>مرتجع بالفاتورة — بيرجّع القطعة للمخزون تلقائيًا وبيطبع إشعار مرتجع</p></div>' +
+      '<button class="btn" data-act="a4" data-w="returns">' + icon('print') + 'طباعة A4</button>' +
       '<div class="actions"><button class="btn gold" data-act="ret-new">' + icon('refresh') + 'مرتجع جديد</button></div></div>' +
     '<div class="stat-grid">' +
       '<div class="stat"><div class="k">' + icon('refresh') + 'مرتجعات النهاردة</div><div class="v">' + today.n + '</div><div class="d">كل الفروع</div></div>' +

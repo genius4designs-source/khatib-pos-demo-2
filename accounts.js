@@ -125,6 +125,7 @@ function renderAlerts() {
   const byKind = { stock: 'المخزون', supplier: 'مستحقات الموردين', customer: 'مستحقات العملاء', overdue: 'فواتير متأخرة' };
   const groups = ['overdue', 'supplier', 'customer', 'stock'];
   return '<div class="page-head"><div><h1>التنبيهات</h1><p>كل اللي محتاج تصرف — وبزرار واتساب جاهز لكل واحد</p></div>' +
+      '<button class="btn" data-act="a4" data-w="alerts">' + icon('print') + 'طباعة A4</button>' +
       '<div class="actions"><button class="btn ghost" data-act="nav" data-view="reports">' + icon('chart') + 'التقارير</button></div></div>' +
     (list.length ? groups.filter((g) => list.some((a) => a.kind === g)).map((g) =>
       '<div class="alerts-group"><h3>' + byKind[g] + ' <span class="chip">' + list.filter((a) => a.kind === g).length + '</span></h3>' +

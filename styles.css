@@ -1019,3 +1019,28 @@ html[data-theme="dark"] .heat-cell i{color:#0B0B0D}
 .code3-nm.on{color:var(--ok,#3fbf7f);font-weight:700}
 .code3-nm.bad{color:var(--warn,#e0a53a);font-weight:700}
 @media (max-width:700px){.code3{grid-template-columns:1fr}}
+
+/* ===== تقارير A4: مستند أبيض نضيف للطباعة ===== */
+.a4-doc{background:#fff; color:#000; font-family:'IBM Plex Sans Arabic', system-ui, sans-serif; direction:rtl; padding:0}
+.a4-head{border-bottom:2.5px solid #000; padding-bottom:7px; margin-bottom:12px}
+.a4-h1{font-size:15pt; font-weight:800; line-height:1.2}
+.a4-h2{font-size:12.5pt; font-weight:700; margin-top:2px}
+.a4-meta{display:flex; flex-wrap:wrap; gap:6px 18px; font-size:9pt; margin-top:7px; color:#222}
+.a4-sub{font-size:11pt; font-weight:800; margin:14px 0 6px}
+.a4-tbl{width:100%; border-collapse:collapse; font-size:9.5pt}
+.a4-tbl th{background:#ececec; border:1px solid #7a7a7a; padding:5px 7px; text-align:right; font-weight:800}
+.a4-tbl td{border:1px solid #b5b5b5; padding:4px 7px; vertical-align:top}
+.a4-tbl .num{text-align:left; direction:ltr; white-space:nowrap}
+.a4-tbl thead{display:table-header-group}
+.a4-tbl tfoot td{font-weight:800; background:#f3f3f3}
+.a4-tbl tr{page-break-inside:avoid; break-inside:avoid}
+.a4-foot{margin-top:14px; border-top:1px solid #999; padding-top:6px; font-size:8pt; color:#444}
+@media print{
+  .print-area.a4{display:block !important; width:100%}
+  .a4-doc{color:#000 !important}
+  .a4-tbl th{background:#ececec !important; -webkit-print-color-adjust:exact; print-color-adjust:exact}
+}
+.a4-doc tr, .a4-doc td, .a4-doc th{background-image:none !important}
+.a4-doc tbody tr:nth-child(odd), .a4-doc tbody tr:nth-child(even), .a4-doc tbody tr:hover{background:#fff !important; color:#000 !important}
+.a4-doc tbody tr:hover td{background:#fff !important}
+@media print{ .a4-doc tbody tr:hover, .a4-doc tbody tr:hover td{background:#fff !important} }
