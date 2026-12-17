@@ -1307,3 +1307,11 @@ body.gate-open .app-clock{display:flex}
 .l25-price{font-size:10pt}
 .l25-plabel{font-size:8pt}
 .l25-drow{margin-top:.15mm}
+
+/* ورقة A4: نفس الليبل، كل خانة بمقاسها */
+.lbl-cell{width:var(--lw);height:var(--lh);overflow:hidden;position:relative;background:#fff;outline:.3mm dashed #cfd6e2}
+.lbl-scale{width:50mm;height:25mm;transform-origin:top left}
+.lbl-cell .lbl25{box-shadow:none}
+@media print{ .lbl-cell{outline:0 !important} }
+.lbl-cell{direction:ltr}
+.lbl-scale{position:absolute; top:0; left:0}

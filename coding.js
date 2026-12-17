@@ -151,7 +151,10 @@ function renderCode() {
         '<div style="display:flex;gap:10px;align-items:center;margin-top:12px"><button class="btn gold" data-act="sheet-print">' + icon('print') + 'طباعة</button>' +
         '<span class="dim" style="font-size:12px">ورق استيكر A4 — من غير هوامش</span></div>' +
         '<div class="sheet-prev"><div class="prev-wrap" style="--lw:' + LABEL_SIZES[key].w + 'mm;--lh:' + LABEL_SIZES[key].h + 'mm">' +
-          labelHTML({ name: p ? p.name : 'اسم الصنف', size: p ? p.sizes[0].size : 'M', price: p ? p.price : 1250, code: sample }) +
+          sheetLabelHTML({ name: p ? p.name : 'اسم الصنف', desc: p ? (p.desc || p.name) : 'اسم الصنف', grade: p ? (p.grade || '') : '',
+            modelNo: p && p.bc ? (p.bc.g1 || '') : '', showNo: (DB().settings || {}).labelShowModelNo !== false,
+            head: labelHead(), size: p ? p.sizes[0].size : 'M', price: p ? p.price : 1250, priceOld: p ? (p.priceOld || 0) : 0,
+            code: sample, groups: p ? groupsText(p, p.sizes[0]) : '716/107/3' }, LABEL_SIZES[key].w, LABEL_SIZES[key].h) +
         '</div></div>' +
       '</div>' +
     '</div>' +
@@ -256,7 +259,9 @@ function doPrintSheet() {
     p.sizes.forEach((v) => {
       if (!String(v.barcode || '').trim()) return;
       if (only && v.printedAt) return;
-      for (let i = 0; i < copies; i++) items.push({ name: p.name, size: v.size, price: p.price, code: itemCode(p) || v.barcode });
+      for (let i = 0; i < copies; i++) items.push({ name: p.name, desc: p.desc || p.name, grade: p.grade || '', modelNo: p.bc ? (p.bc.g1 || '') : '',
+        showNo: (DB().settings || {}).labelShowModelNo !== false, head: labelHead(),
+        size: v.size, price: p.price, priceOld: p.priceOld || 0, code: itemCode(p) || v.barcode, groups: groupsText(p, v) });
       v.printedAt = Date.now();
     });
   });

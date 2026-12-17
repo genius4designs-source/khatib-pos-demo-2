@@ -93,14 +93,23 @@ function labelPageOptions(key) {
   for (let r = s.rows; r >= Math.max(2, s.rows - 5); r--) out.push({ per: r * s.cols, rows: r, cols: s.cols });
   return out;
 }
-function labelHTML(it) {
-  return '<div class="lbl">' +
-      '<div class="lbl-name">' + esc(it.name) + '</div>' +
-      '<div class="lbl-meta"><span class="sz">' + esc(it.size) + '</span><span class="pr">' + money(it.price) + ' ج.م</span></div>' +
-      '<div class="lbl-bar">' + anyBarcodeSVG(it.code) + '</div>' +
-      codeDigitsHTML(it.code) +
-    '</div>';
+/* نفس الليبل بالظبط (قالب واحد) بس متظبّط على مقاس الخانة في ورقة A4 */
+function sheetLabelHTML(it, wmm, hmm) {
+  const w = Number(wmm) || 50, h = Number(hmm) || 25;
+  const sc = Math.min(w / 50, h / 25);
+  const full = {
+    head: it.head != null ? it.head : labelHead(),
+    groups: it.groups || it.code || '',
+    code: it.code || it.groups || '',
+    price: it.price, priceOld: it.priceOld || 0,
+    desc: it.desc || it.name || '', grade: it.grade || '',
+    modelNo: it.modelNo || '', showNo: it.showNo !== false,
+    size: it.size || '',
+  };
+  return '<div class="lbl-cell" style="--lw:' + w + 'mm;--lh:' + h + 'mm">' +
+      '<div class="lbl-scale" style="transform:scale(' + sc.toFixed(4) + ')">' + label25HTML(full) + '</div></div>';
 }
+function labelHTML(it) { return sheetLabelHTML(it, 50, 25); }
 function buildLabelSheetHTML(items, key, perPage) {
   const s = LABEL_SIZES[key] || LABEL_SIZES['38x25'];
   const per = Math.max(s.cols, Math.min(perPage || s.cols * s.rows, s.cols * s.rows));
@@ -108,7 +117,7 @@ function buildLabelSheetHTML(items, key, perPage) {
   for (let i = 0; i < items.length; i += per) {
     const chunk = items.slice(i, i + per);
     html += '<div class="lpage" style="--cols:' + s.cols + ';--lw:' + s.w + 'mm;--lh:' + s.h + 'mm">' +
-      chunk.map(labelHTML).join('') + '</div>';
+      chunk.map((it) => sheetLabelHTML(it, s.w, s.h)).join('') + '</div>';
   }
   return html;
 }
