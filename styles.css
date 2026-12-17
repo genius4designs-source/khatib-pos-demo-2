@@ -970,8 +970,8 @@ html[data-theme="dark"] .heat-cell i{color:#0B0B0D}
   overflow:hidden; line-height:1}
 .l25-head{font-size:7pt; font-weight:700; text-align:center; line-height:1.05; white-space:nowrap;
   overflow:hidden; direction:rtl; margin-bottom:.2mm}
-.l25-bar{height:7.6mm; display:flex; align-items:center; justify-content:center}
-.l25-bar svg{width:100%; height:7.6mm; display:block}
+.l25-bar{height:7.6mm; display:flex; align-items:center; justify-content:center; overflow:hidden}
+.l25-bar svg{width:100% !important; height:7.6mm !important; display:block}
 .l25-groups{font-size:7.5pt; font-weight:800; letter-spacing:.02em; direction:ltr; line-height:1.05; white-space:nowrap}
 .l25-prow{display:flex; align-items:baseline; gap:1.6mm; direction:ltr; line-height:1.05; white-space:nowrap}
 .l25-plabel{font-size:8pt; font-weight:700}
