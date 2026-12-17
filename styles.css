@@ -11,18 +11,19 @@
   --display:'Cairo', 'IBM Plex Sans Arabic', system-ui, sans-serif;
 }
 html[data-theme="dark"]{
-  --bg:#0B0D11; --bg-grad:radial-gradient(1200px 600px at 85% -10%, #1A1F2A 0%, #0B0D11 55%);
-  --panel:#11141A; --panel-2:#161A22; --panel-3:#1C212B;
-  --line:#232936; --line-2:#2E3543;
-  --tx:#EEF1F6; --tx-2:#A7B0C0; --tx-3:#717C8E;
-  --gold:#C9A75F; --gold-2:#E7CE95; --gold-ink:#1A1408;
-  --rose:#D19AA6;
-  --ok:#4ECB8F; --ok-bg:rgba(78,203,143,.12);
-  --warn:#E7B45C; --warn-bg:rgba(231,180,92,.13);
-  --bad:#EE6A63; --bad-bg:rgba(238,106,99,.13);
-  --info:#7FB0F0; --info-bg:rgba(127,176,240,.12);
-  --tile:linear-gradient(160deg,#1B2029 0%, #12161D 100%);
-  --glass:rgba(18,21,27,.82);
+  /* فتحنا الدارك درجة واضحة: خلفية فحمي أفتح وأسطح متقاربة، والنص فضل بتباين عالي */
+  --bg:#151A22; --bg-grad:radial-gradient(1200px 600px at 85% -10%, #26303D 0%, #151A22 60%);
+  --panel:#1D242E; --panel-2:#232B36; --panel-3:#2A333F;
+  --line:#333D4A; --line-2:#404B5A;
+  --tx:#F4F7FB; --tx-2:#BAC4D2; --tx-3:#8D97A6;
+  --gold:#D6B675; --gold-2:#EEDCAC; --gold-ink:#1F1A0D;
+  --rose:#D8A6B0;
+  --ok:#5FD79B; --ok-bg:rgba(95,215,155,.14);
+  --warn:#F0C069; --warn-bg:rgba(240,192,105,.15);
+  --bad:#F4796F; --bad-bg:rgba(244,121,111,.15);
+  --info:#93BEF5; --info-bg:rgba(147,190,245,.14);
+  --tile:linear-gradient(160deg,#28313D 0%, #1E252F 100%);
+  --glass:rgba(29,36,46,.86);
 }
 html[data-theme="light"]{
   --bg:#F4F2ED; --bg-grad:radial-gradient(1200px 600px at 85% -10%, #FFFFFF 0%, #F1EEE7 60%);
@@ -42,21 +43,21 @@ html[data-theme="light"]{
 }
 /* ===== لون كل فرع (أكسنت) — نفس الهوية، اللون بس بيتغير ===== */
 /* الخطيب ستور — دهبي على أسود مع كريمي */
-html[data-theme="dark"][data-branch="b1"]{--gold:#C9A75F; --gold-2:#F0E3C6; --gold-ink:#14100A}
+html[data-theme="dark"][data-branch="b1"]{--gold:#D8B878; --gold-2:#F3E7CC; --gold-ink:#1F1A0D}
 html[data-theme="light"][data-branch="b1"]{--gold:#8C6B2C; --gold-2:#B08B3E; --gold-ink:#FFFFFF}
 /* ديور — أحمر على أسود */
-html[data-theme="dark"][data-branch="b2"]{--gold:#B3202E; --gold-2:#E2686B; --gold-ink:#FFF3F2}
+html[data-theme="dark"][data-branch="b2"]{--gold:#C9333F; --gold-2:#E97C7C; --gold-ink:#FFF3F2}
 html[data-theme="light"][data-branch="b2"]{--gold:#A81E2B; --gold-2:#C8443F; --gold-ink:#FFFFFF}
 /* بيانكو — بينك على موف فاتح */
 html[data-theme="light"][data-branch="b3"]{--gold:#B23C6B; --gold-2:#D1698F; --gold-ink:#FFFFFF;
   --bg:#F7EEF3; --bg-grad:radial-gradient(1200px 600px at 85% -10%, #FFFDFE 0%, #F6ECF1 60%);
   --panel:#FFFFFF; --panel-2:#FCF4F8; --panel-3:#F6E9F0; --line:#EFDDE6; --line-2:#E2CBD7}
-html[data-theme="dark"][data-branch="b3"]{--gold:#D46A93; --gold-2:#F0A8C2; --gold-ink:#200A13}
+html[data-theme="dark"][data-branch="b3"]{--gold:#DE7CA1; --gold-2:#F4B8CD; --gold-ink:#200A13}
 /* الخطيب كلاسيك: نفس عائلة دهبي الخطيب ستور بدرجة أفتح/أبرد عشان تفرّق بنظرة */
-html[data-theme="dark"][data-branch="b4"]{--gold:#D9C48A; --gold-2:#F6EFD8; --gold-ink:#191307}
+html[data-theme="dark"][data-branch="b4"]{--gold:#E4D19A; --gold-2:#F8F1DD; --gold-ink:#1D1708}
 html[data-theme="light"][data-branch="b4"]{--gold:#9C7C3A; --gold-2:#C3A265; --gold-ink:#FFFFFF}
 /* المخزن: رمادي فولاذي — مكان تكويد مش بيع */
-html[data-theme="dark"][data-branch="wh"]{--gold:#9AA7B4; --gold-2:#D7DEE6; --gold-ink:#0E1216}
+html[data-theme="dark"][data-branch="wh"]{--gold:#A9B6C3; --gold-2:#DEE5EC; --gold-ink:#12171C}
 html[data-theme="light"][data-branch="wh"]{--gold:#5A6773; --gold-2:#7C8894; --gold-ink:#FFFFFF}
 /* نقطة لون الفرع على بطاقات البوابة */
 .branch-pick{--acc:var(--gold)}
@@ -671,14 +672,15 @@ body.modal-open .toasts{top:auto; bottom:16px; left:22px; transform:none; align-
    D1 — «أتيليه»: حبر داكن + عاجي + شمبانيا في نقاط قليلة
    ===================================================================== */
 html[data-design="d1"][data-theme="dark"]{
-  --bg:#08090B; --bg-grad:radial-gradient(1100px 560px at 82% -12%, #17130C 0%, #08090B 58%);
-  --panel:#0F1012; --panel-2:#141519; --panel-3:#1A1C21;
-  --line:rgba(243,238,227,.085); --line-2:rgba(243,238,227,.17);
-  --tx:#F4EFE4; --tx-2:rgba(244,239,228,.64); --tx-3:rgba(244,239,228,.4);
-  --tile:linear-gradient(160deg,#17181C 0%, #0D0E11 100%);
-  --glass:rgba(9,10,12,.88);
-  --shadow-1:0 1px 2px rgba(0,0,0,.5), 0 18px 40px -24px rgba(0,0,0,.9);
-  --shadow-2:0 30px 70px -28px rgba(0,0,0,.95);
+  /* فحمي أفتح: الأسطح بقت متقاربة وواضحة، والنص بتباين عالي — الوضوح قبل الشكل */
+  --bg:#171B21; --bg-grad:radial-gradient(1100px 560px at 82% -12%, #2C323B 0%, #171B21 60%);
+  --panel:#20252C; --panel-2:#262C34; --panel-3:#2D343D;
+  --line:rgba(243,238,227,.13); --line-2:rgba(243,238,227,.24);
+  --tx:#F7F3EA; --tx-2:rgba(247,243,234,.76); --tx-3:rgba(247,243,234,.56);
+  --tile:linear-gradient(160deg,#2A313A 0%, #1D2229 100%);
+  --glass:rgba(23,27,33,.9);
+  --shadow-1:0 1px 2px rgba(0,0,0,.4), 0 18px 40px -24px rgba(0,0,0,.75);
+  --shadow-2:0 30px 70px -28px rgba(0,0,0,.8);
 }
 html[data-design="d1"][data-theme="light"]{
   --bg:#F6F2EA; --bg-grad:radial-gradient(1100px 560px at 82% -12%, #FFFDF8 0%, #F2EDE3 60%);
@@ -1064,3 +1066,10 @@ html[data-theme="dark"] .heat-cell i{color:#0B0B0D}
 @media print{
   .print-area .receipt{width:auto !important; max-width:100% !important; margin:0 auto; border-radius:0; box-shadow:none}
 }
+
+/* ===== التحويلات ===== */
+.trn-pick{margin-top:8px;display:flex;flex-direction:column;gap:6px;max-height:210px;overflow:auto}
+.trn-pick-row{display:flex;align-items:center;gap:10px;background:color-mix(in srgb, var(--panel) 70%, #000 5%);border:1px solid var(--line);border-radius:10px;padding:8px 10px;cursor:pointer;text-align:right;font:inherit;color:inherit}
+.trn-pick-row:hover{border-color:var(--gold)}
+.trn-pick-row b{flex:1;font-size:13px}
+.trn-pick-row .chip{font-size:11px}
