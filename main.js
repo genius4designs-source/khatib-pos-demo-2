@@ -53,11 +53,18 @@ const NAV = [
 ];
 const isWarehouse = () => { const b = (DB().branches || []).find((x) => x.id === UI.branch); return !!(b && b.type === 'warehouse'); };
 /* سياق المخزن: تكويد وموردين وطباعة وتوزيع — سياق الفرع: بيع ومرتجعات ومخزون وخزنة */
-const WH_VIEWS = ['code', 'suppliers', 'transfers', 'stock', 'reports', 'settings', 'staff', 'alerts'];
+const WH_VIEWS = ['code', 'suppliers', 'transfers', 'stock', 'reports', 'alerts', 'settings', 'staff'];
 const SHOP_VIEWS = ['pos', 'sales', 'returns', 'transfers', 'stock', 'customers', 'alerts', 'reports', 'settings', 'staff'];
+const ROLE_VIEWS = {
+  owner: null,                                   /* المالك: كل حاجة في أي مكان */
+  supervisor: ['code', 'suppliers', 'transfers', 'stock', 'reports', 'alerts'],
+  manager: SHOP_VIEWS,
+  cashier: ['pos', 'sales', 'stock', 'customers'],
+};
 function navItems() {
-  const allow = isWarehouse() ? WH_VIEWS : SHOP_VIEWS;
-  return NAV.filter((n) => allow.indexOf(n[0]) > -1 && (!n[3] || can(n[3])));
+  const roleAllow = ROLE_VIEWS[myRole()];
+  const locAllow = isWarehouse() ? WH_VIEWS : SHOP_VIEWS;
+  return NAV.filter((n) => (!roleAllow || roleAllow.indexOf(n[0]) > -1) && locAllow.indexOf(n[0]) > -1 && (!n[3] || can(n[3])));
 }
 const MOBILE_NAV = ['pos', 'stock', 'customers', 'reports'];
 function moreSheet() {

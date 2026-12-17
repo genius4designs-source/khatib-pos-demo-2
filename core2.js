@@ -213,7 +213,14 @@ function migrate(d) {
       { id: 'u1', name: 'سارة عبد الله', role: 'manager', pin: '1234', phone: '0100 123 4567', active: true },
       { id: 'u2', name: 'منى حسن', role: 'cashier', pin: '1111', phone: '0111 222 3344', active: true },
       { id: 'u3', name: 'أحمد سمير', role: 'cashier', pin: '2222', phone: '0122 555 6677', active: true },
+      { id: 'u4', name: 'كريم مصطفى', role: 'supervisor', pin: '3333', phone: '0128 444 5566', active: true, branch: 'wh' },
     ];
+  }
+  if (!d.users.some((u) => u.id === 'u4')) {
+    d.users.push({ id: 'u4', name: 'كريم مصطفى', role: 'supervisor', pin: '3333', phone: '0128 444 5566', active: true, branch: 'wh' });
+  }
+  if (!d.users.some((u) => u.role === 'owner')) {
+    d.users.unshift({ id: 'u0', name: 'محمود الخطيب', role: 'owner', pin: '9999', phone: '0100 111 2233', active: true });
   }
   if (!Array.isArray(d.returns)) d.returns = [];
   if (!d.seq.ret) d.seq.ret = 1000 + d.returns.length;

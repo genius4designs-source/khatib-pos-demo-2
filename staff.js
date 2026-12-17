@@ -1,10 +1,14 @@
 /* ============ المستخدمين والصلاحيات ============ */
 const ROLES = {
-  manager: { label: 'مدير', rank: 2, desc: 'كل حاجة: بيع، مرتجعات، تقارير، موردين، إعدادات' },
+  owner: { label: 'المالك', rank: 3, desc: 'كل الفروع: بيع وتكويد وموردين وتقارير وإعدادات ومستخدمين' },
+  manager: { label: 'مدير', rank: 2, desc: 'فرعه: بيع، مرتجعات، مخزون، تحويلات، عملاء، تقارير' },
+  supervisor: { label: 'مشرف', rank: 2, desc: 'المخزن بس: تكويد، موردين، طباعة، تحويلات، مخزون المخزن' },
   cashier: { label: 'كاشير', rank: 1, desc: 'بيع ومخزون وعملاء — من غير خصم ولا تقارير ولا موردين' },
 };
 const PERMS = {
+  owner: ['pos', 'sales', 'returns', 'transfers', 'stock', 'code', 'suppliers', 'customers', 'alerts', 'reports', 'staff', 'settings', 'discount', 'cost', 'price'],
   manager: ['pos', 'sales', 'returns', 'transfers', 'stock', 'code', 'suppliers', 'customers', 'alerts', 'reports', 'staff', 'settings', 'discount', 'cost', 'price'],
+  supervisor: ['code', 'suppliers', 'transfers', 'stock', 'reports', 'alerts'],
   cashier: ['pos', 'sales', 'stock', 'customers'],
 };
 function me() { return (DB().users || []).find((u) => u.id === UI.uid) || null; }
