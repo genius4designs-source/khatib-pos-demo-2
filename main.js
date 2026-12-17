@@ -377,7 +377,7 @@ function scanHintHTML(raw) {
 function p3Field(k, label, ph) {
   return '<div class="code3-f"><span class="code3-lb">' + label + '</span>' +
     '<input class="code3-in" ' + (k === 'type' ? 'id="barcode" ' : 'id="f-p-' + k + '" ') +
-    'data-p3="' + k + '" inputmode="numeric" autocomplete="off" placeholder="' + ph + '">' +
+    'data-p3="' + k + '" inputmode="numeric" autocomplete="off" placeholder="">' +
     '<span class="code3-nm" id="nm-p-' + k + '">لسه</span></div>';
 }
 function p3Els() { return { type: $('#barcode'), sup: $('#f-p-sup'), model: $('#f-p-model') }; }
@@ -396,7 +396,7 @@ function p3Names() {
     const el = $('#nm-p-' + k); if (!el) return;
     const val = String(v[k] || '').trim();
     const nm = val ? lookupNameNo(kind, val) : '';
-    el.textContent = !val ? 'لسه' : (nm || 'رقم مش موجود في الجدول');
+    el.textContent = !val ? '—' : (nm || 'رقم مش موجود في الجدول');
     el.classList.toggle('on', !!nm);
     el.classList.toggle('bad', !!val && !nm);
   });
