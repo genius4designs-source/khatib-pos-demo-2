@@ -92,6 +92,7 @@ function renderCode() {
         'نفس ليبل العميل بالظبط: الباركود والتلات مجموعات بالأرقام، سعر البيع بعد الخصم كبير، وقبله السعر القديم أصغر، والمقاس والوصف والدرجة.' +
         '<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">' +
         '<button class="btn gold" data-act="l25-print">' + icon('print') + 'طباعة الملصق</button>' +
+        '<button class="btn" data-act="batch-open">' + icon('print') + 'طباعة دفعة (بالمقاسات والكميات)</button>' +
         '<button class="btn" data-act="l25-pick">' + icon('box') + 'اختار صنف تاني</button></div>' +
         '<div class="dim" style="font-size:11.5px;margin-top:8px">في نافذة الطباعة: الهوامش None و Scale 100%.</div></div></div></div></div>';
     })() +
@@ -262,7 +263,8 @@ function doPrintSheet() {
 
 function labelHead() {
   const st = DB().settings || {};
-  return String(st.labelHeader || '').trim() || (typeof branchName === 'function' ? branchName(UI.branch) : '');
+  const b = (DB().branches || []).find((x) => x.id === UI.branch) || {};
+  return String(b.labelHeader || '').trim() || String(st.labelHeader || '').trim() || (typeof branchName === 'function' ? branchName(UI.branch) : '');
 }
 function label25Items() {
   const scope = UI.cdProd && prodById(UI.cdProd) ? UI.cdProd : ((DB().products[18] || DB().products[0]) || {}).id;
@@ -303,6 +305,42 @@ function lookupDel(kind, no) {
   Store.save(); render(); toast('اتشال ' + no);
 }
 
+/* ---------- طباعة بالجملة: دفعة بمقاسات وكميات على الرول ---------- */
+function batchModal() {
+  const p = prodById(UI.cdProd) || DB().products[18] || DB().products[0];
+  if (!p) { toast('مفيش أصناف', 'warn'); return; }
+  const rows = p.sizes.map((v, i) => '<tr><td><b>' + esc(v.size) + '</b></td>' +
+    '<td class="dim" style="font-size:11px">' + (v.qty || 0) + ' متاح</td>' +
+    '<td style="width:110px"><input class="input bq" id="bq-' + i + '" data-num="1" inputmode="numeric" value="1" style="text-align:center;padding:6px 8px"></td></tr>').join('');
+  openModal('<div class="modal-head"><h3>طباعة دفعة — ' + esc(p.name) + '</h3><button class="x" data-act="close-modal">' + icon('x') + '</button></div>' +
+    '<div class="modal-body"><div class="dim" style="font-size:12px;margin-bottom:10px;direction:ltr;text-align:right">' + esc(itemCode(p) || '') + '</div>' +
+    '<p class="muted" style="margin:0 0 10px;font-size:12.5px">حدّد كمية الليبلات لكل مقاس — الملصقات بتطلع ورا بعضها على الرول في جوب واحد.</p>' +
+    '<table class="tbl" style="width:100%"><thead><tr><th>المقاس</th><th>المتاح</th><th>عدد الليبلات</th></tr></thead><tbody>' + rows + '</tbody></table>' +
+    '<div class="dim" id="bq-total" style="margin-top:10px;font-size:12.5px">الإجمالي: ' + p.sizes.length + ' ملصق</div></div>' +
+    '<div class="modal-foot"><button class="btn gold" data-act="batch-print" data-id="' + p.id + '">' + icon('print') + 'طباعة الدفعة</button>' +
+    '<button class="btn ghost" data-act="close-modal">إلغاء</button></div>', 'narrow');
+  setTimeout(() => { const el = $('#bq-0'); if (el) { el.focus(); el.select(); } }, 80);
+  batchTotal();
+}
+function batchItems() {
+  const p = prodById(UI.cdProd) || DB().products[18] || DB().products[0];
+  if (!p) return [];
+  const out = [];
+  p.sizes.forEach((v, i) => {
+    const el = $('#bq-' + i);
+    const n = Math.max(0, Math.min(200, Number((el || {}).value || 0)));
+    for (let k = 0; k < n; k++) out.push({ name: p.name, size: v.size, price: p.price, priceOld: p.priceOld || 0, desc: p.desc || p.name, grade: p.grade || '', modelNo: p.bc ? (p.bc.g1 || '') : '', showNo: (DB().settings || {}).labelShowModelNo !== false, head: labelHead(), code: itemCode(p) || v.barcode, groups: groupsText(p, v) });
+  });
+  return out;
+}
+function batchTotal() {
+  const el = $('#bq-total'); if (!el) return;
+  const p = prodById(UI.cdProd) || DB().products[18] || DB().products[0];
+  let n = 0;
+  (p ? p.sizes : []).forEach((v, i) => { const f = $('#bq-' + i); n += Math.max(0, Number((f || {}).value || 0)); });
+  el.textContent = 'الإجمالي: ' + n + ' ملصق' + (n ? ' — على ' + n + ' صفحة على الرول' : '');
+}
+
 /* ---------- أحداث الشاشة ---------- */
 document.addEventListener('click', (e) => {
   const t = e.target.closest('[data-act]');
@@ -313,6 +351,8 @@ document.addEventListener('click', (e) => {
   else if (a === 'gen-missing') { e.preventDefault(); genMissing(); }
   else if (a === 'sheet-print') { e.preventDefault(); doPrintSheet(); }
   else if (a === 'l25-print') { e.preventDefault(); printLabel25(label25Items()); }
+  else if (a === 'batch-open') { e.preventDefault(); batchModal(); }
+  else if (a === 'batch-print') { e.preventDefault(); const it = batchItems(); if (!it.length) { toast('حدّد كمية الأول', 'warn'); return; } closeModal(); printLabel25(it); }
   else if (a === 'lk-add') { e.preventDefault(); lookupAdd(t.dataset.kind); }
   else if (a === 'lk-del') { e.preventDefault(); lookupDel(t.dataset.kind, t.dataset.no); }
 });
@@ -327,6 +367,7 @@ document.addEventListener('change', (e) => {
   else if (id === 'sheet-only') { UI.sheetOnly = e.target.checked; }
 });
 document.addEventListener('input', (e) => {
+  if (e.target && e.target.className && String(e.target.className).indexOf('bq') >= 0) { batchTotal(); return; }
   if (e.target.id === 'cdQ') {
     UI.cdQ = e.target.value;
     $('#view').innerHTML = renderCode();

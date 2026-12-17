@@ -52,6 +52,12 @@ html[data-theme="light"][data-branch="b3"]{--gold:#B23C6B; --gold-2:#D1698F; --g
   --bg:#F7EEF3; --bg-grad:radial-gradient(1200px 600px at 85% -10%, #FFFDFE 0%, #F6ECF1 60%);
   --panel:#FFFFFF; --panel-2:#FCF4F8; --panel-3:#F6E9F0; --line:#EFDDE6; --line-2:#E2CBD7}
 html[data-theme="dark"][data-branch="b3"]{--gold:#D46A93; --gold-2:#F0A8C2; --gold-ink:#200A13}
+/* الخطيب كلاسيك: نفس عائلة دهبي الخطيب ستور بدرجة أفتح/أبرد عشان تفرّق بنظرة */
+html[data-theme="dark"][data-branch="b4"]{--gold:#D9C48A; --gold-2:#F6EFD8; --gold-ink:#191307}
+html[data-theme="light"][data-branch="b4"]{--gold:#9C7C3A; --gold-2:#C3A265; --gold-ink:#FFFFFF}
+/* المخزن: رمادي فولاذي — مكان تكويد مش بيع */
+html[data-theme="dark"][data-branch="wh"]{--gold:#9AA7B4; --gold-2:#D7DEE6; --gold-ink:#0E1216}
+html[data-theme="light"][data-branch="wh"]{--gold:#5A6773; --gold-2:#7C8894; --gold-ink:#FFFFFF}
 /* نقطة لون الفرع على بطاقات البوابة */
 .branch-pick{--acc:var(--gold)}
 .branch-pick[data-id="b1"]{--acc:#C9A75F}

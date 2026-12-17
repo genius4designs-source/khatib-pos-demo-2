@@ -224,6 +224,14 @@ function migrate(d) {
       { no: '4', name: 'كارديجان' }, { no: '5', name: 'طرحة' }, { no: '6', name: 'إيشارب' },
     ];
   }
+  (d.branches || []).forEach((b) => {
+    if (!b.labelHeader) b.labelHeader = b.name;
+    if (!b.paper) b.paper = 80;
+    if (!b.accent) b.accent = 'gold';
+  });
+  if ((d.branches || []).length && !d.branches.some((b) => b.type === 'warehouse')) {
+    d.branches.push({ id: 'wh', name: 'المخزن', addr: 'المخزن المركزي', phone: '', labelHeader: d.branches[0].name, accent: 'steel', paper: 80, type: 'warehouse' });
+  }
   (d.suppliers || []).forEach((sp, i) => { if (!sp.no) sp.no = String(107 + i); });
   (d.products || []).forEach((p) => {
     if (typeof p.low !== 'number') p.low = 4;
@@ -287,9 +295,13 @@ function seed() {
   const pick = (a) => a[Math.floor(rnd() * a.length)];
 
   const branches = [
-    { id: 'b1', name: 'الخطيب ستور', addr: 'الفرع الرئيسي', phone: '0100 000 0001' },
-    { id: 'b2', name: 'ديور', addr: 'الفرع الثاني', phone: '0100 000 0002' },
-    { id: 'b3', name: 'بيانكو', addr: 'الفرع الثالث', phone: '0100 000 0003' },
+    { id: 'b1', name: 'الخطيب ستور', addr: 'الفرع الرئيسي', phone: '0100 000 0001', labelHeader: 'الخطيب ستور', accent: 'gold', paper: 80 },
+    { id: 'b2', name: 'ديور', addr: 'الفرع الثاني', phone: '0100 000 0002', labelHeader: 'ديور', accent: 'red', paper: 80 },
+    { id: 'b3', name: 'بيانكو', addr: 'الفرع الثالث', phone: '0100 000 0003', labelHeader: 'بيانكو', accent: 'pink', paper: 80 },
+    /* الفرع الرابع: رأس ليبل مشترك «ديور وبيانكو» — نفس عائلة ألوان الخطيب ستور بدرجة أفتح */
+    { id: 'b4', name: 'الخطيب كلاسيك', addr: 'الفرع الرابع', phone: '0100 000 0004', labelHeader: 'ديور وبيانكو', accent: 'gold-light', paper: 80 },
+    /* المخزن المركزي: بيتكوّد ويطبع الليبلات ويوزّع على الفروع */
+    { id: 'wh', name: 'المخزن', addr: 'المخزن المركزي', phone: '0100 000 0000', labelHeader: 'الخطيب ستور', accent: 'steel', paper: 80, type: 'warehouse' },
   ];
 
   const defs = [
