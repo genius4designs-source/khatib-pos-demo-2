@@ -251,8 +251,8 @@ document.addEventListener('input', (e) => {
   if (id === 'barcode') { const h = $('#scanHint'); if (h) h.innerHTML = scanHintHTML(t.value); }
   if (id === 'search') {
     UI.q = t.value;
-    const g = $('#products');
-    if (g) { const list = filteredProducts(); g.innerHTML = list.map(productCard).join('') || '<div class="empty">مفيش نتايج</div>'; }
+    if (typeof posRefreshCatalog === 'function') posRefreshCatalog();
+    else { const g = $('#products'); if (g) { const list = filteredProducts(); g.innerHTML = list.map(productCard).join(''); } }
   } else if (id === 'cashIn') {
     UI.cash = Number(t.value || 0);
     const tt = cartTotals(); const ch = document.querySelector('.change b');
@@ -413,10 +413,20 @@ function p3Names() {
 function p3Hint() {
   const h = $('#scanHint'); if (!h) return;
   const v = p3Read();
-  if (!v.type && !v.sup && !v.model) { h.innerHTML = ''; return; }
+  if (!v.type && !v.sup && !v.model) { h.innerHTML = ''; if (typeof posRefreshCatalog === 'function') posRefreshCatalog(); return; }
   const p = p3Product();
   if (p) {
-    h.innerHTML = '<span class="ok">' + esc(p.name) + '</span><span class="dim"> — ' + esc(itemCode(p)) + ' · ' + money(p.price) + ' ج.م · Enter يحطها في الفاتورة وبعدها اختار المقاس</span>';
+    /* كارت الصنف بصورته + الكتالوج تحت بيتضيّق على المطابق */
+    h.innerHTML = (typeof p3MatchCardHTML === 'function') ? p3MatchCardHTML(p)
+      : ('<span class="ok">' + esc(p.name) + '</span><span class="dim"> — ' + esc(itemCode(p)) + ' · ' + money(p.price) + ' ج.م</span>');
+    if (typeof posRefreshCatalog === 'function') posRefreshCatalog();
+    return;
+  }
+  /* لسه مكمّلش التلات أرقام بس فيه صنف واحد مطابق → نعرضه بكارت وصورته برضه */
+  const cand = (typeof p3MatchedProducts === 'function') ? p3MatchedProducts() : [];
+  if (cand.length === 1 && typeof p3MatchCardHTML === 'function') {
+    h.innerHTML = p3MatchCardHTML(cand[0], true);
+    if (typeof posRefreshCatalog === 'function') posRefreshCatalog();
     return;
   }
   if (v.type && v.sup && v.model) {
@@ -424,11 +434,14 @@ function p3Hint() {
       '<button class="btn sm gold" style="margin-inline-start:10px" data-act="p3-link">' + icon('scan') + 'اختار الصنف واربطه</button>' +
       '<span class="dim"> — أو صحّح الرقم الغلط والأرقام باقية زي ما هي</span>';
   } else { h.innerHTML = ''; }
+  if (typeof posRefreshCatalog === 'function') posRefreshCatalog();
 }
 function clearScan() {
   ['type', 'sup', 'model'].forEach((k) => p3Set(k, ''));
   const h = $('#scanHint'); if (h) h.innerHTML = '';
-  p3Names(); p3Focus('type');
+  p3Names();
+  if (typeof posRefreshCatalog === 'function') posRefreshCatalog();
+  p3Focus('type');
 }
 /* كود كامل بالسلاش أو بمسافات (716/107/3) أو رقم طويل من غير فواصل → يتوزّع على التلات خانات */
 function p3Distribute(raw) {
@@ -829,6 +842,12 @@ document.addEventListener('click', (e) => {
       try { localStorage.setItem(THEME_KEY, UI.theme); } catch (er) {}
       Store.save(); renderShell(); render(); break;
     case 'cat': UI.cat = t.dataset.cat; render(); break;
+    case 'pos-clear-q': {
+      UI.q = '';
+      const si = $('#search'); if (si) { si.value = ''; si.focus(); }
+      if (typeof posRefreshCatalog === 'function') posRefreshCatalog();
+      break;
+    }
     case 'open-size': openSizeSheet(id); break;
     case 'add-size': cartAdd(id, t.dataset.size, 1); closeModal(); break;
     case 'qty+': cartSetQty(+t.dataset.i, CART[+t.dataset.i].qty + 1); break;

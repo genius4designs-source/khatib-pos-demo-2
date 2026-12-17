@@ -61,14 +61,81 @@ function productCard(p) {
     '</button>';
 }
 
+/* الأصناف اللي أرقام الخانات (نوع/مورد/موديل) بتدل عليها — مطابقة جزئية وهم بيكتبوا */
+function p3MatchedProducts() {
+  if (typeof p3Read !== 'function') return [];
+  const v = p3Read();
+  const t = String(v.type || '').trim(), sp = String(v.sup || '').trim(), m = String(v.model || '').trim();
+  if (!t && !sp && !m) return [];
+  const ok = (val, typed) => !typed || String(val == null ? '' : val).startsWith(typed);
+  const hits = DB().products.filter((p) => p.bc && ok(p.bc.g3, t) && ok(p.bc.g2, sp) && ok(p.bc.g1, m));
+  /* اللي اتربطوا من شاشة الربط (أرقام مش في الكتالوج) */
+  (DB().codeLinks || []).forEach((l) => {
+    if (ok(l.t, t) && ok(l.sup, sp) && ok(l.m, m)) {
+      const p = DB().products.find((x) => x.id === l.pid);
+      if (p && !hits.some((h) => h.id === p.id)) hits.push(p);
+    }
+  });
+  return hits;
+}
+
 function filteredProducts() {
   const q = UI.q.trim().toLowerCase();
-  return DB().products.filter((p) => {
+  let list = DB().products.filter((p) => {
     if (UI.cat !== 'all' && p.cat !== UI.cat) return false;
     if (!q) return true;
     if (p.name.toLowerCase().includes(q) || p.color.toLowerCase().includes(q)) return true;
+    if ((itemCode(p) || '').toLowerCase().includes(q)) return true;
     return p.sizes.some((s) => s.barcode.includes(q));
   });
+  const byCode = p3MatchedProducts();
+  if (byCode.length) {
+    const ids = byCode.map((p) => p.id);
+    list = list.filter((p) => ids.indexOf(p.id) >= 0);
+  }
+  return list;
+}
+
+/* كارت الصنف اللي الأرقام بتدل عليه — بنفس كارت الكتالوج وبصورته */
+function p3MatchCardHTML(p, partial) {
+  if (!p) return '';
+  const sizes = sortSizes(p.sizes).map((s) => s.size).join(' · ');
+  const enterLine = partial
+    ? 'كمّل التلات أرقام (نوع · مورد · موديل) و Enter يحطها في الفاتورة'
+    : 'Enter يحطها في الفاتورة وبعدها اختار المقاس';
+  return '<div class="match">' +
+      '<div class="match-card">' + productCard(p) + '</div>' +
+      '<div class="match-info">' +
+        '<div class="mk">الأرقام دي بتدل على الصنف ده</div>' +
+        '<div class="mc">' + esc(itemCode(p) || '') + ' · ' + esc(p.color) + '</div>' +
+        '<div class="ms">المقاسات: <b>' + esc(sizes || '—') + '</b></div>' +
+        '<div class="me">' + icon('check') + ' ' + enterLine + '</div>' +
+      '</div></div>';
+}
+
+/* شبكة الكتالوج + عدّاد النتايج — بيتحدّثوا وهم بيكتبوا من غير ما الشاشة تتريلود */
+function posGridHTML() {
+  const prods = filteredProducts();
+  if (prods.length) return '<div class="grid" id="products">' + prods.map(productCard).join('') + '</div>';
+  return '<div class="fallback-note">' + icon('search') + ' مفيش نتيجة لـ«' + esc(UI.q.trim()) + '» — دي كل الأصناف' +
+    ' <button class="btn sm ghost" data-act="pos-clear-q">امسح البحث</button></div>' +
+    '<div class="grid" id="products">' + DB().products.map(productCard).join('') + '</div>';
+}
+function posCountHTML() {
+  const n = filteredProducts().length;
+  const all = DB().products.length;
+  if (n === all || n === 0) return '';
+  return '<div class="grid-count" id="gridCount">' + icon('search') + ' <b>' + n + '</b> من ' + all + ' صنف' +
+    ' <button class="btn sm ghost" data-act="pos-clear-q">امسح البحث</button></div>';
+}
+function posRefreshCatalog() {
+  const g = $('#products'); if (!g) return;
+  const wrap = g.parentNode;
+  if (wrap && wrap.id === 'gridWrap') {
+    wrap.innerHTML = posCountHTML() + posGridHTML();
+  } else {
+    g.outerHTML = '<div id="gridWrap">' + posCountHTML() + posGridHTML() + '</div>';
+  }
 }
 
 function renderPos() {
@@ -92,8 +159,7 @@ function renderPos() {
           '<div class="scan-hint" id="scanHint"></div>' +
         '</div>' +
         '<div class="cats">' + cats.map((c) => '<button class="cat' + (UI.cat === c ? ' on' : '') + '" data-act="cat" data-cat="' + esc(c) + '">' + (c === 'all' ? 'كل الأصناف' : esc(c)) + '</button>').join('') + '</div>' +
-        (prods.length ? '<div class="grid" id="products">' + prods.map(productCard).join('') + '</div>'
-          : '<div class="empty">' + icon('search') + '<div>مفيش صنف بالاسم ده</div></div>') +
+        '<div id="gridWrap">' + posCountHTML() + posGridHTML() + '</div>' +
       '</section>' +
       '<aside class="cart' + (UI.cartOpen ? ' open' : '') + '" id="cartPanel">' +
         '<span class="cart-handle" data-act="close-cart"></span>' +
