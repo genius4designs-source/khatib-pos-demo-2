@@ -204,13 +204,21 @@ function checkout() {
 }
 
 /* ---------- receipt ---------- */
+/* عرض ورق الريسيت لكل فرع (مم) — 58 أو 80 أو أي مقاس مخصص */
+function branchPaper(id) {
+  const b = (DB().branches || []).find((x) => x.id === (id || UI.branch)) || {};
+  const p = Number(b.paper || 80);
+  return (p >= 40 && p <= 120) ? p : 80;
+}
 function receiptHTML(sale) {
   const st = DB().settings;
+  const PAPER = branchPaper(sale.branch);
+  const RCW = Math.max(34, PAPER - 6);
   const rows = sale.items.map((l) =>
     '<tr><td style="text-align:right">' + esc(l.name) + '<br><small style="color:#666">' + esc(l.size) + '</small></td>' +
     '<td style="text-align:center">' + l.qty + '</td><td style="text-align:left">' + money(l.price * l.qty) + '</td></tr>').join('');
   const payLbl = { cash: 'كاش', card: 'فيزا', instapay: 'إنستاباي' }[sale.pay] || 'كاش';
-  return '<div class="receipt">' +
+  return '<div class="receipt' + (PAPER <= 60 ? ' w58' : '') + '" style="width:' + RCW + 'mm;max-width:' + RCW + 'mm">' +
     '<div class="rc-head">' + (st.logo ? '<img src="' + st.logo + '" style="height:44px;margin:0 auto 6px;display:block" alt="">' : '') +
       '<div class="rc-brand">' + esc(st.shop) + '</div>' +
       '<div class="rc-sub">' + esc(st.tagline) + '</div>' +
@@ -238,7 +246,7 @@ function showReceipt(sale, fresh) {
     '<div class="modal-body" style="background:var(--panel-2)">' + receiptHTML(sale) + '</div>' +
     '<div class="modal-foot"><button class="btn gold" data-act="print-sale" data-id="' + sale.id + '">' + icon('print') + 'طباعة الفاتورة</button>' +
       '<button class="btn ghost" data-act="close-modal">' + (fresh ? 'بيع جديد' : 'إغلاق') + '</button>' +
-      '<span class="sp"></span><span class="dim" style="font-size:12px;align-self:center">ورق 80mm</span></div>');
+      '<span class="sp"></span><span class="dim" style="font-size:12px;align-self:center">ورق ' + branchPaper(sale.branch) + 'mm</span></div>');
 }
 
 function measureHTML(html, widthPx) {
@@ -254,12 +262,14 @@ function measureHTML(html, widthPx) {
 }
 
 /* prints on an 80mm roll: the page height is measured so the paper matches the receipt */
-function printReceiptHTML(html) {
-  const px = measureHTML(html, 272); // 72mm at 96dpi
-  const mm = Math.max(40, Math.ceil((px * 25.4) / 96) + 4);
+function printReceiptHTML(html, branchId) {
+  const PAPER = branchPaper(branchId || UI.branch);
+  const RCW = Math.max(34, PAPER - 6);
+  const px = Math.round((RCW * 96) / 25.4);
+  const mm = Math.max(40, Math.ceil((measureHTML(html, px) * 25.4) / 96) + 4);
   let st = document.getElementById('pageSize');
   if (!st) { st = document.createElement('style'); st.id = 'pageSize'; document.head.appendChild(st); }
-  st.textContent = '@page{size:80mm ' + mm + 'mm;margin:0}';
+  st.textContent = '@page{size:' + PAPER + 'mm ' + mm + 'mm;margin:0}';
   const pa = $('#printArea');
   pa.className = 'print-area';
   pa.innerHTML = html;
@@ -269,7 +279,7 @@ function printReceiptHTML(html) {
 function printSale(id) {
   const sale = DB().sales.find((s) => s.id === id);
   if (!sale) return;
-  printReceiptHTML(receiptHTML(sale));
+  printReceiptHTML(receiptHTML(sale), sale.branch);
 }
 
 function printLabels(pid) {

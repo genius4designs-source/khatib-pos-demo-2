@@ -188,6 +188,12 @@ document.addEventListener('input', (e) => {
   const t = e.target, id = t.id;
   if (t.dataset && t.dataset.num === '1') cleanNumField(t);
   if (t.dataset && t.dataset.lookup) { code3Refresh(); }
+  if (t.dataset && t.dataset.act === 'paper-custom') {
+    const b = DB().branches.find((x) => x.id === t.dataset.id); if (!b) return;
+    const v = Number(String(t.value).replace(/[^0-9.]/g, ''));
+    if (v >= 40 && v <= 120) { b.paper = v; Store.save(); toast('عرض الورق ' + v + ' مم'); }
+    return;
+  }
   if (id === 'ret-inv') { retFilter(t.value); return; }
   if (id === 'retQ') { UI.retQ = t.value; render(); refocus('#retQ'); return; }
   if (id === 'supQ') { UI.supQ = t.value; render(); refocus('#supQ'); return; }
@@ -224,6 +230,11 @@ document.addEventListener('input', (e) => {
 document.addEventListener('change', (e) => {
   const t = e.target;
   if (t && t.dataset && t.dataset.lookup) { code3Refresh(); return; }
+  if (t && t.dataset && t.dataset.act === 'paper-set') {
+    const b = DB().branches.find((x) => x.id === t.dataset.id); if (!b) return;
+    if (t.value === 'custom') { toast('اكتب العرض بالمليمتر في الخانة اللي جنبه'); return; }
+    b.paper = Number(t.value); Store.save(); toast('ورق الريسيت لفرع ' + b.name + ' بقى ' + b.paper + ' مم'); return;
+  }
   if (t.id === 'pin-files') { const fs = t.files; t.value = ''; if (fs && fs.length && UI.photoIn) pinAddFiles(fs); return; }
   if (t.id === 'pin-sup') { if (UI.photoIn) UI.photoIn.supplierId = t.value; return; }
   if (t.id === 'po-sup') { if (UI.po) UI.po.supplierId = t.value; return; }
@@ -313,9 +324,11 @@ function a4Print(which) {
     if (f.pay !== 'all') list = list.filter((x) => x.pay === f.pay);
     const t = stats(list);
     a4Doc('تقرير المبيعات', ['الفرع: ' + (f.branch === 'all' ? 'كل الفروع' : branchName(f.branch)), 'الفواتير: ' + list.length, 'الإجمالي: ' + money(t.total) + ' ج.م', stamp],
-      a4Table([{ h: 'الفاتورة' }, { h: 'التاريخ' }, { h: 'الفرع' }, { h: 'قطع', num: 1 }, { h: 'الدفع' }, { h: 'الإجمالي', num: 1 }],
-        list.map((x) => [esc(x.no), fmtDT(new Date(x.ts)), esc(branchName(x.branch)), String(sum(x.items, (i) => i.qty)), ({ cash: 'كاش', card: 'فيزا', instapay: 'إنستاباي' }[x.pay] || '—'), money(x.total)]),
-        ['الإجمالي', '', '', String(t.qty), '', money(t.total)]));
+      a4Table([{ h: 'رقم الفاتورة' }, { h: 'التاريخ والوقت' }, { h: 'الفرع' }, { h: 'الأصناف' }, { h: 'القطع', num: 1 }, { h: 'طريقة الدفع' }, { h: 'المبلغ', num: 1 }],
+        list.map((x) => [esc(x.no), fmtDT(new Date(x.ts)), esc(branchName(x.branch)),
+          esc(x.items.map((i) => i.name + ' (' + i.size + ')').join(' · ')), String(sum(x.items, (i) => i.qty)),
+          ({ cash: 'كاش', card: 'فيزا', instapay: 'إنستاباي' }[x.pay] || '—'), money(x.total)]),
+        ['الإجمالي', '', '', '', String(t.qty), '', money(t.total)]));
     return;
   }
   if (which === 'stock') {
@@ -366,8 +379,8 @@ function a4Print(which) {
     return Object.keys(m).map((k) => [k, m[k]]).sort((a, b) => b[1].v - a[1].v).slice(0, 12).map(([k, v]) => [esc(k), String(v.q), money(v.v)]);
   })();
   a4Doc('التقرير العام', ['كل الفروع', 'النهاردة: ' + t2.n + ' فاتورة · ' + money(t2.total) + ' ج.م', 'الإجمالي: ' + money(t.total) + ' ج.م', stamp],
-    '<div class="a4-sub">المبيعات حسب الفرع</div>' + a4Table([{ h: 'الفرع' }, { h: 'فواتير', num: 1 }, { h: 'الإجمالي', num: 1 }], byBranch, ['الإجمالي', String(t.n), money(t.total)]) +
-    '<div class="a4-sub">أكتر الأصناف مبيعاً</div>' + a4Table([{ h: 'الصنف' }, { h: 'قطع', num: 1 }, { h: 'القيمة', num: 1 }], top));
+    '<div class="a4-sub">المبيعات حسب الفرع</div>' + a4Table([{ h: 'الفرع' }, { h: 'عدد الفواتير', num: 1 }, { h: 'إجمالي المبيعات', num: 1 }], byBranch, ['الإجمالي', String(t.n), money(t.total)]) +
+    '<div class="a4-sub">أكتر الأصناف مبيعاً</div>' + a4Table([{ h: 'الصنف' }, { h: 'القطع المباعة', num: 1 }, { h: 'قيمة المبيعات', num: 1 }], top));
 }
 
 /* الكود: تحديث اسم كل رقم + الكود النهائي وانت بتكتب */
