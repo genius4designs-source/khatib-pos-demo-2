@@ -196,6 +196,15 @@ function linkCustomers(d) {
 }
 
 /* ---------------- ترقية بيانات الأجهزة اللي عليها نسخة أقدم ---------------- */
+/* الفروع المطلوبة — أي واحد منهم ناقص في البيانات المحفوظة بيتضاف لوحده */
+const REQUIRED_BRANCHES = [
+  { id: 'b1', name: 'الخطيب ستور', addr: 'الفرع الرئيسي', phone: '0100 000 0001', labelHeader: 'الخطيب ستور', accent: 'gold', paper: 80 },
+  { id: 'b2', name: 'ديور', addr: 'الفرع الثاني', phone: '0100 000 0002', labelHeader: 'ديور', accent: 'red', paper: 80 },
+  { id: 'b3', name: 'بيانكو', addr: 'الفرع الثالث', phone: '0100 000 0003', labelHeader: 'بيانكو', accent: 'pink', paper: 80 },
+  { id: 'b4', name: 'الخطيب كلاسيك', addr: 'الفرع الرابع', phone: '0100 000 0004', labelHeader: 'ديور وبيانكو', accent: 'gold-light', paper: 80 },
+  { id: 'wh', name: 'المخزن', addr: 'المخزن المركزي', phone: '0100 000 0000', labelHeader: 'الخطيب ستور', accent: 'steel', paper: 80, type: 'warehouse' },
+];
+
 function migrate(d) {
   if (!d) return d;
   d.seq = d.seq || {};
@@ -224,14 +233,34 @@ function migrate(d) {
       { no: '4', name: 'كارديجان' }, { no: '5', name: 'طرحة' }, { no: '6', name: 'إيشارب' },
     ];
   }
+  if (!Array.isArray(d.transfers)) d.transfers = [];
+  if (!d.seq) d.seq = {};
+  if (!d.seq.trn) d.seq.trn = 1000;
+  const BR = (d.branches || []).filter((b) => b.type !== 'warehouse').map((b) => b.id);
+  (d.products || []).forEach((p) => p.sizes.forEach((v, i) => {
+    if (v.b) return;
+    const total = Number(v.qty || 0);
+    if (!BR.length) return;
+    const whPart = Math.floor(total * 0.5);
+    let left = total - whPart;
+    const b = { wh: whPart };
+    BR.forEach((bid, k) => { const n = Math.floor(left / (BR.length - k)); b[bid] = n; left -= n; });
+    if (b.wh < 2) { b.wh += 2; }
+    v.b = b; v.qty = stockTotal(v);
+  }));
   (d.branches || []).forEach((b) => {
     if (!b.labelHeader) b.labelHeader = b.name;
     if (!b.paper) b.paper = 80;
     if (!b.accent) b.accent = 'gold';
   });
-  if ((d.branches || []).length && !d.branches.some((b) => b.type === 'warehouse')) {
-    d.branches.push({ id: 'wh', name: 'المخزن', addr: 'المخزن المركزي', phone: '', labelHeader: d.branches[0].name, accent: 'steel', paper: 80, type: 'warehouse' });
-  }
+  /* أي فرع جديد بيتضاف للبيانات المحفوظة عند صاحبه — مش بس لو الجهاز فاضي */
+  if (!Array.isArray(d.branches)) d.branches = [];
+  REQUIRED_BRANCHES.forEach((rb) => {
+    if (d.branches.some((b) => b.id === rb.id)) return;
+    const nb = Object.assign({}, rb);
+    if (rb.type === 'warehouse' && d.branches[0]) nb.labelHeader = d.branches[0].labelHeader || d.branches[0].name;
+    d.branches.push(nb);
+  });
   (d.suppliers || []).forEach((sp, i) => { if (!sp.no) sp.no = String(107 + i); });
   (d.products || []).forEach((p) => {
     if (typeof p.low !== 'number') p.low = 4;
@@ -522,6 +551,32 @@ function pumpToasts() {
     setTimeout(() => { t.remove(); TOAST_LIVE--; pumpToasts(); }, 2500);
   }
 }
+/* ---------- المخزون لكل فرع ---------- */
+/* v.b = { b1: n, b2: n, wh: n } — و v.qty = الإجمالي (مجموع الفروع) عشان أي كود قديم يفضل شغال */
+function stockOf(v, branchId) {
+  if (!v) return 0;
+  if (!v.b) return Number(v.qty || 0);
+  return Number(v.b[branchId] || 0);
+}
+function stockTotal(v) {
+  if (!v) return 0;
+  if (!v.b) return Number(v.qty || 0);
+  return Object.keys(v.b).reduce((a, k) => a + Number(v.b[k] || 0), 0);
+}
+function setStock(v, branchId, n) {
+  if (!v) return;
+  if (!v.b) v.b = {};
+  v.b[branchId] = Math.max(0, Number(n) || 0);
+  v.qty = stockTotal(v);
+}
+function addStock(v, branchId, delta) {
+  if (!v) return;
+  if (!v.b) v.b = {};
+  v.b[branchId] = Math.max(0, Number(v.b[branchId] || 0) + Number(delta || 0));
+  v.qty = stockTotal(v);
+}
+function branchStockOf(p, branchId) { return sum(p.sizes, (v) => stockOf(v, branchId)); }
+
 /* كود الصنف = موديل/مورد/نوع — بيتكوّن من التلاتة، مفيش مقاس فيه */
 function itemCode(p) {
   const g = p && p.bc ? [p.bc.g1, p.bc.g2, p.bc.g3] : null;
