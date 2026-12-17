@@ -187,6 +187,7 @@ function branchTheme(id) {
 document.addEventListener('input', (e) => {
   const t = e.target, id = t.id;
   if (t.dataset && t.dataset.num === '1') cleanNumField(t);
+  if (t.dataset && t.dataset.lookup) { code3Refresh(); }
   if (id === 'ret-inv') { retFilter(t.value); return; }
   if (id === 'retQ') { UI.retQ = t.value; render(); refocus('#retQ'); return; }
   if (id === 'supQ') { UI.supQ = t.value; render(); refocus('#supQ'); return; }
@@ -222,6 +223,7 @@ document.addEventListener('input', (e) => {
 });
 document.addEventListener('change', (e) => {
   const t = e.target;
+  if (t && t.dataset && t.dataset.lookup) { code3Refresh(); return; }
   if (t.id === 'pin-files') { const fs = t.files; t.value = ''; if (fs && fs.length && UI.photoIn) pinAddFiles(fs); return; }
   if (t.id === 'pin-sup') { if (UI.photoIn) UI.photoIn.supplierId = t.value; return; }
   if (t.id === 'po-sup') { if (UI.po) UI.po.supplierId = t.value; return; }
@@ -266,11 +268,42 @@ document.addEventListener('change', (e) => {
   }
 });
 
+/* الكاشير بيمسح كود الصنف وبعدها بيختار المقاس */
+function pickSizeFor(p) {
+  if (!p) return;
+  if (p.sizes.length === 1) {
+    if (p.sizes[0].qty <= 0) { toast(p.name + ' — المقاس ' + p.sizes[0].size + ' خلص', 'warn'); return; }
+    cartAdd(p.id, p.sizes[0].size, 1); toast(p.name + ' · ' + p.sizes[0].size); return;
+  }
+  openModal('<div class="modal-head"><h3>' + esc(p.name) + '</h3><button class="x" data-act="close-modal">' + icon('x') + '</button></div>' +
+    '<div class="modal-body"><div class="dim" style="font-size:12px;margin-bottom:10px;direction:ltr;text-align:right">' + esc(itemCode(p) || '') + ' — اختار المقاس</div>' +
+    '<div class="size-grid">' + p.sizes.map((s) => '<button class="size-opt' + (s.qty ? '' : ' off') + '" data-act="pick-size" data-id="' + p.id + '" data-size="' + esc(s.size) + '">' +
+      '<b>' + esc(s.size) + '</b><small>' + (s.qty === 0 ? 'خلص' : s.qty + ' متاح') + '</small></button>').join('') + '</div></div>', 'narrow');
+}
+
+/* الكود: تحديث اسم كل رقم + الكود النهائي وانت بتكتب */
+function code3Refresh() {
+  ['g3', 'g2', 'g1'].forEach((k) => {
+    const f = $('#f-' + k); if (!f) return;
+    const nm = $('#nm-' + k); if (!nm) return;
+    const name = lookupName(f.dataset.kind, f.value);
+    nm.textContent = f.value.trim() ? (name || 'رقم مش موجود في الجدول') : 'لسه مش معروف';
+    nm.classList.toggle('on', !!name);
+    nm.classList.toggle('bad', !!f.value.trim() && !name);
+  });
+  const g = ['g1', 'g2', 'g3'].map((k) => (($('#f-' + k) || {}).value || '').trim());
+  const pv = $('#f-code-preview');
+  if (pv) pv.textContent = g.every(Boolean) ? 'الكود: ' + g.join('/') : 'الكود: ' + g.map((x) => x || '؟').join('/');
+}
+
 /* ---------- barcode scanning ---------- */
 function scanCode(code) {
   code = String(code || '').trim();
   if (!code) return;
   if (UI.view === 'receive' && UI.po) { poScanAdd(code); return; }
+  /* كود الصنف (موديل/مورد/نوع) — مفيش مقاس فيه، فالكاشير بيختار المقاس */
+  const byItem = DB().products.find((x) => itemCode(x) === code);
+  if (byItem) { const b0 = $('#barcode'); if (b0) b0.value = ''; pickSizeFor(byItem); return; }
   const p = DB().products.find((x) => x.sizes.some((s) => s.barcode === code));
   const b = $('#barcode'); if (b) b.value = '';
   if (!p) { toast('الباركود ' + code + ' مش موجود في الكتالوج', 'bad'); return; }
@@ -455,6 +488,7 @@ document.addEventListener('click', (e) => {
     case 'refresh': render(); toast('اتحدث'); break;
     case 'open-cart': UI.cartOpen = true; $('#cartPanel').classList.add('open'); break;
     case 'close-cart': UI.cartOpen = false; $('#cartPanel').classList.remove('open'); break;
+    case 'pick-size': { e.preventDefault(); cartAdd(t.dataset.id, t.dataset.size, 1); closeModal(); toast(prodById(t.dataset.id).name + ' · ' + t.dataset.size); break; }
     case 'save-settings': saveSettings(); break;
     case 'print-test': printTest(); break;
     case 'reset-demo': resetDemo(); break;

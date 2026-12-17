@@ -95,6 +95,17 @@ function logout() {
   renderLogin();
 }
 
+/* الكيبورد العادي شغال على الـ PIN كمان — مش الأزرار بس */
+document.addEventListener('keydown', (e) => {
+  const g = $('#gate');
+  if (!g || g.hidden || !UI.loginUid) return;
+  const ae = document.activeElement;
+  if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.tagName === 'SELECT')) return;
+  if (/^[0-9]$/.test(e.key)) { e.preventDefault(); pinKey(e.key); return; }
+  if (e.key === 'Backspace') { e.preventDefault(); pinBack(); return; }
+  if (e.key === 'Enter') { e.preventDefault(); pinOk(); }
+});
+
 /* ---------- موافقة مدير (PIN) ---------- */
 let PENDING_MGR = null;
 function askManager(why, cb) {

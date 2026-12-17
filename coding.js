@@ -27,6 +27,28 @@ function findVariant(name, size) {
   return v ? { p, v } : null;
 }
 
+/* ---------- جداول الأكواد: موديلات · موردين · أنواع ---------- */
+function lookupPanel() {
+  const cols = [
+    { key: 'models', title: 'الموديلات', rows: DB().models || [], hint: 'رقم الموديل من المصنع' },
+    { key: 'suppliers', title: 'الموردين', rows: (DB().suppliers || []).map((x) => ({ no: x.no, name: x.name })), hint: 'رقم المورد' },
+    { key: 'types', title: 'أنواع الأصناف', rows: DB().types || [], hint: 'فستان ٣ · بلوزة ٢ …' },
+  ];
+  return '<div class="panel" style="margin-bottom:14px"><div class="panel-head"><h3>' + icon('list') + 'جداول الأكواد — موديل / مورد / نوع</h3>' +
+    '<span class="chip">الكود بيتكوّن منهم</span></div>' +
+    '<div class="lk-grid">' + cols.map((c) => {
+      const rows = c.rows.slice().sort((a, b) => String(a.no).localeCompare(String(b.no), 'en', { numeric: true }));
+      return '<div class="lk-col"><div class="lk-head"><b>' + c.title + '</b><span class="dim">' + c.hint + '</span></div>' +
+        '<div class="lk-rows">' + (rows.length ? rows.map((r) =>
+          '<div class="lk-row"><span class="lk-no">' + esc(r.no) + '</span><span class="lk-nm">' + esc(r.name) + '</span>' +
+          '<button class="lk-del" data-act="lk-del" data-kind="' + c.key + '" data-no="' + esc(r.no) + '" title="حذف">×</button></div>').join('')
+          : '<div class="dim" style="font-size:12px">فاضي</div>') + '</div>' +
+        '<div class="lk-add"><input class="input" id="lk-' + c.key + '-no" placeholder="الرقم" inputmode="numeric" style="max-width:80px">' +
+        '<input class="input" id="lk-' + c.key + '-nm" placeholder="الاسم">' +
+        '<button class="btn sm" data-act="lk-add" data-kind="' + c.key + '">' + icon('plus') + '</button></div></div>';
+    }).join('') + '</div></div>';
+}
+
 /* ---------- الشاشة ---------- */
 function renderCode() {
   const st = codeStats();
@@ -62,7 +84,7 @@ function renderCode() {
       const it = { name: p ? p.name : 'اسم الصنف', size: pv ? pv.size : '36', price: p ? p.price : 650,
         priceOld: p ? (p.priceOld || 0) : 1250, desc: p ? (p.desc || p.name) : 'فستان كتان قلوب هانا مود',
         grade: p ? (p.grade || '') : '', model: p ? (p.model || '') : 'V1 6',
-        head: labelHead(), code: (pv && pv.barcode) || sample, groups: p ? groupsText(p, pv) : '716/107/3' };
+        head: labelHead(), code: (p && itemCode(p)) || (pv && pv.barcode) || sample, groups: p ? groupsText(p, pv) : '716/107/3' };
       return '<div class="panel" style="margin-bottom:14px"><div class="panel-head"><h3>' + icon('tag') + 'ملصق ٢٥ × ٥٠ مم — على رول ٨٠ مم</h3>' +
         '<span class="chip gold">مقاس حقيقي 1:1</span></div>' +
         '<div class="l25-wrap"><div class="l25-preview">' + label25HTML(it) + '</div>' +
@@ -73,6 +95,7 @@ function renderCode() {
         '<button class="btn" data-act="l25-pick">' + icon('box') + 'اختار صنف تاني</button></div>' +
         '<div class="dim" style="font-size:11.5px;margin-top:8px">في نافذة الطباعة: الهوامش None و Scale 100%.</div></div></div></div></div>';
     })() +
+    lookupPanel() +
     '<div class="code-grid">' +
       '<div class="panel"><div class="panel-head"><h3>' + icon('download') + 'استيراد أكواد موجودة</h3></div>' +
         '<p class="muted" style="margin:0 0 10px;font-size:12.5px">ملف CSV بثلاث خانات: اسم الصنف، المقاس، الباركود. لو الأكواد عندك على ورق أو في النظام القديم — نزّل القالب، املا الأكواد، وارفعه.</p>' +
@@ -250,10 +273,34 @@ function label25Items() {
   p.sizes.forEach((v) => {
     if (!String(v.barcode || '').trim()) return;
     for (let i = 0; i < copies; i++) {
-      out.push({ name: p.name, size: v.size, price: p.price, priceOld: p.priceOld || 0, desc: p.desc || p.name, grade: p.grade || '', model: p.model || '', head: labelHead(), code: v.barcode, groups: groupsText(p, v) });
+      out.push({ name: p.name, size: v.size, price: p.price, priceOld: p.priceOld || 0, desc: p.desc || p.name, grade: p.grade || '', model: p.model || '', head: labelHead(), code: itemCode(p) || v.barcode, groups: groupsText(p, v) });
     }
   });
   return out;
+}
+
+function lookupList(kind) {
+  if (kind === 'suppliers') return DB().suppliers || [];
+  return (kind === 'models' ? DB().models : DB().types) || [];
+}
+function lookupAdd(kind) {
+  const no = (($('#lk-' + kind + '-no') || {}).value || '').trim();
+  const nm = (($('#lk-' + kind + '-nm') || {}).value || '').trim();
+  if (!no || !nm) { toast('الرقم والاسم مطلوبين', 'warn'); return; }
+  const list = lookupList(kind);
+  if (list.some((r) => String(r.no) === no)) { toast('الرقم ' + no + ' موجود بالفعل', 'warn'); return; }
+  if (kind === 'suppliers') list.push({ id: uid('sp'), no, name: nm, phone: '', notes: '', items: [] });
+  else list.push({ no, name: nm });
+  Store.save(); render(); toast('اتضاف ' + no + ' — ' + nm);
+}
+function lookupDel(kind, no) {
+  const list = lookupList(kind);
+  const used = (DB().products || []).some((p) => p.bc && (String(p.bc.g1) === no || String(p.bc.g2) === no || String(p.bc.g3) === no));
+  if (used) { toast('الرقم ' + no + ' مستخدم على صنف — مش هيتشال', 'warn'); return; }
+  if (kind === 'suppliers') DB().suppliers = list.filter((r) => String(r.no) !== no);
+  else if (kind === 'models') DB().models = list.filter((r) => String(r.no) !== no);
+  else DB().types = list.filter((r) => String(r.no) !== no);
+  Store.save(); render(); toast('اتشال ' + no);
 }
 
 /* ---------- أحداث الشاشة ---------- */
@@ -266,6 +313,8 @@ document.addEventListener('click', (e) => {
   else if (a === 'gen-missing') { e.preventDefault(); genMissing(); }
   else if (a === 'sheet-print') { e.preventDefault(); doPrintSheet(); }
   else if (a === 'l25-print') { e.preventDefault(); printLabel25(label25Items()); }
+  else if (a === 'lk-add') { e.preventDefault(); lookupAdd(t.dataset.kind); }
+  else if (a === 'lk-del') { e.preventDefault(); lookupDel(t.dataset.kind, t.dataset.no); }
 });
 document.addEventListener('change', (e) => {
   const id = e.target.id;

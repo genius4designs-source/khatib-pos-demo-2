@@ -116,13 +116,14 @@ function productForm(pid) {
         '<div class="dim" id="f-code-status" style="font-size:11.5px">صوّر القطعة والباركود ظاهر — النظام هيحاول يقراه لوحده</div></div>' +
       '<div class="field"><label>الكود تابع لمقاس</label><select class="input" id="f-code-size">' +
         (p ? p.sizes.map((s) => '<option>' + esc(s.size) + '</option>').join('') : ['S', 'M', 'L', 'XL'].map((s) => '<option>' + s + '</option>').join('')) + '</select></div>' +
-      '<div class="field full"><label>كود الملصق — التلات مجموعات (زي 716/107/3)</label>' +
-        '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">' +
-          '<input class="input" id="f-g1" data-num="1" inputmode="numeric" placeholder="الأولى" value="' + esc(p && p.bc ? (p.bc.g1 || '') : '') + '">' +
-          '<input class="input" id="f-g2" data-num="1" inputmode="numeric" placeholder="التانية" value="' + esc(p && p.bc ? (p.bc.g2 || '') : '') + '">' +
-          '<input class="input" id="f-g3" data-num="1" inputmode="numeric" placeholder="التالتة" value="' + esc(p && p.bc ? (p.bc.g3 || '') : '') + '">' +
+      '<div class="field full"><label>الكود — النوع ثم المورد ثم الموديل (كتابة بالكيبورد)</label>' +
+        '<div class="code3">' +
+          code3Field('g3', 'نوع الصنف', '3', p && p.bc ? p.bc.g3 : '', 'types') +
+          code3Field('g2', 'المورد', '107', p && p.bc ? p.bc.g2 : '', 'suppliers') +
+          code3Field('g1', 'الموديل', '716', p && p.bc ? p.bc.g1 : '', 'models') +
         '</div>' +
-        '<div class="dim" style="font-size:11px">بتتطبع تحت الباركود زي ما هي — لو مش عارف معنى خانة سيبها فاضية، مش هنحسبها بإحنا.</div></div>' +
+        '<div class="dim" id="f-code-preview" style="font-size:12.5px;margin-top:8px;direction:ltr;text-align:right;font-weight:700">' + esc(codePreviewText(p)) + '</div>' +
+        '<div class="dim" style="font-size:11px">الاسم اللي جنب كل رقم بيتحدّث وانت بتكتب — لو الرقم غلط هتشوفه قبل الحفظ. الترتيب: نوع الصنف ثم المورد ثم الموديل، والكود بيطلع موديل/مورد/نوع زي الملصق.</div></div>' +
       '<div class="field full"><label>اسم الصنف</label><input class="input" id="f-name" value="' + esc(p ? p.name : '') + '" autofocus></div>' +
       '<div class="field"><label>الفئة</label><input class="input" id="f-cat" list="catlist" value="' + esc(p ? p.cat : 'عبايات') + '"><datalist id="catlist">' + cats.map((c) => '<option value="' + esc(c) + '">').join('') + '</datalist></div>' +
       '<div class="field"><label>اللون</label><input class="input" id="f-color" value="' + esc(p ? p.color : '') + '"></div>' +
@@ -144,6 +145,27 @@ function productForm(pid) {
       '<button class="btn ghost" data-act="close-modal">إلغاء</button></div>');
 }
 
+function codePreviewText(p) {
+  const g = p && p.bc ? [p.bc.g1, p.bc.g2, p.bc.g3].filter((x) => String(x || '').trim()) : [];
+  return g.length ? 'الكود: ' + g.join('/') : 'لسه مفيش كود — اختار التلاتة';
+}
+function lookupName(kind, no) {
+  const n = String(no == null ? '' : no).trim();
+  if (!n) return '';
+  const rows = kind === 'suppliers' ? (DB().suppliers || []) : (kind === 'models' ? (DB().models || []) : (DB().types || []));
+  const hit = rows.find((r) => String(r.no) === n);
+  return hit ? String(hit.name) : '';
+}
+function code3Field(id, label, ph, cur, kind) {
+  const nm = lookupName(kind, cur);
+  const rows = kind === 'suppliers' ? (DB().suppliers || []) : (kind === 'models' ? (DB().models || []) : (DB().types || []));
+  const opts = rows.slice().sort((a, b) => String(a.no).localeCompare(String(b.no), 'en', { numeric: true }))
+    .map((r) => '<option value="' + esc(r.no) + '">' + esc(r.name) + '</option>').join('');
+  return '<div class="code3-f"><span class="code3-lb">' + label + '</span>' +
+    '<input class="input code3-in" id="f-' + id + '" data-lookup="' + id + '" data-kind="' + kind + '" list="lk-' + id + '" inputmode="numeric" autocomplete="off" placeholder="' + ph + '" value="' + esc(cur || '') + '">' +
+    '<datalist id="lk-' + id + '">' + opts + '</datalist>' +
+    '<span class="code3-nm' + (nm ? ' on' : '') + '" id="nm-' + id + '">' + esc(nm || 'لسه مش معروف') + '</span></div>';
+}
 function saveProduct(pid) {
   let npid = '';
   const name = $('#f-name').value.trim();

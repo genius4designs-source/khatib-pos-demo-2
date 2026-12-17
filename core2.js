@@ -210,6 +210,21 @@ function migrate(d) {
   if (!d.seq.ret) d.seq.ret = 1000 + d.returns.length;
   if (!d.seq.po) d.seq.po = 1000;
   if (!d.seq.invoice) d.seq.invoice = 1000;
+  if (!Array.isArray(d.models) || !d.models.length) {
+    d.models = [
+      { no: '716', name: 'موديل ٧١٦ — قلوب هانا' },
+      { no: '112', name: 'موديل ١١٢ — كلاسيك' },
+      { no: '204', name: 'موديل ٢٠٤ — سواريه' },
+      { no: '318', name: 'موديل ٣١٨ — كتان صيفي' },
+    ];
+  }
+  if (!Array.isArray(d.types) || !d.types.length) {
+    d.types = [
+      { no: '1', name: 'عباية' }, { no: '2', name: 'بلوزة' }, { no: '3', name: 'فستان' },
+      { no: '4', name: 'كارديجان' }, { no: '5', name: 'طرحة' }, { no: '6', name: 'إيشارب' },
+    ];
+  }
+  (d.suppliers || []).forEach((sp, i) => { if (!sp.no) sp.no = String(107 + i); });
   (d.products || []).forEach((p) => {
     if (typeof p.low !== 'number') p.low = 4;
     if (!p.bc) p.bc = { g1: '716', g2: String(100 + (p.no || 1)), g3: String(p.no || 1) };  /* قيم مبدئية قابلة للتعديل */
@@ -334,6 +349,21 @@ function seed() {
   products[14].sizes[0].qty = 2;
   products[18].sizes[0].qty = 1;
 
+  /* جداول صغيرة: الموديلات وأنواع الأصناف — والموردين ليهم رقم مورد */
+  const models = [
+    { no: '716', name: 'موديل ٧١٦ — قلوب هانا' },
+    { no: '112', name: 'موديل ١١٢ — كلاسيك' },
+    { no: '204', name: 'موديل ٢٠٤ — سواريه' },
+    { no: '318', name: 'موديل ٣١٨ — كتان صيفي' },
+  ];
+  const types = [
+    { no: '1', name: 'عباية' },
+    { no: '2', name: 'بلوزة' },
+    { no: '3', name: 'فستان' },
+    { no: '4', name: 'كارديجان' },
+    { no: '5', name: 'طرحة' },
+    { no: '6', name: 'إيشارب' },
+  ];
   const now = new Date();
   const sales = [];
   let inv = 1041;
@@ -376,6 +406,7 @@ function seed() {
     { id: 'sp3', name: 'أتيليه ديزاين للسواريه', phone: '0122 456 7890', notes: 'فساتين سواريه وعبايات مطرزة — كميات محدودة', items: ['p3', 'p6', 'p7'] },
     { id: 'sp4', name: 'الشرق للتريكو', phone: '0109 333 2211', notes: 'كارديجان وبلوزات — أسعار جملة من ١٢ قطعة', items: ['p9', 'p10', 'p17', 'p18'] },
   ];
+  suppliers.forEach((sp, i) => { sp.no = String(107 + i); });
 
   /* ---------------- فواتير شراء مسجلة ---------------- */
   const purchases = [];
@@ -449,7 +480,7 @@ function seed() {
       labelHeader: 'ديور وبيانكو',
       autoPrint: false,
     },
-    branches, products, sales, suppliers, purchases, returns, users, customers,
+    branches, products, sales, suppliers, purchases, returns, users, customers, models, types,
     seq: { invoice: inv, ret: 1000 + returns.length, po: poNo },
   };
 }
@@ -479,6 +510,13 @@ function pumpToasts() {
     setTimeout(() => { t.style.opacity = '0'; t.style.transform = 'translateY(6px)'; t.style.transition = 'all .25s'; }, 2200);
     setTimeout(() => { t.remove(); TOAST_LIVE--; pumpToasts(); }, 2500);
   }
+}
+/* كود الصنف = موديل/مورد/نوع — بيتكوّن من التلاتة، مفيش مقاس فيه */
+function itemCode(p) {
+  const g = p && p.bc ? [p.bc.g1, p.bc.g2, p.bc.g3] : null;
+  if (!g) return '';
+  const t = g.map((x) => String(x == null ? '' : x).trim());
+  return t.every(Boolean) ? t.join('/') : '';
 }
 function openModal(html, cls) {
   document.body.classList.add('modal-open');
