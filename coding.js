@@ -58,7 +58,7 @@ function renderCode() {
   const p = prodById(pid);
   const copies = UI.sheetCopies || 1;
   const only = UI.sheetOnly !== false;
-  const sample = (p && itemCode(p)) || '716/107/3';
+  const sample = (p && itemCode(p)) || '700/201/3';
   const imp = UI.impMsg;
   const q = normAr(UI.cdQ || '');
   const rows = [];
@@ -80,9 +80,9 @@ function renderCode() {
     (function () {
       const pv = (p && p.sizes && p.sizes[0]) || null;
       const it = { name: p ? p.name : 'اسم الصنف', size: pv ? pv.size : '36', price: p ? p.price : 650,
-        priceOld: p ? (p.priceOld || 0) : 1250, desc: p ? (p.desc || p.name) : 'فستان كتان قلوب هانا مود',
-        grade: p ? (p.grade || '') : '', modelNo: p && p.bc ? (p.bc.g1 || '') : '716', showNo: (DB().settings || {}).labelShowModelNo !== false,
-        head: labelHead(), code: (p && itemCode(p)) || (pv && pv.barcode) || sample, groups: p ? groupsText(p, pv) : '716/107/3' };
+        priceOld: p ? (p.priceOld || 0) : 620, desc: p ? (p.desc || p.name) : 'فستان كتان نقش ورد',
+        grade: p ? (p.grade || '') : '', modelNo: p && p.bc ? (p.bc.g1 || '') : '700', showNo: (DB().settings || {}).labelShowModelNo !== false,
+        head: labelHead(), code: (p && itemCode(p)) || (pv && pv.barcode) || sample, groups: p ? groupsText(p, pv) : '700/201/3' };
       return '<div class="panel" style="margin-bottom:14px"><div class="panel-head"><h3>' + icon('tag') + rollHeaderText() +
         '<span class="chip gold">مقاس حقيقي 1:1</span></div>' +
         '<div class="l25-wrap"><div class="l25-preview">' + label25HTML(it) + '</div>' +

@@ -271,7 +271,7 @@ function migrate(d) {
   if (!d.seq.invoice) d.seq.invoice = 1000;
   if (!Array.isArray(d.models) || !d.models.length) {
     d.models = [
-      { no: '716', name: 'موديل ٧١٦ — قلوب هانا' },
+      { no: '700', name: 'موديل ٧٠٠ — نقش ورد' },
       { no: '112', name: 'موديل ١١٢ — كلاسيك' },
       { no: '204', name: 'موديل ٢٠٤ — سواريه' },
       { no: '318', name: 'موديل ٣١٨ — كتان صيفي' },
@@ -314,7 +314,7 @@ function migrate(d) {
     if (rb.type === 'warehouse' && d.branches[0]) nb.labelHeader = d.branches[0].labelHeader || d.branches[0].name;
     d.branches.push(nb);
   });
-  (d.suppliers || []).forEach((sp, i) => { if (!sp.no) sp.no = String(107 + i); });
+  (d.suppliers || []).forEach((sp, i) => { if (!sp.no) sp.no = String(201 + i); });
   (d.products || []).forEach((p) => {
     if (typeof p.low !== 'number') p.low = 4;
     if (!p.bc) p.bc = defaultBcFor(p, d.suppliers);  /* قيم مبدئية قابلة للتعديل */
@@ -330,18 +330,29 @@ function migrate(d) {
   d.bcDistributed = 1;
   /* مرة واحدة: كل مقاس بياخد كود صنفه (موديل/مورد/نوع) بدل الأرقام القديمة */
   if (!d.bcAsCode) { (d.products || []).forEach((p) => syncItemCodes(p)); d.bcAsCode = 1; }
-  /* صنف ليبل العميل 716/107/3 يفضل مطابق لليبل حتى على جهاز فيه بيانات قديمة */
-  if (!d.labelItemFixed) {
-    const li = (d.products || []).find((p) => p.bc && String(p.bc.g1) === '716' && String(p.bc.g2) === '107' && String(p.bc.g3) === '3');
+  /* الديمو مافيهوش أي بيانات حقيقية: أي جهاز فيه القيم القديمة (الكود/المورد/الاسم/السعر) بيتصلّح هنا */
+  if (!d.demoNeutral) {
+    (d.suppliers || []).forEach((sp) => {
+      if (!sp) return;
+      if (String(sp.no) === '107') sp.no = '201';
+      if (!sp.name || sp.name === 'مصنع النور للعبايات') { sp.name = 'مورد تجريبي للأقمشة'; sp.phone = '0100 000 0000'; sp.notes = 'مورد وهمي — بيانات ديمو'; }
+    });
+    (d.products || []).forEach((p) => {
+      if (!p || !p.bc) return;
+      if (String(p.bc.g1) === '716') p.bc.g1 = '700';
+      if (String(p.bc.g2) === '107') p.bc.g2 = '201';
+    });
+    const li = (d.products || []).find((p) => p.bc && String(p.bc.g1) === '700' && String(p.bc.g3) === '3');
     if (li) {
-      li.name = 'فستان كتان قلوب هانا مود';
-      li.desc = 'فستان كتان قلوب هانا مود';
-      li.price = 650; li.priceOld = 1250; li.grade = '';
-      const mv = li.sizes.find((x) => x.size === 'M');
-      if (mv && !li.sizes.some((x) => x.size === '36')) mv.size = '36';
-      syncItemCodes(li);
+      li.name = 'فستان كتان نقش ورد';
+      li.desc = 'فستان كتان نقش ورد';
+      li.price = 480; li.priceOld = 620; li.grade = '';
+      li.sizes.forEach((v) => { if (v.size === 'M') v.size = '36'; });
+      if (li.sizes[0]) li.sizes[0].qty = 6;
     }
-    d.labelItemFixed = 1;
+    (d.products || []).forEach((p) => { if (p && p.bc && typeof syncItemCodes === 'function') syncItemCodes(p); });
+    ensureOldPrices(d);
+    d.demoNeutral = 1;
   }
 
   /* موردين وفواتير شراء: بتتحضّر مرة واحدة لو الجهاز عليه بيانات قديمة من غيرهم */
@@ -349,7 +360,7 @@ function migrate(d) {
     const P = d.products || [];
     const pick = (i) => (P[i] ? P[i].id : null);
     d.suppliers = [
-      { id: 'sp1', name: 'مصنع النور للعبايات', phone: '0100 234 5678', notes: 'عبايات كريب وجيرسيه — ٥٠٪ مقدم والباقي عند الاستلام', items: [pick(0), pick(1), pick(3), pick(4), pick(15)].filter(Boolean) },
+      { id: 'sp1', name: 'مورد تجريبي للأقمشة', phone: '0100 000 0000', notes: 'مورد وهمي — بيانات ديمو', items: [pick(0), pick(1), pick(3), pick(4), pick(15)].filter(Boolean) },
       { id: 'sp2', name: 'شركة الحرير للأقمشة والطرح', phone: '0111 987 6543', notes: 'طرح وشيل وإيشارب — توريد كل أسبوعين', items: [pick(10), pick(11), pick(12), pick(13), pick(14)].filter(Boolean) },
       { id: 'sp3', name: 'أتيليه ديزاين للسواريه', phone: '0122 456 7890', notes: 'فساتين سواريه وعبايات مطرزة — كميات محدودة', items: [pick(2), pick(5), pick(6)].filter(Boolean) },
       { id: 'sp4', name: 'الشرق للتريكو', phone: '0109 333 2211', notes: 'كارديجان وبلوزات — أسعار جملة من ١٢ قطعة', items: [pick(8), pick(9), pick(16), pick(17)].filter(Boolean) },
@@ -410,9 +421,9 @@ function seed() {
   ];
 
   const defs = [
-    ['عباية كلاسيك سادة', 'عبايات', 1250, 620, 'أسود', ['S', 'M', 'L', 'XL'], 14],
+    ['عباية كلاسيك سادة', 'عبايات', 1290, 620, 'أسود', ['S', 'M', 'L', 'XL'], 14],
     ['عباية كريب مطرزة', 'عبايات', 1650, 830, 'كحلي', ['M', 'L', 'XL'], 9],
-    ['عباية سواريه مطرزة', 'عبايات', 2450, 1250, 'أسود', ['S', 'M', 'L'], 5],
+    ['عباية سواريه مطرزة', 'عبايات', 2450, 1230, 'أسود', ['S', 'M', 'L'], 5],
     ['عباية كم واسع', 'عبايات', 1350, 680, 'بيج', ['M', 'L', 'XL'], 11],
     ['عباية جيرسيه عملية', 'عبايات', 950, 470, 'رمادي', ['S', 'M', 'L', 'XL'], 18],
     ['عباية مطرزة كتف', 'عبايات', 1850, 940, 'زيتي', ['M', 'L'], 4],
@@ -447,13 +458,12 @@ function seed() {
       v.qty = Math.max(0, Math.round(base / p.sizes.length) + (j === 0 ? 1 : 0) - (i === 12 ? 99 : 0));
     });
   });
-  /* عيّنة من ليبل العميل: 716/107/3 على صنف سعره 650 */
-  products[18].bc = { g1: '716', g2: '107', g3: '3' };
-  /* ليبل العميل الحقيقي: سعر بعد الخصم 650 والقديم 1250، مقاس 36، قطن كتان، درجة أولى */
-  products[18].price = 650;
-  products[18].priceOld = 1250;
-  products[18].name = 'فستان كتان قلوب هانا مود';
-  products[18].desc = 'فستان كتان قلوب هانا مود';
+  /* صنف العيّنة — بيانات وهمية بالكامل (كود/اسم/سعر) */
+  products[18].bc = { g1: '700', g2: '201', g3: '3' };
+  products[18].price = 480;
+  products[18].priceOld = 620;
+  products[18].name = 'فستان كتان نقش ورد';
+  products[18].desc = 'فستان كتان نقش ورد';
   products[18].grade = '';
   products[18].sizes[0].size = '36';
   products[0].priceOld = 1200; products[5].priceOld = 1500; products[9].priceOld = 240; products[15].priceOld = 620;
@@ -467,7 +477,7 @@ function seed() {
   /* جداول صغيرة: الموديلات وأنواع الأصناف — والموردين ليهم رقم مورد */
   /* كل صنف ليه موديله — والأرقام دي هي اللي بتتكتب على الملصق وبتتقرا في الكاشير */
   const models = ITEM_MODEL_NOS.map((no, i) => ({ no, name: 'موديل ' + arNum(no) + ' — ' + MODEL_STYLE[i % MODEL_STYLE.length] }));
-  models.forEach((m) => { if (m.no === '716') m.name = 'موديل ٧١٦ — قلوب هانا'; });
+  models.forEach((m) => { if (m.no === '700') m.name = 'موديل ٧٠٠ — نقش ورد'; });
   const types = [
     { no: '1', name: 'عباية' },
     { no: '2', name: 'بلوزة' },
@@ -516,15 +526,15 @@ function seed() {
   /* ---------------- الموردين ---------------- */
   const day = 86400000;
   const suppliers = [
-    { id: 'sp1', name: 'مصنع النور للعبايات', phone: '0100 234 5678', notes: 'عبايات كريب وجيرسيه — ٥٠٪ مقدم والباقي عند الاستلام', items: ['p1', 'p2', 'p4', 'p5', 'p16'] },
+    { id: 'sp1', name: 'مورد تجريبي للأقمشة', phone: '0100 000 0000', notes: 'مورد وهمي — بيانات ديمو', items: ['p1', 'p2', 'p4', 'p5', 'p16'] },
     { id: 'sp2', name: 'شركة الحرير للأقمشة والطرح', phone: '0111 987 6543', notes: 'طرح وشيل وإيشارب — توريد كل أسبوعين', items: ['p11', 'p12', 'p13', 'p14', 'p15'] },
     { id: 'sp3', name: 'أتيليه ديزاين للسواريه', phone: '0122 456 7890', notes: 'فساتين سواريه وعبايات مطرزة — كميات محدودة', items: ['p3', 'p6', 'p7'] },
     { id: 'sp4', name: 'الشرق للتريكو', phone: '0109 333 2211', notes: 'كارديجان وبلوزات — أسعار جملة من ١٢ قطعة', items: ['p9', 'p10', 'p17', 'p18'] },
   ];
-  suppliers.forEach((sp, i) => { sp.no = String(107 + i); });
+  suppliers.forEach((sp, i) => { sp.no = String(201 + i); });
   /* كود كل صنف: الموديل / المورد / النوع */
   products.forEach((p) => { p.bc = defaultBcFor(p, suppliers); });
-  products[18].bc = { g1: '716', g2: '107', g3: '3' };   /* ليبل العميل */
+  products[18].bc = { g1: '700', g2: '201', g3: '3' };   /* صنف العيّنة (وهمي) */
   /* الباركود اللي بيتطبع = نفس التلات أرقام، مش رقم متسلسل */
   products.forEach(syncItemCodes);
 
@@ -697,14 +707,14 @@ function syncItemCodes(p) {
 }
 
 /* ---------- أرقام الأصناف: موديل لكل صنف، ونوع حسب القسم، ومورد من اللي بيورّده ---------- */
-const ITEM_MODEL_NOS = ['112','204','318','402','515','606','707','808','909','1015','1122','1204','1318','1402','1515','1606','1707','1808','716','1909'];
-const MODEL_STYLE = ['كلاسيك','سواريه','كتان صيفي','جيرسيه','تريكو','ساتان','شيفون','بليسيه','كريب','مطرز','كم واسع','قلوب هانا'];
+const ITEM_MODEL_NOS = ['112','204','318','402','515','606','707','808','909','1015','1122','1204','1318','1402','1515','1606','1707','1808','700','1909'];
+const MODEL_STYLE = ['كلاسيك','سواريه','كتان صيفي','جيرسيه','تريكو','ساتان','شيفون','بليسيه','كريب','مطرز','كم واسع','نقش ورد'];
 const TYPE_BY_CAT = { 'عبايات': '1', 'بلوزات': '2', 'فساتين': '3', 'كارديجان': '4', 'طرح وشيل': '5', 'إيشارب': '6', 'أطقم': '7', 'إكسسوار': '9' };
 function defaultBcFor(p, suppliers) {
   const no = Number((p && p.no) || 1);
   const model = ITEM_MODEL_NOS[(no - 1) % ITEM_MODEL_NOS.length];
   const own = (suppliers || []).find((sp) => (sp.items || []).indexOf(p.id) >= 0);
-  const sup = String((own && own.no) || ((suppliers || [])[0] || {}).no || '107');
+  const sup = String((own && own.no) || ((suppliers || [])[0] || {}).no || '201');
   const type = TYPE_BY_CAT[(p && p.cat) || ''] || '3';
   return { g1: model, g2: sup, g3: type };
 }

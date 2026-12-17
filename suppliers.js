@@ -52,7 +52,7 @@ function supplierForm(id) {
   const s = id ? supById(id) : null;
   openModal('<div class="modal-head"><h3>' + (s ? 'تعديل مورد' : 'مورد جديد') + '</h3><button class="x" data-act="close-modal">' + icon('x') + '</button></div>' +
     '<div class="modal-body">' +
-      '<label class="fl">اسم المورد<input class="input" id="s-name" value="' + esc(s ? s.name : '') + '" placeholder="مثال: مصنع النور للعبايات"></label>' +
+      '<label class="fl">اسم المورد<input class="input" id="s-name" value="' + esc(s ? s.name : '') + '" placeholder="مثال: مورد تجريبي للأقمشة"></label>' +
       '<label class="fl">التليفون<input class="input" id="s-phone" data-num="1" inputmode="numeric" value="' + esc(s ? (s.phone || '') : '') + '" placeholder="01xxxxxxxxx"></label>' +
       '<label class="fl">ملاحظات<input class="input" id="s-notes" value="' + esc(s ? (s.notes || '') : '') + '" placeholder="شروط الدفع، مواعيد التوريد..."></label>' +
     '</div>' +

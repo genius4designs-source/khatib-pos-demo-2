@@ -158,7 +158,7 @@ function decodeCode128(img) {
   }
   return { ok: false, reason: 'not-found', thr: thr, tried: tried };
 }
-/* كود الصنف 716/107/3 → موديل/مورد/نوع */
+/* كود الصنف 700/201/3 → موديل/مورد/نوع */
 function code128Groups(text) {
   const parts = String(text || '').split(/[^0-9]+/).filter(Boolean);
   if (parts.length !== 3) return null;

@@ -154,7 +154,7 @@ function renderPos() {
           '<div class="search">' + icon('search') + '<input class="input" id="search" placeholder="ابحث بالاسم أو الكود أو المقاس..." value="' + esc(UI.q) + '" autocomplete="off"></div>' +
           '<div class="scan pos-scan">' + icon('scan') +
             '<div class="code3 pos-code3">' +
-              p3Field('type', 'النوع', '3') + p3Field('sup', 'المورد', '107') + p3Field('model', 'الموديل', '716') +
+              p3Field('type', 'النوع', '3') + p3Field('sup', 'المورد', '201') + p3Field('model', 'الموديل', '700') +
             '</div>' +
             '<span class="live"><i class="dot pulse"></i> جاهز</span></div>' +
           '<div class="scan-hint" id="scanHint"></div>' +
@@ -408,7 +408,7 @@ function linkBarcodeHTML() {
       '<div class="link-grid">' +
         '<div>' +
           '<div class="link-lb">١ · دوّر على الصنف بالاسم أو الكود</div>' +
-          '<input class="input" id="link-q" data-act="link-q" placeholder="اسم الصنف أو 716/107/3" value="' + esc(L.q || '') + '" autocomplete="off">' +
+          '<input class="input" id="link-q" data-act="link-q" placeholder="اسم الصنف أو 700/201/3" value="' + esc(L.q || '') + '" autocomplete="off">' +
           '<div class="link-list">' + (list.length ? list.map((x) => '<button class="link-row' + (L.pid === x.id ? ' on' : '') + '" data-act="link-pick" data-id="' + x.id + '">' +
             '<span class="lr-nm">' + esc(x.name) + '</span><span class="lr-code">' + esc(itemCode(x) || '—') + '</span></button>').join('') : '<div class="dim" style="font-size:12px;padding:8px 2px">مفيش صنف بالاسم ده</div>') + '</div>' +
         '</div>' +

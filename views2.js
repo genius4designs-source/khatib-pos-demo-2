@@ -127,7 +127,7 @@ function productForm(pid) {
         '<div class="code3">' +
           code3Field('g3', 'نوع الصنف', '3', p && p.bc ? p.bc.g3 : '', 'types') +
           code3Field('g2', 'المورد', '107', p && p.bc ? p.bc.g2 : '', 'suppliers') +
-          code3Field('g1', 'الموديل', '716', p && p.bc ? p.bc.g1 : '', 'models') +
+          code3Field('g1', 'الموديل', '700', p && p.bc ? p.bc.g1 : '', 'models') +
         '</div>' +
         '<div class="dim" id="f-code-preview" style="font-size:12.5px;margin-top:8px;direction:ltr;text-align:right;font-weight:700">' + esc(codePreviewText(p)) + '</div>' +
         '<div class="dim" style="font-size:11px">الاسم اللي جنب كل رقم بيتحدّث وانت بتكتب — لو الرقم غلط هتشوفه قبل الحفظ. الترتيب: نوع الصنف ثم المورد ثم الموديل، والكود بيطلع موديل/مورد/نوع زي الملصق.</div></div>' +

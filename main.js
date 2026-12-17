@@ -487,7 +487,7 @@ function clearScan() {
   if (typeof posRefreshCatalog === 'function') posRefreshCatalog();
   p3Focus('type');
 }
-/* كود كامل بالسلاش أو بمسافات (716/107/3) أو رقم طويل من غير فواصل → يتوزّع على التلات خانات */
+/* كود كامل بالسلاش أو بمسافات (700/201/3) أو رقم طويل من غير فواصل → يتوزّع على التلات خانات */
 function p3Distribute(raw) {
   const s2 = String(raw || '').trim();
   const parts = s2.split(/[^0-9]+/).filter(Boolean);
@@ -730,7 +730,7 @@ function scanCode(code) {
       cartAdd(alt.id, v.size, 1); toast(alt.name + ' · ' + v.size); return;
     }
   }
-  /* ٤) أرقام ملزوقة (3107716 أو 716/107/3) */
+  /* ٤) أرقام ملزوقة (3107716 أو 700/201/3) */
   const typed = resolveTypedCode(code);
   if (typed) { clearScan(); pickSizeFor(typed); return; }
   /* ٥) مش موجود؟ ما نقفلش الباب: نربطه بصنف دلوقتي */
