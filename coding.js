@@ -83,7 +83,7 @@ function renderCode() {
       const pv = p ? p.sizes[0] : null;
       const it = { name: p ? p.name : 'اسم الصنف', size: pv ? pv.size : '36', price: p ? p.price : 650,
         priceOld: p ? (p.priceOld || 0) : 1250, desc: p ? (p.desc || p.name) : 'فستان كتان قلوب هانا مود',
-        grade: p ? (p.grade || '') : '', model: p ? (p.model || '') : 'V1 6',
+        grade: p ? (p.grade || '') : '', modelNo: p && p.bc ? (p.bc.g1 || '') : '716', showNo: (DB().settings || {}).labelShowModelNo !== false,
         head: labelHead(), code: (p && itemCode(p)) || (pv && pv.barcode) || sample, groups: p ? groupsText(p, pv) : '716/107/3' };
       return '<div class="panel" style="margin-bottom:14px"><div class="panel-head"><h3>' + icon('tag') + 'ملصق ٢٥ × ٥٠ مم — على رول ٨٠ مم</h3>' +
         '<span class="chip gold">مقاس حقيقي 1:1</span></div>' +
@@ -273,7 +273,7 @@ function label25Items() {
   p.sizes.forEach((v) => {
     if (!String(v.barcode || '').trim()) return;
     for (let i = 0; i < copies; i++) {
-      out.push({ name: p.name, size: v.size, price: p.price, priceOld: p.priceOld || 0, desc: p.desc || p.name, grade: p.grade || '', model: p.model || '', head: labelHead(), code: itemCode(p) || v.barcode, groups: groupsText(p, v) });
+      out.push({ name: p.name, size: v.size, price: p.price, priceOld: p.priceOld || 0, desc: p.desc || p.name, grade: p.grade || '', modelNo: p.bc ? (p.bc.g1 || '') : '', showNo: (DB().settings || {}).labelShowModelNo !== false, head: labelHead(), code: itemCode(p) || v.barcode, groups: groupsText(p, v) });
     }
   });
   return out;

@@ -130,7 +130,6 @@ function productForm(pid) {
       '<div class="field"><label>سعر البيع</label><input class="input" id="f-price" type="text" inputmode="decimal" data-num="1" value="' + (p ? p.price : '') + '"></div>' +
       '<div class="field"><label>السعر قبل الخصم (بيتطبع أصغر تحت السعر)</label><input class="input" id="f-priceold" type="text" inputmode="decimal" data-num="1" value="' + (p && p.priceOld ? p.priceOld : '') + '"></div>' +
       '<div class="field"><label>الوصف على الملصق</label><input class="input" id="f-desc" value="' + esc(p && p.desc ? p.desc : (p ? p.name : '')) + '"></div>' +
-      '<div class="field"><label>كود الموديل (بيطبع جنب المقاس)</label><input class="input" id="f-model" value="' + esc(p && p.model ? p.model : '') + '"></div>' +
       '<div class="field"><label>الدرجة (اختياري — بتطبع لو اتكتبت)</label><input class="input" id="f-grade" list="gradelist" value="' + esc(p && p.grade ? p.grade : 'درجة أولى') + '"><datalist id="gradelist"><option value="درجة أولى"><option value="درجة تانية"><option value="درجة تالتة"></datalist></div>' +
       '<div class="field"><label>سعر التكلفة</label><input class="input" id="f-cost" type="text" inputmode="decimal" data-num="1" value="' + (p ? p.cost : '') + '"></div>' +
       '<div class="field"><label>حد التنبيه</label><input class="input" id="f-low" type="text" inputmode="decimal" data-num="1" value="' + (p ? p.low : 4) + '"></div>' +
@@ -179,7 +178,6 @@ function saveProduct(pid) {
     p.priceOld = Number(($('#f-priceold') || {}).value || 0);
     p.desc = (($('#f-desc') || {}).value || '').trim() || name;
     p.grade = (($('#f-grade') || {}).value || '').trim();
-    p.model = (($('#f-model') || {}).value || '').trim();
     const existing = p.sizes.map((s) => s.size);
     if (!p.no) p.no = nextProductNo(DB());
     sizes.forEach((sz) => { if (!existing.includes(sz)) p.sizes.push({ size: sz, barcode: eanFor(p.no, p.sizes.length + 1), qty: 0 }); });
@@ -194,7 +192,6 @@ function saveProduct(pid) {
       priceOld: Number(($('#f-priceold') || {}).value || 0),
       desc: (($('#f-desc') || {}).value || '').trim() || name,
       grade: (($('#f-grade') || {}).value || '').trim(),
-      model: (($('#f-model') || {}).value || '').trim(),
       sizes: sizes.map((sz, i) => ({ size: sz, barcode: eanFor(no, i + 1), qty })),
     });
   }
@@ -356,6 +353,7 @@ function renderSettings() {
         '<div class="field"><label>الوصف على الفاتورة</label><input class="input" id="st-tag" value="' + esc(st.tagline) + '"></div>' +
         '<div class="field"><label>التليفون</label><input class="input" id="st-phone" value="' + esc(st.phone) + '"></div>' +
         '<div class="field"><label>اسم البائع على الفاتورة</label><input class="input" id="st-cashier" value="' + esc(st.cashier || '') + '"></div>' +
+        '<div class="field"><label>رقم الموديل جنب اسم الصنف على الملصق</label><select class="input" id="st-l25no"><option value="0"' + (!st.labelShowModelNo ? ' selected' : '') + '>لأ — الاسم بس</option><option value="1"' + (st.labelShowModelNo ? ' selected' : '') + '>أيوه — الرقم والاسم</option></select></div>' +
         '<div class="field"><label>نص رأس الملصق ٢٥×٥٠</label><input class="input" id="st-l25head" value="' + esc(st.labelHeader || '') + '" placeholder="اسم الفرع على الملصق"></div>' +
         '<div class="field full"><label>جملة أسفل الفاتورة</label><input class="input" id="st-footer" value="' + esc(st.footer) + '"></div>' +
         '<div class="field full"><label>لوجو المحل</label><div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">' +

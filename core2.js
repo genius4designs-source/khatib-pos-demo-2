@@ -231,7 +231,6 @@ function migrate(d) {
     if (typeof p.priceOld !== 'number') p.priceOld = 0;
     if (!p.desc) p.desc = p.name || '';
     if (typeof p.grade !== 'string') p.grade = '';
-    if (typeof p.model !== 'string') p.model = '';
   });
 
   /* موردين وفواتير شراء: بتتحضّر مرة واحدة لو الجهاز عليه بيانات قديمة من غيرهم */
@@ -338,7 +337,6 @@ function seed() {
   products[18].priceOld = 1250;
   products[18].name = 'فستان كتان قلوب هانا مود';
   products[18].desc = 'فستان كتان قلوب هانا مود';
-  products[18].model = 'V1 6';
   products[18].grade = '';
   products[18].sizes[0].size = '36';
   products[0].priceOld = 1200; products[5].priceOld = 1500; products[9].priceOld = 240; products[15].priceOld = 620;
@@ -478,6 +476,7 @@ function seed() {
       theme: 'dark',
       logo: '',
       labelHeader: 'ديور وبيانكو',
+      labelShowModelNo: true,
       autoPrint: false,
     },
     branches, products, sales, suppliers, purchases, returns, users, customers, models, types,
