@@ -338,7 +338,12 @@ function matchCodeGroups(g) {
   const firstIsType = (DB().types || []).some((t) => String(t.no) === String(a));
   const typeFirst = () => find(c, b, a);      /* a=نوع · b=مورد · c=موديل */
   const modelFirst = () => find(a, b, c);     /* a=موديل · b=مورد · c=نوع */
-  return firstIsType ? (typeFirst() || modelFirst()) : (modelFirst() || typeFirst());
+  const hit = firstIsType ? (typeFirst() || modelFirst()) : (modelFirst() || typeFirst());
+  if (hit) return hit;
+  /* أرقام اتربطت بصنف من شاشة الربط (كود قديم مش موجود في الكتالوج) */
+  const link = (DB().codeLinks || []).find((l) => String(l.t) === String(firstIsType ? a : c) && String(l.sup) === String(b) && String(l.m) === String(firstIsType ? c : a));
+  if (link) { const p = DB().products.find((x) => x.id === link.pid); if (p) return p; }
+  return null;
 }
 function resolveTypedCode(raw) {
   const s = String(raw || '').trim();
@@ -387,7 +392,11 @@ function p3Focus(k) { const f = p3Els(); const el = f[k]; if (el) { el.focus(); 
 function p3Product() {
   const v = p3Read();
   if (!(v.type && v.sup && v.model)) return null;
-  return DB().products.find((p) => p.bc && String(p.bc.g1) === String(v.model) && String(p.bc.g2) === String(v.sup) && String(p.bc.g3) === String(v.type)) || null;
+  const direct = DB().products.find((p) => p.bc && String(p.bc.g1) === String(v.model) && String(p.bc.g2) === String(v.sup) && String(p.bc.g3) === String(v.type));
+  if (direct) return direct;
+  /* أرقام اتربطت بصنف من شاشة الربط */
+  const link = (DB().codeLinks || []).find((l) => String(l.t) === String(v.type) && String(l.sup) === String(v.sup) && String(l.m) === String(v.model));
+  return link ? (DB().products.find((x) => x.id === link.pid) || null) : null;
 }
 /* اسم كل رقم جنبه، وبيتحدّث مع كل خانة */
 function p3Names() {
@@ -411,7 +420,9 @@ function p3Hint() {
     return;
   }
   if (v.type && v.sup && v.model) {
-    h.innerHTML = '<span class="bad">الأرقام ' + esc(v.model + '/' + v.sup + '/' + v.type) + ' مش معروفة مع بعض — صحّح الرقم الغلط، والأرقام باقية زي ما هي</span>';
+    h.innerHTML = '<span class="bad">الأرقام ' + esc(v.type + '/' + v.sup + '/' + v.model) + ' مش مربوطة بصنف</span>' +
+      '<button class="btn sm gold" style="margin-inline-start:10px" data-act="p3-link">' + icon('scan') + 'اختار الصنف واربطه</button>' +
+      '<span class="dim"> — أو صحّح الرقم الغلط والأرقام باقية زي ما هي</span>';
   } else { h.innerHTML = ''; }
 }
 function clearScan() {
@@ -452,7 +463,8 @@ function p3Commit() {
   const p = p3Product();
   if (!p) {
     p3Hint();
-    toast('الكود ' + v.model + '/' + v.sup + '/' + v.type + ' مش موجود — راجع الرقم الغلط', 'bad');
+    toast('الأرقام ' + v.type + '/' + v.sup + '/' + v.model + ' مش مربوطة — اختار الصنف', 'warn');
+    if (typeof linkBarcodeModal === 'function') linkBarcodeModal('', { t: v.type, sup: v.sup, m: v.model });
     return;
   }
   clearScan();
@@ -561,7 +573,7 @@ function a4Print(which) {
   }
   if (which === 'drawer') {
     const from = repStart();
-    const rows = DB().branches.map((b) => { const d = drawerData(from, b.id); return [esc(b.name), String(d.n), money(d.cash), money(d.card), money(d.insta), (d.cashRet ? '-' + money(d.cashRet) : '0'), money(d.drawer)]; });
+    const rows = DB().branches.filter((b) => b.type !== 'warehouse').map((b) => { const d = drawerData(from, b.id); return [esc(b.name), String(d.n), money(d.cash), money(d.card), money(d.insta), (d.cashRet ? '-' + money(d.cashRet) : '0'), money(d.drawer)]; });
     const a = drawerData(from, 'all');
     a4Doc('درج النقدية — كل فرع لوحده', ['الفترة: ' + ((UI.repRange || 'today') === 'all' ? 'كل الفترات' : fmtDate(new Date(from)) + ' → النهاردة'), stamp],
       a4Table([{ h: 'الفرع' }, { h: 'فواتير', num: 1 }, { h: 'كاش', num: 1 }, { h: 'فيزا', num: 1 }, { h: 'إنستاباي', num: 1 }, { h: 'مرتجع كاش', num: 1 }, { h: 'المتوقع في الدرج', num: 1 }], rows,
@@ -608,7 +620,7 @@ function a4Print(which) {
   const all = DB().sales;
   const t = stats(all);
   const t2 = stats(salesOn(new Date(), null));
-  const byBranch = DB().branches.map((b) => { const s2 = all.filter((x) => x.branch === b.id); const st2 = stats(s2); return [esc(b.name), String(s2.length), money(st2.total)]; });
+  const byBranch = DB().branches.filter((b) => b.type !== 'warehouse').map((b) => { const s2 = all.filter((x) => x.branch === b.id); const st2 = stats(s2); return [esc(b.name), String(s2.length), money(st2.total)]; });
   const top = (() => {
     const m = {};
     all.forEach((x) => x.items.forEach((i) => { m[i.name] = m[i.name] || { q: 0, v: 0 }; m[i.name].q += i.qty; m[i.name].v += i.qty * i.price; }));
@@ -684,6 +696,8 @@ document.addEventListener('keydown', (e) => {
     e.preventDefault();
     const val = String(e.target.value || '').trim();
     if (p3 === 'type' && val.length >= 5) { scanCode(val); clearScan(); return; }  /* السكنر بيكتب الكود كله في أول خانة */
+    const all = p3Read();
+    if (all.type && all.sup && all.model) { p3Commit(); return; }
     if (p3 === 'model') { p3Commit(); return; }
     if (!val) return;
     p3Focus(p3 === 'type' ? 'sup' : 'model'); return;
@@ -865,6 +879,7 @@ document.addEventListener('click', (e) => {
     case 'link-size': { UI.link.size = t.dataset.size; openModal(linkBarcodeHTML(), 'wide'); break; }
     case 'link-save': { linkSave(); break; }
     case 'link-manual': { linkBarcodeModal(t.dataset.code || ''); break; }
+    case 'p3-link': { e.preventDefault(); const v = p3Read(); linkBarcodeModal('', { t: v.type, sup: v.sup, m: v.model }); break; }
     case 'old-label-photo': { const el = $('#old-label-file'); if (el) el.click(); break; }
     case 'pick-size': { e.preventDefault(); cartAdd(t.dataset.id, t.dataset.size, 1); closeModal(); toast(prodById(t.dataset.id).name + ' · ' + t.dataset.size); break; }
     case 'save-settings': saveSettings(); break;

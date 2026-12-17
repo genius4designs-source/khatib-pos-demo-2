@@ -310,10 +310,17 @@ function printLabels(pid) {
 /* ================= ربط باركود قديم بصنف =================
    لما السكنر يقرا كود مش موجود، بنفتح الشاشة دي: تختار الصنف (بالاسم أو بالتلات أرقام)
    وتختار المقاس، والكود يتسجل على المقاس ده — وبعدها نفس الباركود يبيع عادي. */
-function linkBarcodeModal(code) {
-  UI.link = { code: String(code || ''), q: '', pid: '', size: '', t: '', sup: '', model: '', err: '' };
+function linkBarcodeModal(code, groups) {
+  const g = groups || {};
+  UI.link = { code: String(code || ''), q: '', pid: '', size: '', t: String(g.t || ''), sup: String(g.sup || ''), model: String(g.m || ''), err: '' };
   openModal(linkBarcodeHTML(), 'wide');
-  setTimeout(() => { const el = $('#link-q'); if (el) el.focus(); }, 120);
+  /* المسار الأساسي: قائمة الأصناف قدامه على طول */
+  setTimeout(() => {
+    const el = $('#link-q');
+    if (el) { el.focus(); }
+    const list = document.querySelector('.link-list');
+    if (list && el) { try { el.scrollIntoView({ block: 'center' }); } catch (e) {} }
+  }, 140);
 }
 function linkBarcodeHTML() {
   const L = UI.link || { code: '', q: '', pid: '', size: '', t: '', sup: '', model: '' };
@@ -322,10 +329,15 @@ function linkBarcodeHTML() {
   const p = L.pid ? prodById(L.pid) : null;
   const nm = (kind, no) => (typeof lookupNameNo === 'function' ? lookupNameNo(kind, no) : '');
   const trip = (L.t && L.sup && L.model) ? (DB().products.find((x) => x.bc && String(x.bc.g1) === String(L.model) && String(x.bc.g2) === String(L.sup) && String(x.bc.g3) === String(L.t)) || null) : null;
-  return '<div class="modal-head"><h3>' + icon('scan') + 'الباركود ' + esc(L.code) + ' مش مربوط بصنف</h3>' +
+  const unknownTrip = (L.t && L.sup && L.model && !trip);
+  const head = L.code ? ('الباركود ' + esc(L.code) + ' مش مربوط بصنف') : ('الأرقام ' + esc((L.t || '?') + '/' + (L.sup || '?') + '/' + (L.model || '?')) + ' مش مربوطة بصنف');
+  return '<div class="modal-head"><h3>' + icon('scan') + head + '</h3>' +
       '<button class="x" data-act="close-modal">' + icon('x') + '</button></div>' +
     '<div class="modal-body">' +
-      '<div class="link-note">' + icon('alert') + 'اربطه بصنف موجود دلوقتي، وبعد كده نفس الباركود يشتغل في البيع عادي.</div>' +
+      '<div class="link-note' + (unknownTrip ? ' warn' : '') + '">' + icon(unknownTrip ? 'alert' : 'scan') +
+        (unknownTrip
+          ? 'الأرقام دي مش في الكتالوج — <b>اختار الصنف من القائمة تحت</b> وهيتربط بالأرقام دي في خطوة واحدة.'
+          : 'اربطه بصنف موجود دلوقتي، وبعد كده نفس الباركود يشتغل في البيع عادي.') + '</div>' +
       '<div class="link-grid">' +
         '<div>' +
           '<div class="link-lb">١ · دوّر على الصنف بالاسم أو الكود</div>' +
@@ -341,7 +353,7 @@ function linkBarcodeHTML() {
             '<input class="input" id="link-model" data-act="link-model" inputmode="numeric" placeholder="الموديل 716" value="' + esc(L.model || '') + '">' +
           '</div>' +
           '<div class="link-hint">' + (L.t && L.sup && L.model
-            ? (trip ? '<span class="ok">' + esc(trip.name) + ' — ' + esc(itemCode(trip)) + '</span>' : '<span class="bad">التلات أرقام دي مش معروفة</span>')
+            ? (trip ? '<span class="ok">' + esc(trip.name) + ' — ' + esc(itemCode(trip)) + '</span>' : '<span class="bad">مش في الكتالوج — اختار الصنف من القائمة فوق</span>')
             : '<span class="dim">النوع: ' + esc(nm('types', L.t) || '؟') + ' · المورد: ' + esc(nm('suppliers', L.sup) || '؟') + ' · الموديل: ' + esc(nm('models', L.model) || '؟') + '</span>') + '</div>' +
           (trip && !L.pid ? '<button class="btn sm gold" data-act="link-use-trip" data-id="' + trip.id + '">' + icon('check') + 'استخدم ' + esc(trip.name) + '</button>' : '') +
         '</div>' +
@@ -352,14 +364,28 @@ function linkBarcodeHTML() {
           '<b>' + esc(s.size) + '</b><small>' + esc(s.barcode) + '</small></button>').join('') + '</div></div>' : '') +
       (L.err ? '<div class="link-err">' + esc(L.err) + '</div>' : '') +
     '</div>' +
-    '<div class="modal-foot"><button class="btn gold" data-act="link-save"' + (p && L.size ? '' : ' disabled') + '>' + icon('check') + 'اربط الباركود بالصنف</button>' +
+    '<div class="modal-foot"><button class="btn gold" data-act="link-save"' + (p && (L.size || (L.t && L.sup && L.model)) ? '' : ' disabled') + '>' + icon('check') +
+      ((L.t && L.sup && L.model && !String(L.code || '').trim()) ? 'اربط الأرقام بالصنف' : 'اربط الباركود بالصنف') + '</button>' +
       '<button class="btn ghost" data-act="close-modal">إلغاء</button></div>';
 }
 function linkPick(id) { UI.link.pid = id; UI.link.size = ''; openModal(linkBarcodeHTML(), 'wide'); }
 function linkSave() {
   const L = UI.link || {};
   const p = L.pid ? prodById(L.pid) : null;
-  if (!p || !L.size) { toast('اختار الصنف والمقاس الأول', 'warn'); return; }
+  const trip = (L.t && L.sup && L.model);
+  if (!p) { toast('اختار الصنف من القائمة الأول', 'warn'); return; }
+  if (!L.size && !trip) { toast('اختار المقاس الأول', 'warn'); return; }
+  /* أرقام (نوع/مورد/موديل) → تتسجل كربط أرقام بالصنف، وتشتغل على طول في البيع */
+  if (trip && !String(L.code || '').trim()) {
+    DB().codeLinks = Array.isArray(DB().codeLinks) ? DB().codeLinks : [];
+    const ex = DB().codeLinks.find((x) => String(x.t) === String(L.t) && String(x.sup) === String(L.sup) && String(x.m) === String(L.model));
+    if (ex) ex.pid = p.id; else DB().codeLinks.push({ t: L.t, sup: L.sup, m: L.model, pid: p.id });
+    if (L.size) { const v0 = p.sizes.find((z) => z.size === L.size); if (v0) p.sizes = p.sizes; }
+    logAdd({ kind: 'link', pid: p.id, name: p.name, code: L.t + '/' + L.sup + '/' + L.model, note: 'ربط أرقام قديمة' });
+    Store.save(); closeModal(); render();
+    toast('اتربطت: ' + L.t + '/' + L.sup + '/' + L.model + ' → ' + p.name);
+    return;
+  }
   const v = p.sizes.find((s) => s.size === L.size);
   if (!v) { toast('المقاس مش موجود', 'bad'); return; }
   const code = String(L.code || '').trim();

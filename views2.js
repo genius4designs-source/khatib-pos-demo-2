@@ -256,6 +256,9 @@ function ownerHeat(today, hours, byBranch) {
     }).join('') + '</div>';
 }
 
+/* الفروع اللي بتبيع بس — المخزن مكان تخزين مش فرع بيع */
+function sellingBranches() { return (DB().branches || []).filter((b) => b.type !== 'warehouse'); }
+
 function reportsHTML(compact) {
   const now = new Date();
   const today = salesOn(now);
@@ -263,7 +266,7 @@ function reportsHTML(compact) {
   const t = stats(today), y = stats(yest);
   const dTotal = pctDelta(t.total, y.total);
   const low = DB().products.filter((p) => prodQty(p) <= p.low);
-  const byBranch = DB().branches.map((b) => ({ b, s: stats(today.filter((x) => x.branch === b.id)) }));
+  const byBranch = sellingBranches().map((b) => ({ b, s: stats(today.filter((x) => x.branch === b.id)) }));
   const maxBranch = Math.max(1, ...byBranch.map((x) => x.s.total));
   const hours = [];
   const hNow = now.getHours();
@@ -441,7 +444,7 @@ function drawerData(from, branch) {
 }
 function drawerPanel() {
   const from = repStart();
-  const rows = DB().branches.map((b) => {
+  const rows = sellingBranches().map((b) => {
     const d = drawerData(from, b.id);
     return '<tr><td>' + esc(b.name) + '</td><td class="num">' + d.n + '</td><td class="num">' + money(d.cash) + '</td>' +
       '<td class="num">' + money(d.card) + '</td><td class="num">' + money(d.insta) + '</td>' +
