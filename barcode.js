@@ -160,7 +160,8 @@ function label25HTML(it) {
       '<div class="l25-bar">' + anyBarcodeSVG(it.code) + '</div>' +
       code +
       '<div class="l25-prow"><span class="l25-plabel">Price:</span><span class="l25-price">' + Number(it.price || 0).toFixed(2) + '</span></div>' +
-      '<div class="l25-drow">' + star + oldp + desc + grade + size + '</div>' +
+      (oldp ? '<div class="l25-orow">' + oldp + '</div>' : '') +
+      '<div class="l25-drow">' + star + desc + grade + size + '</div>' +
     '</div>';
 }
 function buildLabel25Pages(items) {

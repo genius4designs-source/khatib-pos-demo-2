@@ -1295,3 +1295,15 @@ body.gate-open .app-clock{display:flex}
 .l25-desc{font-size:6.5pt; font-weight:600; overflow:hidden; text-overflow:ellipsis; flex:1; min-width:0; text-align:right}
 .l25-size{font-size:7.5pt; font-weight:800; direction:ltr; flex:none}
 .l25-cur{display:none}
+
+/* السعر القديم في سطر لوحده على اليمين، مشطوب */
+.l25-orow{text-align:right; direction:ltr; font-size:8pt; font-weight:700; line-height:1; white-space:nowrap; padding-inline-end:.6mm}
+.l25-orow .l25-old{text-decoration:line-through; text-decoration-thickness:1.1px; color:#111; font-size:8pt; font-weight:700}
+/* تظبيط الارتفاع بعد ما زاد سطر */
+.lbl25{gap:0}
+.l25-bar{height:6.9mm}
+.l25-bar svg{height:6.9mm !important}
+.l25-code{font-size:9pt; line-height:1.02}
+.l25-price{font-size:10pt}
+.l25-plabel{font-size:8pt}
+.l25-drow{margin-top:.15mm}
