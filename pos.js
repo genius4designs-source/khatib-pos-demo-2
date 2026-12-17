@@ -19,7 +19,8 @@ function cartAdd(pid, size, qty) {
   const v = p.sizes.find((s) => s.size === size) || p.sizes[0];
   if (!v) return;
   const inCart = sum(CART.filter((l) => l.barcode === v.barcode), (l) => l.qty);
-  if (inCart + (qty || 1) > v.qty) { toast('المخزون لا يكفي — المتاح ' + v.qty + ' قطعة', 'warn'); return; }
+  const avail = stockOf(v, UI.branch);
+  if (inCart + (qty || 1) > avail) { toast('المخزون في ' + branchName(UI.branch) + ' لا يكفي — المتاح ' + avail + ' قطعة', 'warn'); return; }
   const line = CART.find((l) => l.barcode === v.barcode);
   if (line) line.qty += qty || 1;
   else CART.push({ pid: p.id, name: p.name, cat: p.cat, size: v.size, barcode: v.barcode, price: p.price, qty: qty || 1, cost: p.cost });
@@ -29,7 +30,7 @@ function cartAdd(pid, size, qty) {
 function cartSetQty(i, q) {
   const l = CART[i]; if (!l) return;
   const p = prodById(l.pid); const v = variantOf(p, l.barcode);
-  const max = v ? v.qty : 0;
+  const max = v ? stockOf(v, UI.branch) : 0;
   if (q <= 0) { CART.splice(i, 1); }
   else if (q > max) { toast('المتاح في المخزون ' + max + ' فقط', 'warn'); l.qty = max; }
   else l.qty = q;
@@ -192,7 +193,7 @@ function checkout() {
     paid: pay === 'credit' ? 0 : t.total, credit: pay === 'credit' ? true : false,
     by: (typeof myName === 'function' ? myName() : ''), discOk: UI.discOk ? true : false, customerId: UI.custId || null,
   };
-  CART.forEach((l) => { const p = prodById(l.pid), v = variantOf(p, l.barcode); if (v) v.qty -= l.qty; });
+  CART.forEach((l) => { const p = prodById(l.pid), v = variantOf(p, l.barcode); if (v) addStock(v, UI.branch, -l.qty); });
   DB().sales.push(sale);
   Store.save();
   CART = []; UI.discount = 0; UI.cash = 0; UI.cartOpen = false; UI.discOk = false; UI.custId = null;

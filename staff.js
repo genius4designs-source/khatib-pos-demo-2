@@ -4,7 +4,7 @@ const ROLES = {
   cashier: { label: 'كاشير', rank: 1, desc: 'بيع ومخزون وعملاء — من غير خصم ولا تقارير ولا موردين' },
 };
 const PERMS = {
-  manager: ['pos', 'sales', 'returns', 'stock', 'code', 'suppliers', 'customers', 'alerts', 'reports', 'staff', 'settings', 'discount', 'cost', 'price'],
+  manager: ['pos', 'sales', 'returns', 'transfers', 'stock', 'code', 'suppliers', 'customers', 'alerts', 'reports', 'staff', 'settings', 'discount', 'cost', 'price'],
   cashier: ['pos', 'sales', 'stock', 'customers'],
 };
 function me() { return (DB().users || []).find((u) => u.id === UI.uid) || null; }

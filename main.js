@@ -41,6 +41,7 @@ const NAV = [
   ['pos', 'البيع', 'cart', 'pos'],
   ['sales', 'المبيعات', 'receipt', 'sales'],
   ['returns', 'المرتجعات', 'refresh', 'returns'],
+  ['transfers', 'التحويلات', 'refresh', 'transfers'],
   ['stock', 'المخزون', 'box', 'stock'],
   ['code', 'التكويد', 'scan', 'code'],
   ['suppliers', 'الموردين', 'bag', 'suppliers'],
@@ -50,7 +51,14 @@ const NAV = [
   ['staff', 'المستخدمين', 'users', 'staff'],
   ['settings', 'الإعدادات', 'gear', 'settings'],
 ];
-function navItems() { return NAV.filter((n) => !n[3] || can(n[3])); }
+const isWarehouse = () => { const b = (DB().branches || []).find((x) => x.id === UI.branch); return !!(b && b.type === 'warehouse'); };
+/* سياق المخزن: تكويد وموردين وطباعة وتوزيع — سياق الفرع: بيع ومرتجعات ومخزون وخزنة */
+const WH_VIEWS = ['code', 'suppliers', 'transfers', 'stock', 'reports', 'settings', 'staff', 'alerts'];
+const SHOP_VIEWS = ['pos', 'sales', 'returns', 'transfers', 'stock', 'customers', 'alerts', 'reports', 'settings', 'staff'];
+function navItems() {
+  const allow = isWarehouse() ? WH_VIEWS : SHOP_VIEWS;
+  return NAV.filter((n) => allow.indexOf(n[0]) > -1 && (!n[3] || can(n[3])));
+}
 const MOBILE_NAV = ['pos', 'stock', 'customers', 'reports'];
 function moreSheet() {
   const rest = navItems().filter((n) => MOBILE_NAV.indexOf(n[0]) === -1);
@@ -85,7 +93,7 @@ function renderShell() {
   const today = todayStats();
   $('#topbar').innerHTML =
     '<div><div class="tb-title">' + esc(viewTitle()) + '</div>' +
-      '<div class="tb-sub">' + esc(branchName(UI.branch)) + ' · النهاردة (كل الفروع) ' + today.n + ' فاتورة · ' + egp(today.total) + '</div></div>' +
+      '<div class="tb-sub"><span class="ctx-chip">' + (isWarehouse() ? 'سياق المخزن — تكويد وموردين وطباعة' : 'سياق فرع — بيع ومخزون') + '</span> ' + esc(branchName(UI.branch)) + ' · النهاردة (كل الفروع) ' + today.n + ' فاتورة · ' + egp(today.total) + '</div></div>' +
     '<span class="tb-sp"></span>' +
     '<span class="chip" id="offlineChip">' + icon('wifi') + (navigator.onLine ? 'متصل' : 'أوفلاين') + '</span>' +
     '<span class="tb-clock" id="clock">' + fmtTime(new Date()) + '</span>' +
@@ -100,13 +108,15 @@ function renderShell() {
 function render() {
   if (!UI.session) { renderGate(); return; }
   if (!UI.uid) { renderLogin(); return; }
-  if (UI.view === 'receive' || UI.view === 'photoin' ? !can('suppliers') : !can(UI.view)) UI.view = 'pos';
+  const allowed = navItems().map((n) => n[0]).concat(['receive', 'photoin']);
+  if (allowed.indexOf(UI.view) === -1 || (UI.view !== 'receive' && UI.view !== 'photoin' && !can(UI.view))) UI.view = isWarehouse() ? 'code' : 'pos';
   renderShell();
   const v = UI.view;
   const view = $('#view');
   if (v === 'pos') view.innerHTML = renderPos();
   else if (v === 'sales') view.innerHTML = renderSales();
   else if (v === 'returns') view.innerHTML = renderReturns();
+  else if (v === 'transfers') view.innerHTML = renderTransfers();
   else if (v === 'stock') view.innerHTML = renderStock();
   else if (v === 'code') view.innerHTML = renderCode();
   else if (v === 'suppliers') view.innerHTML = renderSuppliers();
@@ -337,6 +347,13 @@ function a4Print(which) {
     a4Doc('تقرير المخزون', ['الفرع: ' + branchName(UI.branch), 'الأصناف: ' + ps.length, stamp],
       a4Table([{ h: 'الصنف' }, { h: 'الفئة' }, { h: 'اللون' }, { h: 'القطع', num: 1 }, { h: 'السعر', num: 1 }, { h: 'قيمة المخزون', num: 1 }], rows,
         ['الإجمالي', '', '', String(sum(ps, (p) => sum(p.sizes, (s) => s.qty))), '', money(sum(ps, (p) => p.price * sum(p.sizes, (s) => s.qty)))]));
+    return;
+  }
+  if (which === 'transfers') {
+    const list = transfersList();
+    a4Doc('تقرير التحويلات', ['عدد التحويلات: ' + list.length, 'القطع: ' + money(sum(list.filter((x) => x.status !== 'cancelled'), transferPieces)), stamp],
+      a4Table([{ h: 'التحويل' }, { h: 'التاريخ' }, { h: 'من' }, { h: 'إلى' }, { h: 'القطع', num: 1 }, { h: 'الحالة' }],
+        list.map((x) => [esc(x.no), fmtDT(new Date(x.ts)), esc(locName(x.from)), esc(locName(x.to)), String(transferPieces(x)), x.status === 'cancelled' ? 'ملغي' : 'مرحّل'])));
     return;
   }
   if (which === 'returns') {

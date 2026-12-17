@@ -164,7 +164,7 @@ function retDo() {
   /* القطعة بترجع للمخزون */
   lines.forEach((l) => {
     const p = prodById(l.pid); const v = p ? variantOf(p, l.barcode) : null;
-    if (v) v.qty += l.qty;
+    if (v) addStock(v, s.branch, l.qty);
   });
   DB().returns.push(ret);
   Store.save();
