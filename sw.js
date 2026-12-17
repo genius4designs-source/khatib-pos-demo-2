@@ -1,11 +1,11 @@
 /* service worker: التطبيق يشتغل أوفلاين ويتثبّت على لابتوب الفرع */
-const CACHE = 'khatib-v1';
+const CACHE = 'khatib-v2';
 const ASSETS = [
   './', './index.html', './styles.css', './fonts.css', './manifest.webmanifest',
-  './core2.js', './barcode.js', './product-images.js', './photos.js', './scan-image.js',
-  './pos.js', './views2.js', './coding.js', './returns.js', './transfers.js',
+  './core.js', './barcode.js', './product-images.js', './photos.js', './scan-image.js',
+  './pos.js', './views.js', './coding.js', './returns.js', './transfers.js',
   './suppliers.js', './customers.js', './accounts.js', './staff.js', './main.js',
-  './gate-default.jpg', './icon-192.png', './icon-512.png', './apple-touch-icon.png'
+  './gate-default.jpg', './decode128.js', './icon-192.png', './icon-512.png', './apple-touch-icon.png'
 ];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS).catch(() => {})).then(() => self.skipWaiting()));

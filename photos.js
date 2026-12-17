@@ -54,7 +54,7 @@ async function loadPhotos() {
     Object.keys(all).forEach((k) => { PHOTOS[k] = all[k]; });
   } catch (e) { console.warn('photos unavailable:', e && e.message); }
 }
-const photoOf = (id) => PHOTOS[id] || '';
+const photoOf = (id) => PHOTOS[id] || (typeof PRODUCT_IMG !== 'undefined' && PRODUCT_IMG[id]) || '';
 function savePhoto(id, dataURL) {
   PHOTOS[id] = dataURL;
   PhotoStore.put(id, dataURL).catch(() => toast('مش قادر أحفظ الصورة على الجهاز', 'bad'));

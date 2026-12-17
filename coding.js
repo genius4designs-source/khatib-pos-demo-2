@@ -104,7 +104,13 @@ function renderCode() {
           '<input id="im-file" type="file" accept=".csv,.txt,text/csv" hidden>' +
           '<label class="btn gold" for="im-file">' + icon('download') + 'اختيار ملف الأكواد</label>' +
           '<button class="btn" data-act="im-template">' + icon('receipt') + 'تنزيل قالب CSV</button>' +
+          '<input id="old-label-file" type="file" accept="image/*" capture="environment" hidden>' +
+          '<button class="btn" data-act="old-label-photo" title="صوّر الملصق القديم والبرنامج يقرا الباركود منه">' + icon('image') + 'صوّر الملصق</button>' +
+          '<button class="btn ghost" data-act="link-manual" data-code="" title="لو الصورة مش واضحة: اكتب الباركود واربطه بنفسك">' + icon('scan') + 'اربط باركود</button>' +
         '</div>' +
+        '<div class="dim" style="font-size:11.5px;line-height:1.7;margin-bottom:8px">' +
+          ((UI.oldLabel && UI.oldLabel.msg) ? '<span style="color:var(--warn);font-weight:700">' + esc(UI.oldLabel.msg) + '</span><br>' : '') +
+          '«صوّر الملصق» بيقرا الباركود من الصورة (Code 128) ويكوّد على طول. لو الصورة مش واضحة، «اربط باركود» تكتب الأرقام مرة واحدة وتتربط بالصنف وتفضل محفوظة. الاسم والسعر والمقاس مش بيتقروا من الصورة.</div>' +
         (imp ? '<div class="imp-res ' + (imp.ok ? 'ok' : 'bad') + '">اتظبط <b>' + imp.ok + '</b> كود' +
           (imp.dup ? ' · مكرر <b>' + imp.dup + '</b>' : '') + (imp.miss ? ' · مش لاقي الصنف <b>' + imp.miss + '</b>' : '') +
           (imp.bad ? ' · كود غلط <b>' + imp.bad + '</b>' : '') +

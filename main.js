@@ -650,10 +650,23 @@ function scanCode(code) {
     toast(pv.name + ' · ' + v.size);
     return;
   }
-  /* ٣) أرقام ملزوقة (3107716 أو 716/107/3) */
+  /* ٣) باركود قديم متربوط قبل كده بصنف */
+  const alt = DB().products.find((x) => (x.alts || []).some((a) => String(a.barcode) === code));
+  if (alt) {
+    const a = (alt.alts || []).find((z) => String(z.barcode) === code);
+    const v = alt.sizes.find((z) => z.size === (a && a.size));
+    if (v) {
+      if (stockOf(v, UI.branch) <= 0) { toast(alt.name + ' — المقاس ' + v.size + ' خلص في ' + branchName(UI.branch), 'warn'); clearScan(); return; }
+      cartAdd(alt.id, v.size, 1); toast(alt.name + ' · ' + v.size); return;
+    }
+  }
+  /* ٤) أرقام ملزوقة (3107716 أو 716/107/3) */
   const typed = resolveTypedCode(code);
   if (typed) { clearScan(); pickSizeFor(typed); return; }
-  toast('الكود ' + code + ' مش موجود — راجع التلات أرقام', 'bad');
+  /* ٥) مش موجود؟ ما نقفلش الباب: نربطه بصنف دلوقتي */
+  clearScan();
+  if (typeof linkBarcodeModal === 'function') linkBarcodeModal(code);
+  else toast('الكود ' + code + ' مش موجود', 'bad');
 }
 
 /* keyboard-wedge scanner: fast keystroke burst ending with Enter */
@@ -846,6 +859,12 @@ document.addEventListener('click', (e) => {
     case 'a4': { e.preventDefault(); a4Print(t.dataset.w); break; }
     case 'rep-range': { UI.repRange = t.dataset.r; render(); break; }
     case 'fullscreen': { e.preventDefault(); toggleFullscreen(); break; }
+    case 'link-pick': { linkPick(id); break; }
+    case 'link-use-trip': { UI.link.pid = id; UI.link.size = ''; openModal(linkBarcodeHTML(), 'wide'); break; }
+    case 'link-size': { UI.link.size = t.dataset.size; openModal(linkBarcodeHTML(), 'wide'); break; }
+    case 'link-save': { linkSave(); break; }
+    case 'link-manual': { linkBarcodeModal(t.dataset.code || ''); break; }
+    case 'old-label-photo': { const el = $('#old-label-file'); if (el) el.click(); break; }
     case 'pick-size': { e.preventDefault(); cartAdd(t.dataset.id, t.dataset.size, 1); closeModal(); toast(prodById(t.dataset.id).name + ' · ' + t.dataset.size); break; }
     case 'save-settings': saveSettings(); break;
     case 'print-test': printTest(); break;
@@ -963,6 +982,24 @@ async function doRestore() {
   CART = []; UI.discount = 0; UI.cash = 0;
   closeModal(); UI.view = 'pos'; render();
   toast('اترجعت النسخة: ' + p.db.products.length + ' صنف · ' + p.db.sales.length + ' فاتورة · ' + Object.keys(photos).length + ' صورة', 'ok');
+}
+
+/* نتيجة قراءة الصورة: بنملا التلات خانات ونوضّح كل رقم إيه بالظبط */
+function applyScannedCode(text) {
+  const g = (typeof code128Groups === 'function') ? code128Groups(text) : null;
+  if (!g) { toast('الكود اللي في الصورة مش تلات أرقام (' + text + ') — اربطه بنفسك', 'warn'); if (typeof linkBarcodeModal === 'function') linkBarcodeModal(String(text || '')); return; }
+  const firstIsType = (DB().types || []).some((t) => String(t.no) === String(g[0]));
+  const t = firstIsType ? g[0] : g[2], sup = g[1], m = firstIsType ? g[2] : g[0];
+  if (UI.view !== 'pos') { UI.view = 'pos'; render(); }
+  p3Set('type', t); p3Set('sup', sup); p3Set('model', m);
+  p3Names(); p3Hint();
+  const p = p3Product();
+  if (p) toast('اتقرا من الصورة: ' + itemCode(p) + ' — ' + p.name + ' · ' + money(p.price) + ' ج.م');
+  else toast('اتقرا من الصورة: ' + t + '/' + sup + ' /' + m + ' — الأرقام مش مربوطة بصنف', 'warn');
+}
+
+function oldLabelReason(r) {
+  return ({ 'not-found': 'مفيش باركود واضح في الصورة', 'no-table': 'الجدول مش محمّل', 'no-decoder': 'قارئ الصور لسه مش متحمّل', 'error': 'حصل خطأ في القراءة' })[r] || 'الصورة مش واضحة كفاية';
 }
 
 /* ساعة وتاريخ على كل شاشة — من شاشة الفرع للدخول للبيع */
