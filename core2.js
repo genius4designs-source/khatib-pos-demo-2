@@ -335,7 +335,7 @@ function migrate(d) {
     (d.suppliers || []).forEach((sp) => {
       if (!sp) return;
       if (String(sp.no) === '107') sp.no = '201';
-      if (!sp.name || sp.name === 'مصنع النور للعبايات') { sp.name = 'مورد تجريبي للأقمشة'; sp.phone = '0100 000 0000'; sp.notes = 'مورد وهمي — بيانات ديمو'; }
+      if (String(sp.no) === '107') { sp.no = '201'; sp.name = 'مورد تجريبي للأقمشة'; sp.phone = '0100 000 0000'; sp.notes = 'مورد وهمي — بيانات ديمو'; }
     });
     (d.products || []).forEach((p) => {
       if (!p || !p.bc) return;
