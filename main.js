@@ -990,7 +990,10 @@ function handleOldLabel(files) {
   const img = new Image();
   img.onload = () => {
     let res = { ok: false, reason: 'no-decoder' };
-    try { if (typeof decodeCode128 === 'function') res = decodeCode128(img); } catch (er) { res = { ok: false, reason: 'error' }; }
+    try {
+      if (typeof decodeLabelPhoto2 === 'function') res = decodeLabelPhoto2(img);
+      else if (typeof decodeCode128 === 'function') res = decodeCode128(img);
+    } catch (er) { res = { ok: false, reason: 'error' }; }
     URL.revokeObjectURL(img.src);
     if (res && res.ok && res.text) applyScannedCode(res.text);
     else {

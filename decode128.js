@@ -124,7 +124,9 @@ function c128DecodeRuns(runs, C128, thr) {
           else text += String.fromCharCode(v < 64 ? v + 32 : v - 64);
         }
       }
-      if (text) return { text: text, stopAt: stopAt, err: lastErr };
+      /* حماية من القراءة الغلط: لازم ٥ حروف على الأقل وفيها رقمين */
+      const digits = (text.match(/[0-9]/g) || []).length;
+      if (text && text.length >= 5 && digits >= 2) return { text: text, stopAt: stopAt, err: lastErr };
     }
   }
   return null;
@@ -161,4 +163,174 @@ function code128Groups(text) {
   const parts = String(text || '').split(/[^0-9]+/).filter(Boolean);
   if (parts.length !== 3) return null;
   return parts;
+}
+
+/* ---------- تحديد منطقة الباركود وتكبيرها قبل القراءة ----------
+   الصور من الموبايل بيبقى الملصق فيها صغير ومايل، فبنلاقي أكتر منطقة فيها
+   تغيّر سريع (البارات) ونقصها ونكبّرها ٤ مرات ونعيد القراءة جواها بس. */
+function c128Region(g, w, h, thr) {
+  /* تغيّرات أفقية (سكان أفقي) وتغيّرات رأسية (سكان رأسي) — الباركود ممكن يكون مايل ٩٠° */
+  const sh = new Int32Array(h), sv = new Int32Array(w);
+  for (let y = 0; y < h; y++) {
+    let c = 0, prev = g[y * w] > thr;
+    for (let x = 1; x < w; x++) { const b = g[y * w + x] > thr; if (b !== prev) { c++; prev = b; } }
+    sh[y] = c;
+  }
+  for (let x = 0; x < w; x++) {
+    let c = 0, prev = g[x] > thr;
+    for (let y = 1; y < h; y++) { const b = g[y * w + x] > thr; if (b !== prev) { c++; prev = b; } }
+    sv[x] = c;
+  }
+  let mxH = 0, mxV = 0;
+  for (let y = 0; y < h; y++) if (sh[y] > mxH) mxH = sh[y];
+  for (let x = 0; x < w; x++) if (sv[x] > mxV) mxV = sv[x];
+  /* نختار الاتجاه اللي فيه ذروة أوضح */
+  const useH = (mxH / Math.max(1, h)) >= (mxV / Math.max(1, w));
+  const score = useH ? sh : sv;
+  const along = useH ? h : w;              /* المحور اللي فيه الباند */
+  const across = useH ? w : h;             /* المحور التاني */
+  let mx = 0; for (let i = 0; i < along; i++) if (score[i] > mx) mx = score[i];
+  if (mx < 8) return null;
+  let bs = -1, bl = 0, cur = -1;
+  for (let i = 0; i < along; i++) {
+    const on = score[i] > mx * 0.45;
+    if (on) { if (cur < 0) cur = i; }
+    else if (cur >= 0) { if (i - cur > bl) { bl = i - cur; bs = cur; } cur = -1; }
+  }
+  if (cur >= 0 && along - cur > bl) { bl = along - cur; bs = cur; }
+  if (bl < 6) return null;
+  /* المدى على المحور التاني: الأعمدة/الصفوف اللي فيها خليط أسود وأبيض */
+  const frac = new Float32Array(across);
+  for (let a = 0; a < across; a++) {
+    let dark = 0;
+    for (let i = bs; i < bs + bl; i++) {
+      const v = useH ? g[i * w + a] : g[a * w + i];
+      if (v <= thr) dark++;
+    }
+    frac[a] = dark / bl;
+  }
+  let cs = -1, cl = 0, cc = -1;
+  for (let a = 0; a < across; a++) {
+    const mixed = frac[a] > 0.05 && frac[a] < 0.95;
+    if (mixed) { if (cc < 0) cc = a; }
+    else if (cc >= 0) { if (a - cc > cl) { cl = a - cc; cs = cc; } cc = -1; }
+  }
+  if (cc >= 0 && across - cc > cl) { cl = across - cc; cs = cc; }
+  if (cl < 20) return null;
+  const pad = 3;
+  if (useH) return { x: Math.max(0, cs - pad), y: Math.max(0, bs - pad), w: Math.min(w - Math.max(0, cs - pad), cl + pad * 2), h: Math.min(h - Math.max(0, bs - pad), bl + pad * 2) };
+  return { x: Math.max(0, bs - pad), y: Math.max(0, cs - pad), w: Math.min(w - Math.max(0, bs - pad), bl + pad * 2), h: Math.min(h - Math.max(0, cs - pad), cl + pad * 2) };
+}
+/* نسخة مكبّرة من منطقة معيّنة */
+function c128Zoom(img, reg, scale) {
+  const c = document.createElement('canvas');
+  c.width = Math.round(reg.w * scale); c.height = Math.round(reg.h * scale);
+  const x = c.getContext('2d');
+  x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
+  const src = document.createElement('canvas');
+  src.width = img.naturalWidth || img.width; src.height = img.naturalHeight || img.height;
+  src.getContext('2d').drawImage(img, 0, 0);
+  x.drawImage(src, reg.x, reg.y, reg.w, reg.h, 0, 0, c.width, c.height);
+  return c;
+}
+/* قراءة على منطقة مكبّرة بزوايا أدق */
+function decodeCode128Region(img, scale) {
+  const C = (typeof C128 !== 'undefined') ? C128 : null;
+  if (!C) return null;
+  const { ctx, w, h } = c128Canvas(img);
+  const g = c128Gray(ctx, w, h);
+  const thr = c128Otsu(g);
+  const reg = c128Region(g, w, h, thr);
+  if (!reg) return null;
+  const zoom = c128Zoom(img, reg, scale || 4);
+  const g2 = c128Gray(zoom.getContext('2d'), zoom.width, zoom.height);
+  const thr2 = c128Otsu(g2);
+  for (const d of [0, -1, 1, -2, 2, -3, 3, -4, 4, -6, 6, 90, 89, 91, 88, 92]) {
+    const ang = d * Math.PI / 180;
+    for (let y = Math.round(zoom.height * 0.2); y < zoom.height * 0.85; y += Math.max(2, Math.round(zoom.height / 40))) {
+      const bits = c128Line(g2, zoom.width, zoom.height, zoom.width / 2, y, ang);
+      if (!bits) continue;
+      const r = c128DecodeRuns(c128Runs(bits, thr2), C, thr2);
+      if (r) return { ok: true, text: r.text, region: reg, scale: scale || 4, angle: d };
+    }
+  }
+  return { ok: false, region: reg };
+}
+/* الدالة اللي بتستخدمها الواجهة: الصورة كاملة، ولو فشلت → منطقة مكبّرة */
+function decodeLabelPhoto(img) {
+  const a = decodeCode128(img);
+  if (a && a.ok) return a;
+  for (const sc of [4, 3, 6]) {
+    const b = decodeCode128Region(img, sc);
+    if (b && b.ok) return { ok: true, text: b.text, via: 'region', scale: b.scale, angle: b.angle, region: b.region };
+  }
+  return { ok: false, reason: 'not-found' };
+}
+
+/* ---------- مرشّحات لمنطقة الباركود: أكتر من باند، بالاتجاهين ---------- */
+function c128Candidates(g, w, h, thr) {
+  const sh = new Int32Array(h), sv = new Int32Array(w);
+  for (let y = 0; y < h; y++) { let c = 0, prev = g[y * w] > thr; for (let x = 1; x < w; x++) { const b = g[y * w + x] > thr; if (b !== prev) { c++; prev = b; } } sh[y] = c; }
+  for (let x = 0; x < w; x++) { let c = 0, prev = g[x] > thr; for (let y = 1; y < h; y++) { const b = g[y * w + x] > thr; if (b !== prev) { c++; prev = b; } } sv[x] = c; }
+  const out = [];
+  const bands = (score, along, useH) => {
+    let mx = 0; for (let i = 0; i < along; i++) if (score[i] > mx) mx = score[i];
+    if (mx < 6) return;
+    let cur = -1;
+    const push = (s, e) => {
+      const bl = e - s; if (bl < 5) return;
+      const across = useH ? w : h;
+      const frac = new Float32Array(across);
+      for (let a = 0; a < across; a++) { let dark = 0; for (let i = s; i < e; i++) { const v = useH ? g[i * w + a] : g[a * w + i]; if (v <= thr) dark++; } frac[a] = dark / bl; }
+      let cs = -1, cl = 0, cc = -1;
+      for (let a = 0; a < across; a++) {
+        const mixed = frac[a] > 0.04 && frac[a] < 0.96;
+        if (mixed) { if (cc < 0) cc = a; }
+        else if (cc >= 0) { if (a - cc > cl) { cl = a - cc; cs = cc; } cc = -1; }
+      }
+      if (cc >= 0 && across - cc > cl) { cl = across - cc; cs = cc; }
+      if (cl < 18) return;
+      const pad = 4;
+      if (useH) out.push({ x: Math.max(0, cs - pad), y: Math.max(0, s - pad), w: Math.min(w - Math.max(0, cs - pad), cl + pad * 2), h: Math.min(h - Math.max(0, s - pad), bl + pad * 2), score: mx });
+      else out.push({ x: Math.max(0, s - pad), y: Math.max(0, cs - pad), w: Math.min(w - Math.max(0, s - pad), bl + pad * 2), h: Math.min(h - Math.max(0, cs - pad), cl + pad * 2), score: mx });
+    };
+    for (let i = 0; i < along; i++) {
+      const on = score[i] > mx * 0.35;
+      if (on && cur < 0) cur = i;
+      if (!on && cur >= 0) { push(cur, i); cur = -1; }
+    }
+    if (cur >= 0) push(cur, along);
+  };
+  bands(sh, h, true);
+  bands(sv, w, false);
+  /* الأكبر مساحة الأول */
+  out.sort((a, b) => (b.w * b.h) - (a.w * a.h));
+  return out.slice(0, 8);
+}
+function decodeLabelPhoto2(img) {
+  const C = (typeof C128 !== 'undefined') ? C128 : null;
+  if (!C) return { ok: false, reason: 'no-table' };
+  const first = decodeCode128(img);
+  if (first && first.ok) return first;
+  const { ctx, w, h } = c128Canvas(img);
+  const g = c128Gray(ctx, w, h);
+  const thr = c128Otsu(g);
+  const cands = c128Candidates(g, w, h, thr);
+  for (const reg of cands) {
+    for (const sc of [4, 3, 6, 8]) {
+      const zoom = c128Zoom(img, reg, sc);
+      const g2 = c128Gray(zoom.getContext('2d'), zoom.width, zoom.height);
+      const thr2 = c128Otsu(g2);
+      for (const d of [0, 90, -1, 1, 89, 91, -2, 2, 88, 92, -3, 3, -4, 4, -6, 6]) {
+        const ang = d * Math.PI / 180;
+        for (let y = Math.round(zoom.height * 0.15); y < zoom.height * 0.9; y += Math.max(2, Math.round(zoom.height / 30))) {
+          const bits = c128Line(g2, zoom.width, zoom.height, zoom.width / 2, y, ang);
+          if (!bits) continue;
+          const r = c128DecodeRuns(c128Runs(bits, thr2), C, thr2);
+          if (r) return { ok: true, text: r.text, via: 'region', scale: sc, angle: d, region: reg };
+        }
+      }
+    }
+  }
+  return { ok: false, reason: 'not-found', candidates: cands.length };
 }
