@@ -1333,3 +1333,15 @@ body.gate-open .app-clock{display:flex}
   .roll-run{width:50mm !important; margin:0 !important; padding:0 !important}
   .roll-run .lbl25{box-shadow:none !important}
 }
+
+/* ===== موبايل: العنوان كامل في الشريط العلوي + أهداف لمس أكبر ===== */
+@media (max-width:760px){
+  .topbar{gap:4px; padding:8px 10px}
+  .topbar>div:first-child{flex:1 1 auto; min-width:0}
+  .tb-title{font-size:15px; letter-spacing:0}
+  .topbar .btn.sm{padding:0 8px; font-size:11.5px; gap:4px}
+  .topbar .user-chip .role-tag{display:none}
+  .rail-btn{min-height:46px}
+  .lk-del{min-width:34px; min-height:34px; font-size:18px; line-height:1}
+  .more-item{min-height:52px}
+}
