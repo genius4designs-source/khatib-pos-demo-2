@@ -50,27 +50,11 @@ function lookupPanel() {
 }
 
 /* ---------- الشاشة ---------- */
-/* أرقام شبكة الورقة — بتظهر في الشاشة زي ما هي */
-function gridInfoText(key) {
-  const s = LABEL_SIZES[key] || LABEL_SIZES['38x25'];
-  const g = sheetGrid(s.w, s.h, sheetMarginMM(), sheetGapMM());
-  return g.per + ' ملصق (' + g.cols + ' أعمدة × ' + g.rows + ' صف)';
-}
-function sheetNumbersText(key) {
-  const s = LABEL_SIZES[key] || LABEL_SIZES['38x25'];
-  const g = sheetGrid(s.w, s.h, sheetMarginMM(), sheetGapMM());
-  return 'خانة الليبل ' + s.w + ' × ' + s.h + ' مم · هامش ' + g.mx + ' مم · فاصل ' + g.gx + ' مم · ' +
-    'الورقة 210 × 297 مم · الشبكة بتاخد ' + g.usedW + ' × ' + g.usedH + ' مم (آخر صف بينتهي عند ' + g.bottom + ' مم)';
-}
-
 function renderCode() {
   const st = codeStats();
   const prods = DB().products;
   const pid = UI.cdProd && prodById(UI.cdProd) ? UI.cdProd : ((prods[18] || prods[0]) || {}).id;
   const p = prodById(pid);
-  const key = UI.sheetKey || '38x25';
-  const opts = labelPageOptions(key);
-  const per = UI.sheetPer || opts[0].per;
   const copies = UI.sheetCopies || 1;
   const only = UI.sheetOnly !== false;
   const sample = (p && itemCode(p)) || '716/107/3';
@@ -150,26 +134,22 @@ function renderCode() {
         '<span class="dim" style="font-size:12px">' + (st.noCode ? 'باقي ' + st.noCode + ' مقاس' : 'مفيش ناقص') + '</span></div>' +
       '</div>' +
 
-      '<div class="panel"><div class="panel-head"><h3>' + icon('print') + 'طباعة ملصقات</h3></div>' +
+      '<div class="panel"><div class="panel-head"><h3>' + icon('print') + 'طباعة على الرول</h3>' +
+        '<span class="chip gold">٥٠ مم × طول مستمر</span></div>' +
         '<div class="form-grid">' +
           '<div class="field"><label>الصنف</label><select class="input" id="sheet-prod">' +
             '<option value="all"' + ((UI.sheetScope || 'all') === 'all' ? ' selected' : '') + '>كل الأصناف</option>' + prods.map((x) => '<option value="' + x.id + '"' + (UI.sheetScope === x.id ? ' selected' : '') + '>' + esc(x.name) + '</option>').join('') + '</select></div>' +
-          '<div class="field"><label>مقاس الملصق</label><select class="input" id="sheet-size">' +
-            Object.keys(LABEL_SIZES).map((k) => '<option value="' + k + '"' + (k === key ? ' selected' : '') + '>' + LABEL_SIZES[k].label + '</option>').join('') + '</select></div>' +
-          '<div class="field"><label>هامش الورقة (مم)</label><input class="input" id="sheet-margin" type="text" inputmode="decimal" data-num="1" value="' + sheetMarginMM() + '"></div>' +
-          '<div class="field"><label>الفاصل بين الملصقات (مم)</label><input class="input" id="sheet-gap" type="text" inputmode="decimal" data-num="1" value="' + sheetGapMM() + '"></div>' +
-          '<div class="field"><label>عدد الملصقات في الصفحة</label><div class="input ro" id="sheet-grid-info" style="display:flex;align-items:center">' + gridInfoText(key) + '</div></div>' +
           '<div class="field"><label>نسخ لكل مقاس</label><input class="input" id="sheet-copies" type="text" inputmode="decimal" data-num="1" value="' + copies + '"></div>' +
           '<div class="field full"><label class="chk"><input type="checkbox" id="sheet-only"' + (only ? ' checked' : '') + '> اطبع اللي لسه ما اتطبعش بس</label></div>' +
         '</div>' +
-        '<div style="display:flex;gap:10px;align-items:center;margin-top:12px"><button class="btn gold" data-act="sheet-print">' + icon('print') + 'طباعة</button>' +
-        '<span class="dim" style="font-size:12px">ورق استيكر A4 — من غير هوامش، والليبلات بتبدأ من أول الصفحة</span></div>' +
-        '<div class="dim" style="font-size:11.5px;margin-top:6px">' + sheetNumbersText(key) + '</div>' +
-        '<div class="sheet-prev"><div class="prev-wrap" style="--lw:' + LABEL_SIZES[key].w + 'mm;--lh:' + LABEL_SIZES[key].h + 'mm">' +
-          sheetLabelHTML({ name: p ? p.name : 'اسم الصنف', desc: p ? (p.desc || p.name) : 'اسم الصنف', grade: p ? (p.grade || '') : '',
+        '<div style="display:flex;gap:10px;align-items:center;margin-top:12px"><button class="btn gold" data-act="sheet-print">' + icon('print') + 'طباعة الدفعة على الرول</button>' +
+        '<span class="dim" style="font-size:12px">رول ٥٠ مم — الليبل ٥٠ × ٢٥ مم ورا بعضه، من غير أي ورقة أو هوامش</span></div>' +
+        '<div class="dim" style="font-size:11.5px;margin-top:6px">كل ليبل بيطلع بنفس قالب الملصق الواحد بالحرف — السعرين، والمشطوب على اليمين، والنجمة والمقاس.</div>' +
+        '<div class="sheet-prev"><div class="prev-wrap" style="--lw:50mm;--lh:25mm">' +
+          label25HTML({ name: p ? p.name : 'اسم الصنف', desc: p ? (p.desc || p.name) : 'اسم الصنف', grade: p ? (p.grade || '') : '',
             modelNo: p && p.bc ? (p.bc.g1 || '') : '', showNo: (DB().settings || {}).labelShowModelNo !== false,
             head: labelHead(), size: p ? p.sizes[0].size : 'M', price: p ? p.price : 1250, priceOld: p ? (p.priceOld || 0) : 0,
-            code: sample, groups: p ? groupsText(p, p.sizes[0]) : '716/107/3' }, LABEL_SIZES[key].w, LABEL_SIZES[key].h) +
+            code: sample, groups: p ? groupsText(p, p.sizes[0]) : '716/107/3' }) +
         '</div></div>' +
       '</div>' +
     '</div>' +
@@ -281,12 +261,9 @@ function doPrintSheet() {
     });
   });
   if (!items.length) { toast('مفيش مقاسات مطابقة للطباعة', 'warn'); return; }
-  const key = ($('#sheet-size') && $('#sheet-size').value) || UI.sheetKey || '38x25';
-  const g = sheetGrid(LABEL_SIZES[key].w, LABEL_SIZES[key].h, sheetMarginMM(), sheetGapMM());
-  const per = g.per;
-  printSheetHTML(buildLabelSheetHTML(items, key, per));
+  printRoll(items);
   Store.save();
-  toast('بيتطبع ' + items.length + ' ملصق');
+  toast('بيتطبع ' + items.length + ' ملصق على الرول');
   setTimeout(render, 400);
 }
 
@@ -367,7 +344,7 @@ function batchTotal() {
   const p = prodById(UI.cdProd) || DB().products[18] || DB().products[0];
   let n = 0;
   (p ? p.sizes : []).forEach((v, i) => { const f = $('#bq-' + i); n += Math.max(0, Number((f || {}).value || 0)); });
-  el.textContent = 'الإجمالي: ' + n + ' ملصق' + (n ? ' — على ' + n + ' صفحة على الرول' : '');
+  el.textContent = 'الإجمالي: ' + n + ' ملصق' + (n ? ' — ورا بعضه على الرول (' + n * 25 + ' مم)' : '');
 }
 
 /* ---------- أحداث الشاشة ---------- */
@@ -390,13 +367,6 @@ document.addEventListener('change', (e) => {
   if (id === 'im-file') { const f = e.target.files && e.target.files[0]; if (f) handleImportFile(f); }
   else if (id === 'code-prod') { UI.cdProd = e.target.value; render(); const f = $('#code-val'); if (f) f.focus(); }
   else if (id === 'sheet-prod') { UI.sheetScope = e.target.value; }
-  else if (id === 'sheet-size') { UI.sheetKey = e.target.value; UI.sheetPer = 0; render(); }
-  else if (id === 'sheet-per') { UI.sheetPer = Number(e.target.value); render(); }
-  else if (id === 'sheet-margin' || id === 'sheet-gap') {
-    const v = Number(String(e.target.value).replace(/[^0-9.]/g, ''));
-    if (id === 'sheet-margin') UI.sheetMargin = isFinite(v) ? v : 6; else UI.sheetGap = isFinite(v) ? v : 0;
-    render(); refocus('#' + id);
-  }
   else if (id === 'sheet-copies') { UI.sheetCopies = Number(e.target.value); }
   else if (id === 'sheet-only') { UI.sheetOnly = e.target.checked; }
 });

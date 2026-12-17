@@ -1,5 +1,5 @@
 /* service worker: التطبيق يشتغل أوفلاين ويتثبّت على لابتوب الفرع */
-const CACHE = 'khatib-v9';
+const CACHE = 'khatib-v10';
 const ASSETS = [
   './', './index.html', './styles.css', './fonts.css', './manifest.webmanifest',
   './core.js', './barcode.js', './product-images.js', './photos.js', './scan-image.js',

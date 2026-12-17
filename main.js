@@ -864,7 +864,7 @@ document.addEventListener('click', (e) => {
       const pp = prodById(id);
       if (!pp) break;
       const items = [];
-      pp.sizes.forEach((v) => { if (String(v.barcode || '').trim()) items.push({ name: pp.name, size: v.size, price: pp.price, code: itemCode(pp) || v.barcode, groups: groupsText(pp, v) }); });
+      pp.sizes.forEach((v) => { if (String(v.barcode || '').trim()) items.push({ name: pp.name, size: v.size, price: pp.price, priceOld: pp.priceOld || 0, desc: pp.desc || pp.name, grade: pp.grade || '', modelNo: pp.bc ? (pp.bc.g1 || '') : '', showNo: (DB().settings || {}).labelShowModelNo !== false, head: labelHead(), code: itemCode(pp) || v.barcode, groups: groupsText(pp, v) }); });
       openModal('<div class="modal-head"><h3>ملصق ٢٥×٥٠ — ' + esc(pp.name) + '</h3><button class="x" data-act="close-modal">' + icon('x') + '</button></div>' +
         '<div class="modal-body"><div class="l25-wrap"><div class="l25-preview">' + label25HTML(items[0] || { name: pp.name, size: '', price: pp.price, code: '', groups: '' }) + '</div>' +
         '<div class="l25-note">' + items.length + ' مقاس جاهز للطباعة. الباركود متولّد من كود الصنف، وتحت الأرقام التلاتة، والسعر والمقاس.</div></div></div>' +
@@ -876,7 +876,7 @@ document.addEventListener('click', (e) => {
       const pp2 = prodById(id);
       if (!pp2) break;
       const items = [];
-      pp2.sizes.forEach((v) => { if (String(v.barcode || '').trim()) items.push({ name: pp2.name, size: v.size, price: pp2.price, code: itemCode(pp2) || v.barcode, groups: groupsText(pp2, v) }); });
+      pp2.sizes.forEach((v) => { if (String(v.barcode || '').trim()) items.push({ name: pp2.name, size: v.size, price: pp2.price, priceOld: pp2.priceOld || 0, desc: pp2.desc || pp2.name, grade: pp2.grade || '', modelNo: pp2.bc ? (pp2.bc.g1 || '') : '', showNo: (DB().settings || {}).labelShowModelNo !== false, head: labelHead(), code: itemCode(pp2) || v.barcode, groups: groupsText(pp2, v) }); });
       closeModal(); printLabel25(items);
       break;
     }

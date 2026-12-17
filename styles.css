@@ -1323,3 +1323,13 @@ body.gate-open .app-clock{display:flex}
 .lpage{direction:ltr}
 .l25-size{white-space:nowrap}
 .l25-drow{flex-wrap:nowrap}
+
+/* ===== الرول: ليبلات ٥٠ × ٢٥ مم ورا بعضها، من غير ورقة ولا تحجيم ===== */
+.roll-run{width:50mm; margin:0; padding:0; display:block; background:#fff}
+.roll-run .lbl25{width:50mm; height:25mm; margin:0; box-shadow:none; outline:0;
+  break-inside:avoid; page-break-inside:avoid; break-after:auto; page-break-after:auto}
+@media print{
+  .print-area.roll{width:50mm !important; margin:0 !important; padding:0 !important}
+  .roll-run{width:50mm !important; margin:0 !important; padding:0 !important}
+  .roll-run .lbl25{box-shadow:none !important}
+}

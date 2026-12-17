@@ -82,76 +82,40 @@ function nextProductNo(db) {
   return n;
 }
 
-/* ---------------- شيت الملصقات ---------------- */
-const LABEL_SIZES = {
-  '38x25': { w: 38, h: 25, cols: 5, rows: 11, label: '38 × 25 مم' },
-  '50x30': { w: 50, h: 30, cols: 4, rows: 9, label: '50 × 30 مم' },
-};
-function labelPageOptions(key) {
-  const s = LABEL_SIZES[key] || LABEL_SIZES['38x25'];
-  const out = [];
-  for (let r = s.rows; r >= Math.max(2, s.rows - 5); r--) out.push({ per: r * s.cols, rows: r, cols: s.cols });
-  return out;
+/* ---------------- الملصقات: رول ٥٠ مم — ليبل ٥٠ × ٢٥ مم 1:1 ---------------- */
+const ROLL_LABEL = { w: 50, h: 25 };
+const LABEL_SIZES = { '50x25': { w: 50, h: 25, cols: 1, rows: 1, label: '50 × 25 مم (رول)' } };
+
+/* الرول: كل ليبل ورا اللي بعده، من غير خانات ولا تحجيم ولا ورقة */
+function rollHTML(items) {
+  return '<div class="roll-run">' + items.map(function (it) { return label25HTML(rollItem(it)); }).join('') + '</div>';
 }
-/* شبكة الورقة: كل حاجة بالمليمتر — الهامش والفاصل يتغيّروا من الشاشة */
-const SHEET_PAGE = { w: 210, h: 297 };
-function sheetGrid(cellW, cellH, margin, gap) {
-  const m = Number(margin); const g = Number(gap);
-  const mx = isFinite(m) ? Math.max(0, m) : 6;
-  const gx = isFinite(g) ? Math.max(0, g) : 2.5;
-  const w = Number(cellW) || 38, h = Number(cellH) || 25;
-  const cols = Math.max(1, Math.floor((SHEET_PAGE.w - 2 * mx + gx) / (w + gx)));
-  const rows = Math.max(1, Math.floor((SHEET_PAGE.h - 2 * mx + gx) / (h + gx)));
-  const usedW = cols * w + (cols - 1) * gx;
-  const usedH = rows * h + (rows - 1) * gx;
-  return { cols, rows, per: cols * rows, mx, gx, cellW: w, cellH: h,
-    usedW: +usedW.toFixed(2), usedH: +usedH.toFixed(2),
-    bottom: +(mx + usedH).toFixed(2), right: +(mx + usedW).toFixed(2) };
-}
-/* نفس الليبل بالظبط (قالب واحد) بس متظبّط على مقاس الخانة في ورقة A4 */
-function sheetLabelHTML(it, wmm, hmm) {
-  const w = Number(wmm) || 50, h = Number(hmm) || 25;
-  const sx = w / 50, sy = h / 25;   /* بيملا الخانة بالكامل — مفيش فراغ تحت الليبل */
-  const full = {
+function rollItem(it) {
+  return {
     head: it.head != null ? it.head : labelHead(),
-    groups: it.groups || it.code || '',
     code: it.code || it.groups || '',
+    groups: it.groups || it.code || '',
     price: it.price, priceOld: it.priceOld || 0,
     desc: it.desc || it.name || '', grade: it.grade || '',
     modelNo: it.modelNo || '', showNo: it.showNo !== false,
-    size: it.size || '',
+    size: it.size || ''
   };
-  return '<div class="lbl-cell" style="--lw:' + w + 'mm;--lh:' + h + 'mm">' +
-      '<div class="lbl-scale" style="transform:scale(' + sx.toFixed(4) + ',' + sy.toFixed(4) + ')">' + label25HTML(full) + '</div></div>';
 }
-function labelHTML(it) { return sheetLabelHTML(it, 50, 25); }
-function buildLabelSheetHTML(items, key, perPage) {
-  const s = LABEL_SIZES[key] || LABEL_SIZES['38x25'];
-  const g = sheetGrid(s.w, s.h, sheetMarginMM(), sheetGapMM());
-  const per = Math.max(1, Math.min(perPage || g.per, g.per));
-  const style = '--cols:' + g.cols + ';--lw:' + s.w + 'mm;--lh:' + s.h + 'mm;--mx:' + g.mx + 'mm;--my:' + g.mx + 'mm;--gx:' + g.gx + 'mm';
-  let html = '';
-  for (let i = 0; i < items.length; i += per) {
-    const chunk = items.slice(i, i + per);
-    html += '<div class="lpage" style="' + style + '">' +
-      chunk.map((it) => sheetLabelHTML(it, s.w, s.h)).join('') + '</div>';
-  }
-  return html;
-}
-function sheetMarginMM() { const v = Number(UI.sheetMargin); return isFinite(v) ? v : 6; }
-function sheetGapMM() { const v = Number(UI.sheetGap); return isFinite(v) ? v : 0; }
-function printSheetHTML(html) {
+/* الطباعة على الرول: عرض الورقة ٥٠ مم، والطول قد الليبلات ورا بعضها — مفيش A4 ولا هوامش */
+function printRoll(items) {
+  if (!items || !items.length) { toast('مفيش ملصقات للطباعة', 'warn'); return; }
+  const hmm = items.length * ROLL_LABEL.h;
+  if (hmm > 5000) { toast('الدفعة كبيرة (' + items.length + ' ملصق) — اقسمها على مرتين', 'warn'); return; }
   let st = document.getElementById('pageSize');
   if (!st) { st = document.createElement('style'); st.id = 'pageSize'; document.head.appendChild(st); }
-  st.textContent = '@page{size:A4;margin:0}';
+  st.textContent = '@page{size:' + ROLL_LABEL.w + 'mm ' + hmm + 'mm;margin:0}';
   const pa = $('#printArea');
-  pa.className = 'print-area';
-  pa.innerHTML = html;
-  setTimeout(() => window.print(), 170);
+  pa.className = 'print-area roll';
+  pa.innerHTML = rollHTML(items);
+  setTimeout(function () { window.print(); }, 170);
 }
 
 /* ============ ملصق ٢٥ × ٥٠ مم (رول ٨٠ مم) ============ */
-LABEL_SIZES['50x25'] = { w: 50, h: 25, cols: 1, rows: 1, label: '50 × 25 مم (رول)' };
 
 /* التلات مجموعات: بتتخزن على الصنف زي ما هي، مش محسوبة بمعادلة */
 function codeGroups(p, v) {
@@ -192,9 +156,6 @@ function label25HTML(it) {
       '<div class="l25-drow">' + star + desc + grade + size + '</div>' +
     '</div>';
 }
-function buildLabel25Pages(items) {
-  return items.map((it) => '<div class="l25-page">' + label25HTML(it) + '</div>').join('');
-}
 function printLabel25(items, kind) {
   if (!items || !items.length) { toast('مفيش ملصقات للطباعة', 'warn'); return; }
   if (typeof logAdd === 'function') {
@@ -202,11 +163,5 @@ function printLabel25(items, kind) {
     items.forEach((it) => { names[it.name || ''] = (names[it.name || ''] || 0) + 1; });
     Object.keys(names).forEach((nm) => logAdd({ kind: 'print', name: nm, qty: names[nm], note: kind === 'batch' ? 'دفعة بالمقاسات والكميات' : 'ملصق ٢٥×٥٠' }));
   }
-  let st = document.getElementById('pageSize');
-  if (!st) { st = document.createElement('style'); st.id = 'pageSize'; document.head.appendChild(st); }
-  st.textContent = '@page{size:50mm 25mm;margin:0}';
-  const pa = $('#printArea');
-  pa.className = 'print-area';
-  pa.innerHTML = buildLabel25Pages(items);
-  setTimeout(() => window.print(), 170);
+  printRoll(items);
 }
