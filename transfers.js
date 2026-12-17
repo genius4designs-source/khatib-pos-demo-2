@@ -10,6 +10,11 @@ function transfersList() {
   return (DB().transfers || []).slice().sort((a, b) => b.ts - a.ts);
 }
 function transferPieces(t) { return sum(t.lines || [], (l) => l.qty); }
+function trnStatusChip(t) {
+  if (t.status === 'cancelled') return '<span class="chip bad">ملغي</span>';
+  if (t.status === 'received') return '<span class="chip ok">اتستلم</span>';
+  return '<span class="chip warn">في الطريق</span>';
+}
 
 function renderTransfers() {
   const list = transfersList();
@@ -34,9 +39,11 @@ function renderTransfers() {
       '<td>' + esc(locName(t.to)) + '</td>' +
       '<td class="muted">' + esc((t.lines || []).slice(0, 2).map((l) => l.name + ' ' + l.size).join(' · ')) + ((t.lines || []).length > 2 ? ' +' + ((t.lines || []).length - 2) : '') + '</td>' +
       '<td class="num">' + transferPieces(t) + '</td>' +
-      '<td>' + (t.status === 'cancelled' ? '<span class="chip bad">ملغي</span>' : '<span class="chip ok">مرحّل</span>') + '</td>' +
+      '<td>' + trnStatusChip(t) + '</td>' +
       '<td style="text-align:left;white-space:nowrap"><button class="btn sm ghost" data-act="trn-view" data-id="' + t.id + '">عرض</button>' +
-        (t.status !== 'cancelled' && can('stock') ? '<button class="btn sm ghost" data-act="trn-cancel" data-id="' + t.id + '">إلغاء</button>' : '') + '</td></tr>').join('')
+        (t.status === 'transit' && can('stock') ? '<button class="btn sm ghost" data-act="trn-recv" data-id="' + t.id + '">استلام</button>' : '') +
+        (t.status === 'transit' && can('stock') ? '<button class="btn sm ghost" data-act="trn-cancel" data-id="' + t.id + '">إلغاء</button>' : '') +
+        (t.status === 'received' && can('stock') ? '<button class="btn sm ghost" data-act="trn-reverse" data-id="' + t.id + '">تحويل عكسي</button>' : '') + '</td></tr>').join('')
       : '<tr><td colspan="8"><div class="empty">مفيش تحويلات لسه</div></td></tr>') +
     '</tbody></table></div>';
 }
@@ -99,23 +106,43 @@ function transferSave() {
   }
   const seq = (DB().seq.trn = (DB().seq.trn || 1000) + 1);
   const trn = {
-    id: uid('t'), no: 'TRN-' + seq, ts: Date.now(), from: t.from, to: t.to, status: 'posted', by: myName(),
+    id: uid('t'), no: 'TRN-' + seq, ts: Date.now(), from: t.from, to: t.to, status: 'transit', by: myName(),
     lines: t.lines.map((l) => ({ pid: l.pid, name: l.name, size: l.size, qty: l.qty })),
   };
+  /* الترحيل بيخرج الكمية من المصدر بس — الاستلام هو اللي بيدخّلها الفرع */
   trn.lines.forEach((l) => {
     const p = prodById(l.pid); const v = p ? p.sizes.find((x) => x.size === l.size) : null;
     if (!v) return;
     addStock(v, trn.from, -l.qty);
-    addStock(v, trn.to, l.qty);
   });
   DB().transfers.push(trn);
   UI.trn = { from: trn.from, to: trn.to, lines: [], q: '' };
   Store.save(); closeModal(); UI.view = 'transfers'; render();
-  toast('اترحّل ' + trn.no + ' — ' + transferPieces(trn) + ' قطعة من ' + locName(trn.from) + ' لـ ' + locName(trn.to));
+  toast('اترحّل ' + trn.no + ' — ' + transferPieces(trn) + ' قطعة في الطريق لـ ' + locName(trn.to) + ' (مستنية استلام)');
+}
+function transferReceive(id) {
+  const t = (DB().transfers || []).find((x) => x.id === id);
+  if (!t || t.status !== 'transit') return;
+  t.lines.forEach((l) => {
+    const p = prodById(l.pid); const v = p ? p.sizes.find((x) => x.size === l.size) : null;
+    if (!v) return;
+    addStock(v, t.to, l.qty);
+  });
+  t.status = 'received'; t.receivedAt = Date.now(); t.receivedBy = myName();
+  Store.save(); render(); toast('اتستلم ' + t.no + ' في ' + locName(t.to));
+}
+function transferReverse(id) {
+  const t = (DB().transfers || []).find((x) => x.id === id);
+  if (!t || t.status !== 'received') return;
+  const avail = t.lines.every((l) => { const p = prodById(l.pid); const v = p ? p.sizes.find((x) => x.size === l.size) : null; return v && stockOf(v, t.to) >= l.qty; });
+  if (!avail) { toast('مش كل الكميات لسه موجودة في ' + locName(t.to) + ' — التحويل العكسي بالمتاح', 'warn'); }
+  UI.trn = { from: t.to, to: t.from, lines: t.lines.map((l) => { const p = prodById(l.pid); const v = p ? p.sizes.find((x) => x.size === l.size) : null; return { pid: l.pid, name: l.name, size: l.size, qty: Math.min(l.qty, v ? stockOf(v, t.to) : 0), avail: v ? stockOf(v, t.to) : 0 }; }).filter((l) => l.qty > 0), q: '' };
+  transferNew();
+  toast('تحويل عكسي من ' + locName(t.to) + ' لـ ' + locName(t.from));
 }
 function transferCancel(id) {
   const t = (DB().transfers || []).find((x) => x.id === id);
-  if (!t || t.status === 'cancelled') return;
+  if (!t || t.status !== 'transit') return;
   /* الإلغاء بيرجّع الكميات لمكانها */
   t.lines.forEach((l) => {
     const p = prodById(l.pid); const v = p ? p.sizes.find((x) => x.size === l.size) : null;
@@ -124,7 +151,7 @@ function transferCancel(id) {
     addStock(v, t.from, l.qty);
   });
   t.status = 'cancelled'; t.cancelledAt = Date.now(); t.cancelledBy = myName();
-  Store.save(); render(); toast('اتلغى ' + t.no + ' والكميات رجعت');
+  Store.save(); render(); toast('اتلغى ' + t.no + ' والكميات رجعت للمخزن');
 }
 function transferView(id) {
   const t = (DB().transfers || []).find((x) => x.id === id);
@@ -163,6 +190,8 @@ document.addEventListener('click', (e) => {
   }
   else if (a === 'trn-del') { e.preventDefault(); UI.trn.lines.splice(Number(el.dataset.i), 1); transferNew(); }
   else if (a === 'trn-save') { e.preventDefault(); transferSave(); }
+  else if (a === 'trn-recv') { e.preventDefault(); transferReceive(el.dataset.id); }
+  else if (a === 'trn-reverse') { e.preventDefault(); transferReverse(el.dataset.id); }
   else if (a === 'trn-cancel') { e.preventDefault(); transferCancel(el.dataset.id); }
   else if (a === 'trn-view') { e.preventDefault(); transferView(el.dataset.id); }
   else if (a === 'trn-print') { e.preventDefault(); const t = (DB().transfers || []).find((x) => x.id === el.dataset.id); if (t) transferPrintDoc(t); }

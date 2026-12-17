@@ -88,7 +88,7 @@ function renderStock() {
         return '<tr><td><b>' + esc(p.name) + '</b><div class="dim" style="font-size:11.5px">' + esc(p.color) + '</div></td>' +
           '<td class="muted">' + esc(p.cat) + '</td>' +
           '<td class="num">' + money(p.price) + '</td>' +
-          '<td>' + p.sizes.map((s) => { const here = stockOf(s, UI.branch); return '<span class="stk ' + (here === 0 ? 'out' : here <= 2 ? 'low' : '') + '" style="margin-left:4px" title="' + esc(locBreakdown(s)) + '">' + esc(s.size) + ' · ' + here + '</span>'; }).join('') +
+          '<td>' + sortSizes(p.sizes).map((s) => { const here = stockOf(s, UI.branch); return '<span class="stk ' + (here === 0 ? 'out' : here <= 2 ? 'low' : '') + '" style="margin-left:4px" title="' + esc(locBreakdown(s)) + '">' + esc(s.size) + ' · ' + here + '</span>'; }).join('') +
             '<div class="dim" style="font-size:10.5px;margin-top:3px">' + esc(branchName(UI.branch)) + ' — الإجمالي ' + prodQty(p) + '</div></td>' +
           '<td class="num">' + q + '</td><td>' + st + '</td>' +
           '<td style="text-align:left;white-space:nowrap"><button class="btn sm ghost" data-act="edit-product" data-id="' + p.id + '">تعديل</button>' +
@@ -142,9 +142,9 @@ function productForm(pid) {
       '<div class="field"><label>حد التنبيه</label><input class="input" id="f-low" type="text" inputmode="decimal" data-num="1" value="' + (p ? p.low : 4) + '"></div>' +
       '<div class="field"><label>المقاسات (بفاصلة)</label><input class="input" id="f-sizes" value="' + esc(p ? p.sizes.map((s) => s.size).join(', ') : 'S, M, L, XL') + '"></div>' +
       (p ? '<div class="field full"><label>تعديل الكميات</label><div class="size-grid" style="margin-top:6px">' +
-        p.sizes.map((s, i) => '<div class="size-opt" style="cursor:default"><b>' + esc(s.size) + '</b>' +
+        sortSizes(p.sizes).map((s) => { const i = p.sizes.indexOf(s); return '<div class="size-opt" style="cursor:default"><b>' + esc(s.size) + '</b>' +
           '<div class="qty" style="justify-content:center;margin-top:6px"><button data-act="stock-" data-id="' + p.id + '" data-i="' + i + '">' + icon('minus') + '</button>' +
-          '<span>' + s.qty + '</span><button data-act="stock+" data-id="' + p.id + '" data-i="' + i + '">' + icon('plus') + '</button></div></div>').join('') +
+          '<span>' + stockOf(s, UI.branch) + '</span><button data-act="stock+" data-id="' + p.id + '" data-i="' + i + '">' + icon('plus') + '</button></div></div>'; }).join('') +
         '</div></div>' : '<div class="field full"><label>الكمية لكل مقاس</label><input class="input" id="f-qty" type="text" inputmode="decimal" data-num="1" value="6"></div>') +
     '</div></div>' +
     '<div class="modal-foot"><button class="btn gold" data-act="save-product" data-id="' + (p ? p.id : '') + '">حفظ</button>' +
@@ -386,7 +386,8 @@ function renderSettings() {
             '</select>' +
             '<input class="input" data-act="paper-custom" data-id="' + b.id + '" inputmode="numeric" value="' + esc(String(b.paper || 80)) + '" style="max-width:80px;padding:5px 8px;font-size:12px;direction:ltr">' +
             '<span class="dim" style="font-size:11px">مم</span>' +
-            '<span class="chip" style="margin-inline-start:6px">رأس الملصق: ' + esc(b.labelHeader || b.name) + '</span>' +
+            '<span class="dim" style="font-size:11.5px">رأس الملصق</span>' +
+            '<input class="input" data-act="lh-set" data-id="' + b.id + '" value="' + esc(b.labelHeader || b.name) + '" style="max-width:190px;padding:5px 8px;font-size:12px" title="الاسم اللي بيطبع فوق الملصق">' +
           '</div></div></div>').join('') +
       '</div><div class="sep"></div><div class="panel-head"><h3>النظام</h3></div>' +
         '<div class="muted" style="font-size:12.5px;line-height:1.9">' +

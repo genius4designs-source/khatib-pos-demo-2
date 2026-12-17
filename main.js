@@ -198,6 +198,12 @@ document.addEventListener('input', (e) => {
   const t = e.target, id = t.id;
   if (t.dataset && t.dataset.num === '1') cleanNumField(t);
   if (t.dataset && t.dataset.lookup) { code3Refresh(); }
+  if (t.dataset && t.dataset.act === 'lh-set') {
+    const b = DB().branches.find((x) => x.id === t.dataset.id); if (!b) return;
+    b.labelHeader = String(t.value || '').trim() || b.name;
+    Store.save(); toast('رأس الملصق لفرع ' + b.name + ': ' + b.labelHeader);
+    return;
+  }
   if (t.dataset && t.dataset.act === 'paper-custom') {
     const b = DB().branches.find((x) => x.id === t.dataset.id); if (!b) return;
     const v = Number(String(t.value).replace(/[^0-9.]/g, ''));
@@ -298,7 +304,7 @@ function pickSizeFor(p) {
   }
   openModal('<div class="modal-head"><h3>' + esc(p.name) + '</h3><button class="x" data-act="close-modal">' + icon('x') + '</button></div>' +
     '<div class="modal-body"><div class="dim" style="font-size:12px;margin-bottom:10px;direction:ltr;text-align:right">' + esc(itemCode(p) || '') + ' — اختار المقاس</div>' +
-    '<div class="size-grid">' + p.sizes.map((s) => '<button class="size-opt' + (s.qty ? '' : ' off') + '" data-act="pick-size" data-id="' + p.id + '" data-size="' + esc(s.size) + '">' +
+    '<div class="size-grid">' + sortSizes(p.sizes).map((s) => '<button class="size-opt' + (s.qty ? '' : ' off') + '" data-act="pick-size" data-id="' + p.id + '" data-size="' + esc(s.size) + '">' +
       '<b>' + esc(s.size) + '</b><small>' + (s.qty === 0 ? 'خلص' : s.qty + ' متاح') + '</small></button>').join('') + '</div></div>', 'narrow');
 }
 
@@ -353,7 +359,7 @@ function a4Print(which) {
     const list = transfersList();
     a4Doc('تقرير التحويلات', ['عدد التحويلات: ' + list.length, 'القطع: ' + money(sum(list.filter((x) => x.status !== 'cancelled'), transferPieces)), stamp],
       a4Table([{ h: 'التحويل' }, { h: 'التاريخ' }, { h: 'من' }, { h: 'إلى' }, { h: 'القطع', num: 1 }, { h: 'الحالة' }],
-        list.map((x) => [esc(x.no), fmtDT(new Date(x.ts)), esc(locName(x.from)), esc(locName(x.to)), String(transferPieces(x)), x.status === 'cancelled' ? 'ملغي' : 'مرحّل'])));
+        list.map((x) => [esc(x.no), fmtDT(new Date(x.ts)), esc(locName(x.from)), esc(locName(x.to)), String(transferPieces(x)), x.status === 'cancelled' ? 'ملغي' : (x.status === 'received' ? 'اتستلم' : 'في الطريق')])));
     return;
   }
   if (which === 'returns') {

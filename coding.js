@@ -309,9 +309,9 @@ function lookupDel(kind, no) {
 function batchModal() {
   const p = prodById(UI.cdProd) || DB().products[18] || DB().products[0];
   if (!p) { toast('مفيش أصناف', 'warn'); return; }
-  const rows = p.sizes.map((v, i) => '<tr><td><b>' + esc(v.size) + '</b></td>' +
+  const rows = sortSizes(p.sizes).map((v) => { const i = p.sizes.indexOf(v); return '<tr><td><b>' + esc(v.size) + '</b></td>' +
     '<td class="dim" style="font-size:11px">' + (v.qty || 0) + ' متاح</td>' +
-    '<td style="width:110px"><input class="input bq" id="bq-' + i + '" data-num="1" inputmode="numeric" value="1" style="text-align:center;padding:6px 8px"></td></tr>').join('');
+    '<td style="width:110px"><input class="input bq" id="bq-' + i + '" data-num="1" inputmode="numeric" value="1" style="text-align:center;padding:6px 8px"></td></tr>'; }).join('');
   openModal('<div class="modal-head"><h3>طباعة دفعة — ' + esc(p.name) + '</h3><button class="x" data-act="close-modal">' + icon('x') + '</button></div>' +
     '<div class="modal-body"><div class="dim" style="font-size:12px;margin-bottom:10px;direction:ltr;text-align:right">' + esc(itemCode(p) || '') + '</div>' +
     '<p class="muted" style="margin:0 0 10px;font-size:12.5px">حدّد كمية الليبلات لكل مقاس — الملصقات بتطلع ورا بعضها على الرول في جوب واحد.</p>' +

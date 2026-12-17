@@ -551,6 +551,26 @@ function pumpToasts() {
     setTimeout(() => { t.remove(); TOAST_LIVE--; pumpToasts(); }, 2500);
   }
 }
+/* ترتيب المقاسات: أرقام رقميًا، والحروف S M L XL 2XL 3XL بالترتيب، وأي حاجة تانية بعدهم */
+const SIZE_ORDER = ['xxs','xs','s','m','l','xl','xxl','2xl','3xl','4xl','5xl'];
+function sizeRank(sz) {
+  const t = String(sz == null ? '' : sz).trim().toLowerCase();
+  const n = Number(t.replace(/[^0-9.]/g, ''));
+  if (t && !isNaN(n) && /^[0-9.]+$/.test(t)) return { g: 0, v: n, t: t };
+  const i = SIZE_ORDER.indexOf(t);
+  if (i > -1) return { g: 1, v: i, t: t };
+  if (/^[0-9]/.test(t) && !isNaN(n)) return { g: 0.5, v: n, t: t };
+  return { g: 2, v: 0, t: t };
+}
+function sortSizes(arr) {
+  return (arr || []).slice().sort((a, b) => {
+    const x = sizeRank(a && a.size != null ? a.size : a), y = sizeRank(b && b.size != null ? b.size : b);
+    if (x.g !== y.g) return x.g - y.g;
+    if (x.v !== y.v) return x.v - y.v;
+    return String(x.t).localeCompare(String(y.t));
+  });
+}
+
 /* ---------- المخزون لكل فرع ---------- */
 /* v.b = { b1: n, b2: n, wh: n } — و v.qty = الإجمالي (مجموع الفروع) عشان أي كود قديم يفضل شغال */
 function stockOf(v, branchId) {
