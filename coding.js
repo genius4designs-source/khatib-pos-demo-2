@@ -31,7 +31,7 @@ function findVariant(name, size) {
 function renderCode() {
   const st = codeStats();
   const prods = DB().products;
-  const pid = UI.cdProd && prodById(UI.cdProd) ? UI.cdProd : (prods[0] ? prods[0].id : '');
+  const pid = UI.cdProd && prodById(UI.cdProd) ? UI.cdProd : ((prods[18] || prods[0]) || {}).id;
   const p = prodById(pid);
   const key = UI.sheetKey || '38x25';
   const opts = labelPageOptions(key);
@@ -59,13 +59,15 @@ function renderCode() {
 
     (function () {
       const pv = p ? p.sizes[0] : null;
-      const it = { name: p ? p.name : 'اسم الصنف', size: pv ? pv.size : 'M', price: p ? p.price : 0,
-        code: (pv && pv.barcode) || sample, groups: p ? groupsText(p, pv) : '716/107/3' };
+      const it = { name: p ? p.name : 'اسم الصنف', size: pv ? pv.size : '36', price: p ? p.price : 650,
+        priceOld: p ? (p.priceOld || 0) : 1250, desc: p ? (p.desc || p.name) : 'فستان كتان قلوب هانا مود',
+        grade: p ? (p.grade || '') : '', model: p ? (p.model || '') : 'V1 6',
+        head: labelHead(), code: (pv && pv.barcode) || sample, groups: p ? groupsText(p, pv) : '716/107/3' };
       return '<div class="panel" style="margin-bottom:14px"><div class="panel-head"><h3>' + icon('tag') + 'ملصق ٢٥ × ٥٠ مم — على رول ٨٠ مم</h3>' +
         '<span class="chip gold">مقاس حقيقي 1:1</span></div>' +
         '<div class="l25-wrap"><div class="l25-preview">' + label25HTML(it) + '</div>' +
         '<div><div class="l25-note">ده المقاس اللي الطابعة عندك متظبطة عليه (٢٥ ارتفاع × ٥٠ عرض). ' +
-        'الباركود متولّد من كود الصنف، وتحته التلات مجموعات بالأرقام عشان الكاشير يكتبها لو السكانر مشيِش، وتحتهم السعر والمقاس.' +
+        'نفس ليبل العميل بالظبط: الباركود والتلات مجموعات بالأرقام، سعر البيع بعد الخصم كبير، وقبله السعر القديم أصغر، والمقاس والوصف والدرجة.' +
         '<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">' +
         '<button class="btn gold" data-act="l25-print">' + icon('print') + 'طباعة الملصق</button>' +
         '<button class="btn" data-act="l25-pick">' + icon('box') + 'اختار صنف تاني</button></div>' +
@@ -235,8 +237,12 @@ function doPrintSheet() {
   setTimeout(render, 400);
 }
 
+function labelHead() {
+  const st = DB().settings || {};
+  return String(st.labelHeader || '').trim() || (typeof branchName === 'function' ? branchName(UI.branch) : '');
+}
 function label25Items() {
-  const scope = UI.cdProd && prodById(UI.cdProd) ? UI.cdProd : (DB().products[0] || {}).id;
+  const scope = UI.cdProd && prodById(UI.cdProd) ? UI.cdProd : ((DB().products[18] || DB().products[0]) || {}).id;
   const p = prodById(scope);
   if (!p) return [];
   const copies = Math.max(1, Math.min(30, Number(UI.l25Copies || 1)));
@@ -244,7 +250,7 @@ function label25Items() {
   p.sizes.forEach((v) => {
     if (!String(v.barcode || '').trim()) return;
     for (let i = 0; i < copies; i++) {
-      out.push({ name: p.name, size: v.size, price: p.price, code: v.barcode, groups: groupsText(p, v) });
+      out.push({ name: p.name, size: v.size, price: p.price, priceOld: p.priceOld || 0, desc: p.desc || p.name, grade: p.grade || '', model: p.model || '', head: labelHead(), code: v.barcode, groups: groupsText(p, v) });
     }
   });
   return out;

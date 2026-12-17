@@ -484,6 +484,7 @@ function saveSettings() {
   st.footer = $('#st-footer').value.trim();
   st.vat = $('#st-vat').value === '1';
   st.autoPrint = $('#st-auto').value === '1';
+  st.labelHeader = ($('#st-l25head') || {}).value !== undefined ? $('#st-l25head').value.trim() : (st.labelHeader || '');
   Store.save(); render(); toast('الإعدادات اتحفظت');
 }
 function printTest() {

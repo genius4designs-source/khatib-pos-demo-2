@@ -213,6 +213,10 @@ function migrate(d) {
   (d.products || []).forEach((p) => {
     if (typeof p.low !== 'number') p.low = 4;
     if (!p.bc) p.bc = { g1: '716', g2: String(100 + (p.no || 1)), g3: String(p.no || 1) };  /* قيم مبدئية قابلة للتعديل */
+    if (typeof p.priceOld !== 'number') p.priceOld = 0;
+    if (!p.desc) p.desc = p.name || '';
+    if (typeof p.grade !== 'string') p.grade = '';
+    if (typeof p.model !== 'string') p.model = '';
   });
 
   /* موردين وفواتير شراء: بتتحضّر مرة واحدة لو الجهاز عليه بيانات قديمة من غيرهم */
@@ -314,6 +318,15 @@ function seed() {
   });
   /* عيّنة من ليبل العميل: 716/107/3 على صنف سعره 650 */
   products[18].bc = { g1: '716', g2: '107', g3: '3' };
+  /* ليبل العميل الحقيقي: سعر بعد الخصم 650 والقديم 1250، مقاس 36، قطن كتان، درجة أولى */
+  products[18].price = 650;
+  products[18].priceOld = 1250;
+  products[18].name = 'فستان كتان قلوب هانا مود';
+  products[18].desc = 'فستان كتان قلوب هانا مود';
+  products[18].model = 'V1 6';
+  products[18].grade = '';
+  products[18].sizes[0].size = '36';
+  products[0].priceOld = 1200; products[5].priceOld = 1500; products[9].priceOld = 240; products[15].priceOld = 620;
   products[0].bc = { g1: '716', g2: '112', g3: '1' };
   products[5].sizes[0].qty = 2;
   products[9].sizes[1].qty = 1;
@@ -433,6 +446,7 @@ function seed() {
       footer: 'شكراً لزيارتكم — الاستبدال خلال ١٤ يوم بالفاتورة',
       theme: 'dark',
       logo: '',
+      labelHeader: 'ديور وبيانكو',
       autoPrint: false,
     },
     branches, products, sales, suppliers, purchases, returns, users, customers,

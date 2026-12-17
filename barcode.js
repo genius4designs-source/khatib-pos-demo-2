@@ -141,12 +141,22 @@ function groupsText(p, v) {
   if (!g.g1 && !g.g2 && !g.g3) return '';
   return [g.g1, g.g2, g.g3].filter((x) => x !== '').join('/');
 }
+function l25num(n) { const v = Number(n) || 0; return v % 1 ? v.toFixed(2) : String(v); }
 function label25HTML(it) {
+  const head = it.head ? '<div class="l25-head">' + esc(it.head) + '</div>' : '';
+  const groups = it.groups ? '<div class="l25-groups">' + esc(it.groups) + '</div>' : '';
+  const oldp = (it.priceOld && Number(it.priceOld) > Number(it.price)) ? '<span class="l25-old">' + l25num(it.priceOld) + '</span>' : '';
+  const star = it.desc ? '<span class="l25-star">*</span>' : '';
+  const desc = it.desc ? '<span class="l25-desc">' + esc(it.desc) + '</span>' : '';
+  const model = it.model ? '<span class="l25-model">' + esc(it.model) + '</span>' : '';
+  const size = it.size ? '<span class="l25-size">' + esc(it.size) + '</span>' : '';
+  const grade = it.grade ? '<span class="l25-grade">' + esc(it.grade) + '</span>' : '';
   return '<div class="lbl25">' +
-      '<div class="l25-name">' + esc(it.name || '') + '</div>' +
+      head +
       '<div class="l25-bar">' + anyBarcodeSVG(it.code) + '</div>' +
-      (it.groups ? '<div class="l25-groups">' + esc(it.groups) + '</div>' : '') +
-      '<div class="l25-foot"><span class="l25-price">' + money(it.price) + ' ج.م</span><span class="l25-size">مقاس ' + esc(it.size || '') + '</span></div>' +
+      groups +
+      '<div class="l25-prow"><span class="l25-plabel">Price:</span><span class="l25-price">' + Number(it.price || 0).toFixed(2) + '</span>' + oldp + '</div>' +
+      '<div class="l25-drow">' + star + desc + grade + model + size + '</div>' +
     '</div>';
 }
 function buildLabel25Pages(items) {
