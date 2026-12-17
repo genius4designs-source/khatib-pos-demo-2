@@ -233,6 +233,17 @@ const REQUIRED_BRANCHES = [
   { id: 'wh', name: 'المخزن', addr: 'المخزن المركزي', phone: '0100 000 0000', labelHeader: 'الخطيب ستور', accent: 'steel', paper: 80, type: 'warehouse' },
 ];
 
+
+/* كل صنف لازم يكون له سعر قديم أعلى من الحالي — الليبل بيطبع السعرين دايمًا */
+function ensureOldPrices(d) {
+  if (!d || !d.products) return;
+  d.products.forEach((p) => {
+    if (!p) return;
+    const cur = Number(p.price) || 0;
+    const old = Number(p.priceOld) || 0;
+    if (!(old > cur)) p.priceOld = Math.ceil((cur * 1.3) / 10) * 10;
+  });
+}
 function migrate(d) {
   if (!d) return d;
   d.seq = d.seq || {};
@@ -315,6 +326,7 @@ function migrate(d) {
     if (!p.desc) p.desc = p.name || '';
     if (typeof p.grade !== 'string') p.grade = '';
   });
+  ensureOldPrices(d);
   d.bcDistributed = 1;
   /* مرة واحدة: كل مقاس بياخد كود صنفه (موديل/مورد/نوع) بدل الأرقام القديمة */
   if (!d.bcAsCode) { (d.products || []).forEach((p) => syncItemCodes(p)); d.bcAsCode = 1; }
@@ -450,6 +462,7 @@ function seed() {
   products[12].sizes.forEach((v) => (v.qty = 0));
   products[14].sizes[0].qty = 2;
   products[18].sizes[0].qty = 1;
+  ensureOldPrices({ products });
 
   /* جداول صغيرة: الموديلات وأنواع الأصناف — والموردين ليهم رقم مورد */
   /* كل صنف ليه موديله — والأرقام دي هي اللي بتتكتب على الملصق وبتتقرا في الكاشير */
