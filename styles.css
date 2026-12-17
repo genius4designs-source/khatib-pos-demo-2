@@ -962,3 +962,25 @@ html[data-theme="dark"] .heat-cell i{color:#0B0B0D}
   .searchbar, .toolbar, .pos-search{background:var(--bg)}
   .toasts .toast{background:var(--panel) !important}
 }
+
+/* ===== ملصق ٢٥ × ٥٠ مم — المقاسات بالمليمتر بالظبط ===== */
+.lbl25{width:50mm; height:25mm; box-sizing:border-box; padding:1.2mm 1.6mm;
+  display:flex; flex-direction:column; justify-content:space-between; align-items:center;
+  background:#fff; color:#000; font-family:'IBM Plex Sans Arabic', system-ui, sans-serif; overflow:hidden}
+.l25-name{font-size:6pt; line-height:1.15; max-height:2.6mm; overflow:hidden; white-space:nowrap;
+  text-overflow:ellipsis; width:100%; text-align:center; font-weight:600}
+.l25-bar{width:100%; height:8.6mm; display:flex; align-items:center; justify-content:center}
+.l25-bar svg{width:100%; height:8.6mm; display:block}
+.l25-groups{font-size:9.5pt; font-weight:800; letter-spacing:.06em; direction:ltr; line-height:1; margin-top:.4mm}
+.l25-foot{width:100%; display:flex; justify-content:space-between; align-items:baseline; direction:rtl}
+.l25-price{font-size:8.5pt; font-weight:800}
+.l25-size{font-size:6.5pt; font-weight:700}
+.l25-page{page-break-after:always; break-after:page; display:flex; justify-content:flex-start}
+.l25-page:last-child{page-break-after:auto; break-after:auto}
+.l25-preview{background:#fff; padding:6px; border-radius:10px; display:inline-block; box-shadow:0 6px 20px rgba(0,0,0,.35)}
+.l25-wrap{display:flex; gap:18px; flex-wrap:wrap; align-items:flex-start}
+.l25-note{font-size:12px; color:var(--tx-2); line-height:1.7; max-width:340px}
+@media print{
+  .print-area .lbl25{box-shadow:none}
+  .l25-page{display:block}
+}

@@ -89,7 +89,8 @@ function renderStock() {
           '<td>' + p.sizes.map((s) => '<span class="stk ' + (s.qty === 0 ? 'out' : s.qty <= 2 ? 'low' : '') + '" style="margin-left:4px">' + esc(s.size) + ' · ' + s.qty + '</span>').join('') + '</td>' +
           '<td class="num">' + q + '</td><td>' + st + '</td>' +
           '<td style="text-align:left;white-space:nowrap"><button class="btn sm ghost" data-act="edit-product" data-id="' + p.id + '">تعديل</button>' +
-          '<button class="btn sm ghost" data-act="labels" data-id="' + p.id + '">ملصقات</button></td></tr>';
+          '<button class="btn sm ghost" data-act="labels" data-id="' + p.id + '">ملصقات</button>' +
+          '<button class="btn sm ghost" data-act="label25" data-id="' + p.id + '">٢٥×٥٠</button></td></tr>';
       }).join('') : '<tr><td colspan="7"><div class="empty">مفيش أصناف مطابقة</div></td></tr>') +
     '</tbody></table></div>';
 }
@@ -115,6 +116,13 @@ function productForm(pid) {
         '<div class="dim" id="f-code-status" style="font-size:11.5px">صوّر القطعة والباركود ظاهر — النظام هيحاول يقراه لوحده</div></div>' +
       '<div class="field"><label>الكود تابع لمقاس</label><select class="input" id="f-code-size">' +
         (p ? p.sizes.map((s) => '<option>' + esc(s.size) + '</option>').join('') : ['S', 'M', 'L', 'XL'].map((s) => '<option>' + s + '</option>').join('')) + '</select></div>' +
+      '<div class="field full"><label>كود الملصق — التلات مجموعات (زي 716/107/3)</label>' +
+        '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">' +
+          '<input class="input" id="f-g1" data-num="1" inputmode="numeric" placeholder="الأولى" value="' + esc(p && p.bc ? (p.bc.g1 || '') : '') + '">' +
+          '<input class="input" id="f-g2" data-num="1" inputmode="numeric" placeholder="التانية" value="' + esc(p && p.bc ? (p.bc.g2 || '') : '') + '">' +
+          '<input class="input" id="f-g3" data-num="1" inputmode="numeric" placeholder="التالتة" value="' + esc(p && p.bc ? (p.bc.g3 || '') : '') + '">' +
+        '</div>' +
+        '<div class="dim" style="font-size:11px">بتتطبع تحت الباركود زي ما هي — لو مش عارف معنى خانة سيبها فاضية، مش هنحسبها بإحنا.</div></div>' +
       '<div class="field full"><label>اسم الصنف</label><input class="input" id="f-name" value="' + esc(p ? p.name : '') + '" autofocus></div>' +
       '<div class="field"><label>الفئة</label><input class="input" id="f-cat" list="catlist" value="' + esc(p ? p.cat : 'عبايات') + '"><datalist id="catlist">' + cats.map((c) => '<option value="' + esc(c) + '">').join('') + '</datalist></div>' +
       '<div class="field"><label>اللون</label><input class="input" id="f-color" value="' + esc(p ? p.color : '') + '"></div>' +
@@ -164,6 +172,12 @@ function saveProduct(pid) {
     const owner = (typeof codeOwner === 'function') ? codeOwner(codeVal) : null;
     if (v && (!owner || owner.v === v)) v.barcode = codeVal;
     else if (owner) toast('الكود ' + codeVal + ' مستخدم بالفعل — مش هيتغير', 'warn');
+  }
+  const g1 = ($('#f-g1') || {}).value || '', g2 = ($('#f-g2') || {}).value || '', g3 = ($('#f-g3') || {}).value || '';
+  const prodBc = pid ? prodById(pid) : DB().products[DB().products.length - 1];
+  if (prodBc) {
+    if (String(g1).trim() || String(g2).trim() || String(g3).trim()) prodBc.bc = { g1: String(g1).trim(), g2: String(g2).trim(), g3: String(g3).trim() };
+    else delete prodBc.bc;
   }
   const target = pid || npid;
   if (UI.pendingPhoto && target) { savePhoto(target, UI.pendingPhoto); UI.pendingPhoto = null; }

@@ -57,6 +57,20 @@ function renderCode() {
       '<div class="stat"><div class="k">' + icon('print') + 'ملصقات مطبوعة</div><div class="v">' + st.printed + '</div><div class="d">من ' + st.vars + ' مقاس</div></div>' +
     '</div>' +
 
+    (function () {
+      const pv = p ? p.sizes[0] : null;
+      const it = { name: p ? p.name : 'اسم الصنف', size: pv ? pv.size : 'M', price: p ? p.price : 0,
+        code: (pv && pv.barcode) || sample, groups: p ? groupsText(p, pv) : '716/107/3' };
+      return '<div class="panel" style="margin-bottom:14px"><div class="panel-head"><h3>' + icon('tag') + 'ملصق ٢٥ × ٥٠ مم — على رول ٨٠ مم</h3>' +
+        '<span class="chip gold">مقاس حقيقي 1:1</span></div>' +
+        '<div class="l25-wrap"><div class="l25-preview">' + label25HTML(it) + '</div>' +
+        '<div><div class="l25-note">ده المقاس اللي الطابعة عندك متظبطة عليه (٢٥ ارتفاع × ٥٠ عرض). ' +
+        'الباركود متولّد من كود الصنف، وتحته التلات مجموعات بالأرقام عشان الكاشير يكتبها لو السكانر مشيِش، وتحتهم السعر والمقاس.' +
+        '<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">' +
+        '<button class="btn gold" data-act="l25-print">' + icon('print') + 'طباعة الملصق</button>' +
+        '<button class="btn" data-act="l25-pick">' + icon('box') + 'اختار صنف تاني</button></div>' +
+        '<div class="dim" style="font-size:11.5px;margin-top:8px">في نافذة الطباعة: الهوامش None و Scale 100%.</div></div></div></div></div>';
+    })() +
     '<div class="code-grid">' +
       '<div class="panel"><div class="panel-head"><h3>' + icon('download') + 'استيراد أكواد موجودة</h3></div>' +
         '<p class="muted" style="margin:0 0 10px;font-size:12.5px">ملف CSV بثلاث خانات: اسم الصنف، المقاس، الباركود. لو الأكواد عندك على ورق أو في النظام القديم — نزّل القالب، املا الأكواد، وارفعه.</p>' +
@@ -221,6 +235,21 @@ function doPrintSheet() {
   setTimeout(render, 400);
 }
 
+function label25Items() {
+  const scope = UI.cdProd && prodById(UI.cdProd) ? UI.cdProd : (DB().products[0] || {}).id;
+  const p = prodById(scope);
+  if (!p) return [];
+  const copies = Math.max(1, Math.min(30, Number(UI.l25Copies || 1)));
+  const out = [];
+  p.sizes.forEach((v) => {
+    if (!String(v.barcode || '').trim()) return;
+    for (let i = 0; i < copies; i++) {
+      out.push({ name: p.name, size: v.size, price: p.price, code: v.barcode, groups: groupsText(p, v) });
+    }
+  });
+  return out;
+}
+
 /* ---------- أحداث الشاشة ---------- */
 document.addEventListener('click', (e) => {
   const t = e.target.closest('[data-act]');
@@ -230,6 +259,7 @@ document.addEventListener('click', (e) => {
   else if (a === 'assign-code') { e.preventDefault(); assignCode(); }
   else if (a === 'gen-missing') { e.preventDefault(); genMissing(); }
   else if (a === 'sheet-print') { e.preventDefault(); doPrintSheet(); }
+  else if (a === 'l25-print') { e.preventDefault(); printLabel25(label25Items()); }
 });
 document.addEventListener('change', (e) => {
   const id = e.target.id;

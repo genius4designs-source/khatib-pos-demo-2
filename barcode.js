@@ -121,3 +121,44 @@ function printSheetHTML(html) {
   pa.innerHTML = html;
   setTimeout(() => window.print(), 170);
 }
+
+/* ============ ملصق ٢٥ × ٥٠ مم (رول ٨٠ مم) ============ */
+LABEL_SIZES['50x25'] = { w: 50, h: 25, cols: 1, rows: 1, label: '50 × 25 مم (رول)' };
+
+/* التلات مجموعات: بتتخزن على الصنف زي ما هي، مش محسوبة بمعادلة */
+function codeGroups(p, v) {
+  const raw = (p && p.bc) ? [p.bc.g1, p.bc.g2, p.bc.g3] : null;
+  if (raw && raw.some((x) => String(x || '').trim())) {
+    return { g1: String(raw[0] || '').trim(), g2: String(raw[1] || '').trim(), g3: String(raw[2] || '').trim() };
+  }
+  const code = String((v && v.barcode) || (p && p.sizes && p.sizes[0] && p.sizes[0].barcode) || '');
+  const parts = code.split('/');
+  if (parts.length >= 3) return { g1: parts[0].trim(), g2: parts[1].trim(), g3: parts[2].trim() };
+  return { g1: '', g2: '', g3: '' };
+}
+function groupsText(p, v) {
+  const g = codeGroups(p, v);
+  if (!g.g1 && !g.g2 && !g.g3) return '';
+  return [g.g1, g.g2, g.g3].filter((x) => x !== '').join('/');
+}
+function label25HTML(it) {
+  return '<div class="lbl25">' +
+      '<div class="l25-name">' + esc(it.name || '') + '</div>' +
+      '<div class="l25-bar">' + anyBarcodeSVG(it.code) + '</div>' +
+      (it.groups ? '<div class="l25-groups">' + esc(it.groups) + '</div>' : '') +
+      '<div class="l25-foot"><span class="l25-price">' + money(it.price) + ' ج.م</span><span class="l25-size">مقاس ' + esc(it.size || '') + '</span></div>' +
+    '</div>';
+}
+function buildLabel25Pages(items) {
+  return items.map((it) => '<div class="l25-page">' + label25HTML(it) + '</div>').join('');
+}
+function printLabel25(items) {
+  if (!items || !items.length) { toast('مفيش ملصقات للطباعة', 'warn'); return; }
+  let st = document.getElementById('pageSize');
+  if (!st) { st = document.createElement('style'); st.id = 'pageSize'; document.head.appendChild(st); }
+  st.textContent = '@page{size:50mm 25mm;margin:0}';
+  const pa = $('#printArea');
+  pa.className = 'print-area';
+  pa.innerHTML = buildLabel25Pages(items);
+  setTimeout(() => window.print(), 170);
+}

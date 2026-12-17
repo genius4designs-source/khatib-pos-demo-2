@@ -210,7 +210,10 @@ function migrate(d) {
   if (!d.seq.ret) d.seq.ret = 1000 + d.returns.length;
   if (!d.seq.po) d.seq.po = 1000;
   if (!d.seq.invoice) d.seq.invoice = 1000;
-  (d.products || []).forEach((p) => { if (typeof p.low !== 'number') p.low = 4; });
+  (d.products || []).forEach((p) => {
+    if (typeof p.low !== 'number') p.low = 4;
+    if (!p.bc) p.bc = { g1: '716', g2: String(100 + (p.no || 1)), g3: String(p.no || 1) };  /* قيم مبدئية قابلة للتعديل */
+  });
 
   /* موردين وفواتير شراء: بتتحضّر مرة واحدة لو الجهاز عليه بيانات قديمة من غيرهم */
   if (!Array.isArray(d.suppliers) || !d.suppliers.length) {
@@ -309,6 +312,9 @@ function seed() {
       v.qty = Math.max(0, Math.round(base / p.sizes.length) + (j === 0 ? 1 : 0) - (i === 12 ? 99 : 0));
     });
   });
+  /* عيّنة من ليبل العميل: 716/107/3 على صنف سعره 650 */
+  products[18].bc = { g1: '716', g2: '107', g3: '3' };
+  products[0].bc = { g1: '716', g2: '112', g3: '1' };
   products[5].sizes[0].qty = 2;
   products[9].sizes[1].qty = 1;
   products[12].sizes.forEach((v) => (v.qty = 0));
