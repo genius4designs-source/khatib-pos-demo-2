@@ -281,6 +281,7 @@ document.addEventListener('change', (e) => {
     if (t.value === 'custom') { toast('اكتب العرض بالمليمتر في الخانة اللي جنبه'); return; }
     b.paper = Number(t.value); Store.save(); toast('ورق الريسيت لفرع ' + b.name + ' بقى ' + b.paper + ' مم'); return;
   }
+  if (t.id === 'old-label-file') { handleOldLabel(t.files); t.value = ''; return; }
   if (t.id === 'pin-files') { const fs = t.files; t.value = ''; if (fs && fs.length && UI.photoIn) pinAddFiles(fs); return; }
   if (t.id === 'pin-sup') { if (UI.photoIn) UI.photoIn.supplierId = t.value; return; }
   if (t.id === 'po-sup') { if (UI.po) UI.po.supplierId = t.value; return; }
@@ -984,18 +985,46 @@ async function doRestore() {
   toast('اترجعت النسخة: ' + p.db.products.length + ' صنف · ' + p.db.sales.length + ' فاتورة · ' + Object.keys(photos).length + ' صورة', 'ok');
 }
 
-/* نتيجة قراءة الصورة: بنملا التلات خانات ونوضّح كل رقم إيه بالظبط */
+function handleOldLabel(files) {
+  const f = files && files[0]; if (!f) return;
+  const img = new Image();
+  img.onload = () => {
+    let res = { ok: false, reason: 'no-decoder' };
+    try { if (typeof decodeCode128 === 'function') res = decodeCode128(img); } catch (er) { res = { ok: false, reason: 'error' }; }
+    URL.revokeObjectURL(img.src);
+    if (res && res.ok && res.text) applyScannedCode(res.text);
+    else {
+      UI.oldLabel = { msg: 'مش قادر أقرا الباركود من الصورة (' + oldLabelReason(res && res.reason) + ') — قرّب الكاميرا للملصق لحد ما يملأ الكادر، أو اكتب الأرقام بـ «اربط باركود»' };
+      render();
+      if (typeof linkBarcodeModal === 'function') linkBarcodeModal('');
+    }
+  };
+  img.src = URL.createObjectURL(f);
+}
+
+/* نتيجة قراءة الصورة: بنوضّح كل رقم إيه بالظبط، وبنملا التلات خانات لو إحنا في شاشة البيع */
 function applyScannedCode(text) {
   const g = (typeof code128Groups === 'function') ? code128Groups(text) : null;
-  if (!g) { toast('الكود اللي في الصورة مش تلات أرقام (' + text + ') — اربطه بنفسك', 'warn'); if (typeof linkBarcodeModal === 'function') linkBarcodeModal(String(text || '')); return; }
+  if (!g) {
+    toast('الكود اللي في الصورة مش تلات أرقام (' + text + ') — اربطه بنفسك', 'warn');
+    if (typeof linkBarcodeModal === 'function') linkBarcodeModal(String(text || ''));
+    return;
+  }
   const firstIsType = (DB().types || []).some((t) => String(t.no) === String(g[0]));
   const t = firstIsType ? g[0] : g[2], sup = g[1], m = firstIsType ? g[2] : g[0];
-  if (UI.view !== 'pos') { UI.view = 'pos'; render(); }
-  p3Set('type', t); p3Set('sup', sup); p3Set('model', m);
-  p3Names(); p3Hint();
-  const p = p3Product();
-  if (p) toast('اتقرا من الصورة: ' + itemCode(p) + ' — ' + p.name + ' · ' + money(p.price) + ' ج.م');
-  else toast('اتقرا من الصورة: ' + t + '/' + sup + ' /' + m + ' — الأرقام مش مربوطة بصنف', 'warn');
+  const nm = (k, no) => (typeof lookupNameNo === 'function' ? lookupNameNo(k, no) : '') || '—';
+  const p = (DB().products || []).find((x) => x.bc && String(x.bc.g1) === String(m) && String(x.bc.g2) === String(sup) && String(x.bc.g3) === String(t)) || null;
+  const line = 'النوع: ' + nm('types', t) + ' · المورد: ' + nm('suppliers', sup) + ' · الموديل: ' + nm('models', m);
+  UI.oldLabel = { msg: 'اتقرا من الصورة: ' + m + '/' + sup + '/' + t + ' — ' + line + (p ? ' → ' + p.name + ' · ' + money(p.price) + ' ج.م' : ' (الأرقام دي مش مربوطة بصنف — اربطها تحت)') };
+  const posReady = !!document.getElementById('barcode');
+  if (posReady) {
+    p3Set('type', t); p3Set('sup', sup); p3Set('model', m);
+    p3Names(); p3Hint();
+  } else {
+    render();
+  }
+  if (p) toast('اتقرا: ' + itemCode(p) + ' — ' + p.name);
+  else { toast('اتقرا ' + m + '/' + sup + '/' + t + ' — اربطه بصنف', 'warn'); if (typeof linkBarcodeModal === 'function') linkBarcodeModal(m + '/' + sup + '/' + t); }
 }
 
 function oldLabelReason(r) {
