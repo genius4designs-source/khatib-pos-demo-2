@@ -89,7 +89,8 @@ function renderStock() {
           '<td>' + p.sizes.map((s) => '<span class="stk ' + (s.qty === 0 ? 'out' : s.qty <= 2 ? 'low' : '') + '" style="margin-left:4px">' + esc(s.size) + ' · ' + s.qty + '</span>').join('') + '</td>' +
           '<td class="num">' + q + '</td><td>' + st + '</td>' +
           '<td style="text-align:left;white-space:nowrap"><button class="btn sm ghost" data-act="edit-product" data-id="' + p.id + '">تعديل</button>' +
-          '<button class="btn sm ghost" data-act="labels" data-id="' + p.id + '">ملصقات</button></td></tr>';
+          '<button class="btn sm ghost" data-act="labels" data-id="' + p.id + '">ملصقات</button>' +
+          '<button class="btn sm ghost" data-act="label25" data-id="' + p.id + '">٢٥×٥٠</button></td></tr>';
       }).join('') : '<tr><td colspan="7"><div class="empty">مفيش أصناف مطابقة</div></td></tr>') +
     '</tbody></table></div>';
 }
@@ -115,10 +116,21 @@ function productForm(pid) {
         '<div class="dim" id="f-code-status" style="font-size:11.5px">صوّر القطعة والباركود ظاهر — النظام هيحاول يقراه لوحده</div></div>' +
       '<div class="field"><label>الكود تابع لمقاس</label><select class="input" id="f-code-size">' +
         (p ? p.sizes.map((s) => '<option>' + esc(s.size) + '</option>').join('') : ['S', 'M', 'L', 'XL'].map((s) => '<option>' + s + '</option>').join('')) + '</select></div>' +
+      '<div class="field full"><label>الكود — النوع ثم المورد ثم الموديل (كتابة بالكيبورد)</label>' +
+        '<div class="code3">' +
+          code3Field('g3', 'نوع الصنف', '3', p && p.bc ? p.bc.g3 : '', 'types') +
+          code3Field('g2', 'المورد', '107', p && p.bc ? p.bc.g2 : '', 'suppliers') +
+          code3Field('g1', 'الموديل', '716', p && p.bc ? p.bc.g1 : '', 'models') +
+        '</div>' +
+        '<div class="dim" id="f-code-preview" style="font-size:12.5px;margin-top:8px;direction:ltr;text-align:right;font-weight:700">' + esc(codePreviewText(p)) + '</div>' +
+        '<div class="dim" style="font-size:11px">الاسم اللي جنب كل رقم بيتحدّث وانت بتكتب — لو الرقم غلط هتشوفه قبل الحفظ. الترتيب: نوع الصنف ثم المورد ثم الموديل، والكود بيطلع موديل/مورد/نوع زي الملصق.</div></div>' +
       '<div class="field full"><label>اسم الصنف</label><input class="input" id="f-name" value="' + esc(p ? p.name : '') + '" autofocus></div>' +
       '<div class="field"><label>الفئة</label><input class="input" id="f-cat" list="catlist" value="' + esc(p ? p.cat : 'عبايات') + '"><datalist id="catlist">' + cats.map((c) => '<option value="' + esc(c) + '">').join('') + '</datalist></div>' +
       '<div class="field"><label>اللون</label><input class="input" id="f-color" value="' + esc(p ? p.color : '') + '"></div>' +
       '<div class="field"><label>سعر البيع</label><input class="input" id="f-price" type="text" inputmode="decimal" data-num="1" value="' + (p ? p.price : '') + '"></div>' +
+      '<div class="field"><label>السعر قبل الخصم (بيتطبع أصغر تحت السعر)</label><input class="input" id="f-priceold" type="text" inputmode="decimal" data-num="1" value="' + (p && p.priceOld ? p.priceOld : '') + '"></div>' +
+      '<div class="field"><label>الوصف على الملصق</label><input class="input" id="f-desc" value="' + esc(p && p.desc ? p.desc : (p ? p.name : '')) + '"></div>' +
+      '<div class="field"><label>الدرجة (اختياري — بتطبع لو اتكتبت)</label><input class="input" id="f-grade" list="gradelist" value="' + esc(p && p.grade ? p.grade : 'درجة أولى') + '"><datalist id="gradelist"><option value="درجة أولى"><option value="درجة تانية"><option value="درجة تالتة"></datalist></div>' +
       '<div class="field"><label>سعر التكلفة</label><input class="input" id="f-cost" type="text" inputmode="decimal" data-num="1" value="' + (p ? p.cost : '') + '"></div>' +
       '<div class="field"><label>حد التنبيه</label><input class="input" id="f-low" type="text" inputmode="decimal" data-num="1" value="' + (p ? p.low : 4) + '"></div>' +
       '<div class="field"><label>المقاسات (بفاصلة)</label><input class="input" id="f-sizes" value="' + esc(p ? p.sizes.map((s) => s.size).join(', ') : 'S, M, L, XL') + '"></div>' +
@@ -132,6 +144,27 @@ function productForm(pid) {
       '<button class="btn ghost" data-act="close-modal">إلغاء</button></div>');
 }
 
+function codePreviewText(p) {
+  const g = p && p.bc ? [p.bc.g1, p.bc.g2, p.bc.g3].filter((x) => String(x || '').trim()) : [];
+  return g.length ? 'الكود: ' + g.join('/') : 'لسه مفيش كود — اختار التلاتة';
+}
+function lookupName(kind, no) {
+  const n = String(no == null ? '' : no).trim();
+  if (!n) return '';
+  const rows = kind === 'suppliers' ? (DB().suppliers || []) : (kind === 'models' ? (DB().models || []) : (DB().types || []));
+  const hit = rows.find((r) => String(r.no) === n);
+  return hit ? String(hit.name) : '';
+}
+function code3Field(id, label, ph, cur, kind) {
+  const nm = lookupName(kind, cur);
+  const rows = kind === 'suppliers' ? (DB().suppliers || []) : (kind === 'models' ? (DB().models || []) : (DB().types || []));
+  const opts = rows.slice().sort((a, b) => String(a.no).localeCompare(String(b.no), 'en', { numeric: true }))
+    .map((r) => '<option value="' + esc(r.no) + '">' + esc(r.name) + '</option>').join('');
+  return '<div class="code3-f"><span class="code3-lb">' + label + '</span>' +
+    '<input class="input code3-in" id="f-' + id + '" data-lookup="' + id + '" data-kind="' + kind + '" list="lk-' + id + '" inputmode="numeric" autocomplete="off" placeholder="' + ph + '" value="' + esc(cur || '') + '">' +
+    '<datalist id="lk-' + id + '">' + opts + '</datalist>' +
+    '<span class="code3-nm' + (nm ? ' on' : '') + '" id="nm-' + id + '">' + esc(nm || 'لسه مش معروف') + '</span></div>';
+}
 function saveProduct(pid) {
   let npid = '';
   const name = $('#f-name').value.trim();
@@ -142,6 +175,9 @@ function saveProduct(pid) {
     const p = prodById(pid);
     p.name = name; p.cat = $('#f-cat').value.trim() || 'عام'; p.color = $('#f-color').value.trim();
     p.price = price; p.cost = Number($('#f-cost').value || 0); p.low = Number($('#f-low').value || 4);
+    p.priceOld = Number(($('#f-priceold') || {}).value || 0);
+    p.desc = (($('#f-desc') || {}).value || '').trim() || name;
+    p.grade = (($('#f-grade') || {}).value || '').trim();
     const existing = p.sizes.map((s) => s.size);
     if (!p.no) p.no = nextProductNo(DB());
     sizes.forEach((sz) => { if (!existing.includes(sz)) p.sizes.push({ size: sz, barcode: eanFor(p.no, p.sizes.length + 1), qty: 0 }); });
@@ -153,6 +189,9 @@ function saveProduct(pid) {
     DB().products.push({
       id: npid, no, name, cat: $('#f-cat').value.trim() || 'عام', color: $('#f-color').value.trim(),
       price, cost: Number($('#f-cost').value || 0), low: Number($('#f-low').value || 4),
+      priceOld: Number(($('#f-priceold') || {}).value || 0),
+      desc: (($('#f-desc') || {}).value || '').trim() || name,
+      grade: (($('#f-grade') || {}).value || '').trim(),
       sizes: sizes.map((sz, i) => ({ size: sz, barcode: eanFor(no, i + 1), qty })),
     });
   }
@@ -164,6 +203,12 @@ function saveProduct(pid) {
     const owner = (typeof codeOwner === 'function') ? codeOwner(codeVal) : null;
     if (v && (!owner || owner.v === v)) v.barcode = codeVal;
     else if (owner) toast('الكود ' + codeVal + ' مستخدم بالفعل — مش هيتغير', 'warn');
+  }
+  const g1 = ($('#f-g1') || {}).value || '', g2 = ($('#f-g2') || {}).value || '', g3 = ($('#f-g3') || {}).value || '';
+  const prodBc = pid ? prodById(pid) : DB().products[DB().products.length - 1];
+  if (prodBc) {
+    if (String(g1).trim() || String(g2).trim() || String(g3).trim()) prodBc.bc = { g1: String(g1).trim(), g2: String(g2).trim(), g3: String(g3).trim() };
+    else delete prodBc.bc;
   }
   const target = pid || npid;
   if (UI.pendingPhoto && target) { savePhoto(target, UI.pendingPhoto); UI.pendingPhoto = null; }
@@ -308,6 +353,8 @@ function renderSettings() {
         '<div class="field"><label>الوصف على الفاتورة</label><input class="input" id="st-tag" value="' + esc(st.tagline) + '"></div>' +
         '<div class="field"><label>التليفون</label><input class="input" id="st-phone" value="' + esc(st.phone) + '"></div>' +
         '<div class="field"><label>اسم البائع على الفاتورة</label><input class="input" id="st-cashier" value="' + esc(st.cashier || '') + '"></div>' +
+        '<div class="field"><label>رقم الموديل جنب اسم الصنف على الملصق</label><select class="input" id="st-l25no"><option value="0"' + (!st.labelShowModelNo ? ' selected' : '') + '>لأ — الاسم بس</option><option value="1"' + (st.labelShowModelNo ? ' selected' : '') + '>أيوه — الرقم والاسم</option></select></div>' +
+        '<div class="field"><label>نص رأس الملصق ٢٥×٥٠</label><input class="input" id="st-l25head" value="' + esc(st.labelHeader || '') + '" placeholder="اسم الفرع على الملصق"></div>' +
         '<div class="field full"><label>جملة أسفل الفاتورة</label><input class="input" id="st-footer" value="' + esc(st.footer) + '"></div>' +
         '<div class="field full"><label>لوجو المحل</label><div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">' +
           logoSlot('sm') +
