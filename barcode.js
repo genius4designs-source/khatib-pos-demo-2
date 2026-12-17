@@ -142,20 +142,25 @@ function groupsText(p, v) {
   return [g.g1, g.g2, g.g3].filter((x) => x !== '').join('/');
 }
 function l25num(n) { const v = Number(n) || 0; return v % 1 ? v.toFixed(2) : String(v); }
+/* ترتيب الليبل زي ليبل المحل بالحرف:
+   اسم المحل في النص / الباركود بعرض الليبل / الكود التلاتي على الشمال /
+   «Price: 650.00» على الشمال / سطر الوصف: * والسعر القديم على اليمين، والوصف، والمقاس على الشمال */
 function label25HTML(it) {
   const head = it.head ? '<div class="l25-head">' + esc(it.head) + '</div>' : '';
-  const groups = it.groups ? '<div class="l25-groups">' + esc(it.groups) + '</div>' : '';
+  const code = it.groups ? '<div class="l25-code">' + esc(it.groups) + '</div>' : '';
   const oldp = (it.priceOld && Number(it.priceOld) > Number(it.price)) ? '<span class="l25-old">' + l25num(it.priceOld) + '</span>' : '';
-  const descTxt = it.desc ? (it.showNo && it.modelNo ? it.desc + ' ' + it.modelNo : it.desc) : '';
+  const base = String(it.desc || '').replace(/\s*مود\s*$/, '').trim();
+  const descTxt = base ? (it.showNo && it.modelNo ? base + ' مود ' + it.modelNo : base) : '';
   const desc = descTxt ? '<span class="l25-desc">' + esc(descTxt) + '</span>' : '';
   const size = it.size ? '<span class="l25-size">' + esc(it.size) + '</span>' : '';
   const grade = it.grade ? '<span class="l25-grade">' + esc(it.grade) + '</span>' : '';
+  const star = descTxt ? '<span class="l25-star">*</span>' : '';
   return '<div class="lbl25">' +
       head +
       '<div class="l25-bar">' + anyBarcodeSVG(it.code) + '</div>' +
-      groups +
-      '<div class="l25-prow"><span class="l25-plabel">السعر</span><span class="l25-price">' + Number(it.price || 0).toFixed(2) + '</span><span class="l25-cur">ج.م</span>' + oldp + '</div>' +
-      '<div class="l25-drow">' + desc + grade + size + '</div>' +
+      code +
+      '<div class="l25-prow"><span class="l25-plabel">Price:</span><span class="l25-price">' + Number(it.price || 0).toFixed(2) + '</span></div>' +
+      '<div class="l25-drow">' + star + oldp + desc + grade + size + '</div>' +
     '</div>';
 }
 function buildLabel25Pages(items) {

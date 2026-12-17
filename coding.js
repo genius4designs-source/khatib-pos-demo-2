@@ -89,7 +89,7 @@ function renderCode() {
         '<span class="chip gold">مقاس حقيقي 1:1</span></div>' +
         '<div class="l25-wrap"><div class="l25-preview">' + label25HTML(it) + '</div>' +
         '<div><div class="l25-note">ده المقاس اللي الطابعة عندك متظبطة عليه (٢٥ ارتفاع × ٥٠ عرض). ' +
-        'نفس ليبل العميل بالظبط: الباركود والتلات مجموعات بالأرقام، سعر البيع بعد الخصم كبير، وقبله السعر القديم أصغر، والمقاس والوصف والدرجة.' +
+        'نفس ترتيب ليبل المحل: اسم الفرع فوق في النص، الباركود بعرض الليبل، الكود التلاتي تحته على الشمال، «Price:» والسعر الحالي على الشمال، وفي السطر الأخير النجمة والسعر القديم على اليمين والوصف والمقاس.' +
         '<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">' +
         '<button class="btn gold" data-act="l25-print">' + icon('print') + 'طباعة الملصق</button>' +
         '<button class="btn" data-act="batch-open">' + icon('print') + 'طباعة دفعة (بالمقاسات والكميات)</button>' +
