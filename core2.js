@@ -306,11 +306,16 @@ function migrate(d) {
   (d.suppliers || []).forEach((sp, i) => { if (!sp.no) sp.no = String(107 + i); });
   (d.products || []).forEach((p) => {
     if (typeof p.low !== 'number') p.low = 4;
-    if (!p.bc) p.bc = { g1: '716', g2: String(100 + (p.no || 1)), g3: String(p.no || 1) };  /* قيم مبدئية قابلة للتعديل */
+    if (!p.bc) p.bc = defaultBcFor(p, d.suppliers);  /* قيم مبدئية قابلة للتعديل */
+    /* الأرقام القديمة كانت كلها موديل ٧١٦ — نوزّعها مرة واحدة على الأصناف */
+    else if (!d.bcDistributed && String(p.bc.g1) === '716' && String(p.bc.g2) === String(100 + (p.no || 1))) {
+      p.bc = defaultBcFor(p, d.suppliers);
+    }
     if (typeof p.priceOld !== 'number') p.priceOld = 0;
     if (!p.desc) p.desc = p.name || '';
     if (typeof p.grade !== 'string') p.grade = '';
   });
+  d.bcDistributed = 1;
 
   /* موردين وفواتير شراء: بتتحضّر مرة واحدة لو الجهاز عليه بيانات قديمة من غيرهم */
   if (!Array.isArray(d.suppliers) || !d.suppliers.length) {
@@ -425,7 +430,6 @@ function seed() {
   products[18].grade = '';
   products[18].sizes[0].size = '36';
   products[0].priceOld = 1200; products[5].priceOld = 1500; products[9].priceOld = 240; products[15].priceOld = 620;
-  products[0].bc = { g1: '716', g2: '112', g3: '1' };
   products[5].sizes[0].qty = 2;
   products[9].sizes[1].qty = 1;
   products[12].sizes.forEach((v) => (v.qty = 0));
@@ -433,12 +437,9 @@ function seed() {
   products[18].sizes[0].qty = 1;
 
   /* جداول صغيرة: الموديلات وأنواع الأصناف — والموردين ليهم رقم مورد */
-  const models = [
-    { no: '716', name: 'موديل ٧١٦ — قلوب هانا' },
-    { no: '112', name: 'موديل ١١٢ — كلاسيك' },
-    { no: '204', name: 'موديل ٢٠٤ — سواريه' },
-    { no: '318', name: 'موديل ٣١٨ — كتان صيفي' },
-  ];
+  /* كل صنف ليه موديله — والأرقام دي هي اللي بتتكتب على الملصق وبتتقرا في الكاشير */
+  const models = ITEM_MODEL_NOS.map((no, i) => ({ no, name: 'موديل ' + arNum(no) + ' — ' + MODEL_STYLE[i % MODEL_STYLE.length] }));
+  models.forEach((m) => { if (m.no === '716') m.name = 'موديل ٧١٦ — قلوب هانا'; });
   const types = [
     { no: '1', name: 'عباية' },
     { no: '2', name: 'بلوزة' },
@@ -446,7 +447,10 @@ function seed() {
     { no: '4', name: 'كارديجان' },
     { no: '5', name: 'طرحة' },
     { no: '6', name: 'إيشارب' },
+    { no: '7', name: 'طقم' },
+    { no: '9', name: 'إكسسوار' },
   ];
+
   const now = new Date();
   const sales = [];
   let inv = 1041;
@@ -490,6 +494,9 @@ function seed() {
     { id: 'sp4', name: 'الشرق للتريكو', phone: '0109 333 2211', notes: 'كارديجان وبلوزات — أسعار جملة من ١٢ قطعة', items: ['p9', 'p10', 'p17', 'p18'] },
   ];
   suppliers.forEach((sp, i) => { sp.no = String(107 + i); });
+  /* كود كل صنف: الموديل / المورد / النوع */
+  products.forEach((p) => { p.bc = defaultBcFor(p, suppliers); });
+  products[18].bc = { g1: '716', g2: '107', g3: '3' };   /* ليبل العميل */
 
   /* ---------------- فواتير شراء مسجلة ---------------- */
   const purchases = [];
@@ -650,6 +657,21 @@ function addStock(v, branchId, delta) {
   v.qty = stockTotal(v);
 }
 function branchStockOf(p, branchId) { return sum(p.sizes, (v) => stockOf(v, branchId)); }
+
+/* ---------- أرقام الأصناف: موديل لكل صنف، ونوع حسب القسم، ومورد من اللي بيورّده ---------- */
+const ITEM_MODEL_NOS = ['112','204','318','402','515','606','707','808','909','1015','1122','1204','1318','1402','1515','1606','1707','1808','716','1909'];
+const MODEL_STYLE = ['كلاسيك','سواريه','كتان صيفي','جيرسيه','تريكو','ساتان','شيفون','بليسيه','كريب','مطرز','كم واسع','قلوب هانا'];
+const TYPE_BY_CAT = { 'عبايات': '1', 'بلوزات': '2', 'فساتين': '3', 'كارديجان': '4', 'طرح وشيل': '5', 'إيشارب': '6', 'أطقم': '7', 'إكسسوار': '9' };
+function defaultBcFor(p, suppliers) {
+  const no = Number((p && p.no) || 1);
+  const model = ITEM_MODEL_NOS[(no - 1) % ITEM_MODEL_NOS.length];
+  const own = (suppliers || []).find((sp) => (sp.items || []).indexOf(p.id) >= 0);
+  const sup = String((own && own.no) || ((suppliers || [])[0] || {}).no || '107');
+  const type = TYPE_BY_CAT[(p && p.cat) || ''] || '3';
+  return { g1: model, g2: sup, g3: type };
+}
+const AR_DIGITS = '٠١٢٣٤٥٦٧٨٩';
+const arNum = (x) => String(x == null ? '' : x).replace(/[0-9]/g, (d) => AR_DIGITS[Number(d)]);
 
 /* كود الصنف = موديل/مورد/نوع — بيتكوّن من التلاتة، مفيش مقاس فيه */
 function itemCode(p) {
