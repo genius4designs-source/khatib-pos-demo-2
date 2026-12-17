@@ -686,7 +686,7 @@ html[data-design="d1"][data-theme="light"]{
   --bg:#F6F2EA; --bg-grad:radial-gradient(1100px 560px at 82% -12%, #FFFDF8 0%, #F2EDE3 60%);
   --panel:#FFFDF9; --panel-2:#F9F5ED; --panel-3:#F1EBE1;
   --line:#E4DBCB; --line-2:#D2C6B3;
-  --tx:#141210; --tx-2:#5A5348; --tx-3:#8C8477;
+  --tx:#141210; --tx-2:#544C41; --tx-3:#6B6255;
   --tile:linear-gradient(160deg,#FFFFFF 0%, #F7F2E9 100%);
 }
 html[data-design="d1"] body{font-size:15.5px; letter-spacing:-.01em}
@@ -1075,3 +1075,16 @@ html[data-theme="dark"] .heat-cell i{color:#0B0B0D}
 .trn-pick-row .chip{font-size:11px}
 .ctx-chip{display:inline-block;font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:999px;
   background:color-mix(in srgb, var(--gold) 18%, transparent);color:var(--gold-2);border:1px solid color-mix(in srgb, var(--gold) 32%, transparent);margin-inline-end:6px}
+
+/* زر الوضع الفاتح/الداكن في الشريط العلوي — ثابت في كل الشاشات */
+.theme-btn{display:inline-flex; align-items:center; gap:5px; font-size:11.5px}
+.theme-btn svg{width:14px;height:14px}
+@media (max-width:700px){ .theme-btn span{display:none} }
+
+/* مستندات الطباعة لا تتبع الثيم: أسود على أبيض دائمًا */
+@media print{
+  .print-area, .print-area *{background-image:none !important}
+  .print-area .receipt, .print-area .receipt *{background:#fff !important; color:#111 !important}
+  .print-area .lbl25, .print-area .lbl25 *{background:#fff !important; color:#000 !important}
+  .print-area .lbl25 .l25-bar svg rect{fill:#000 !important}
+}

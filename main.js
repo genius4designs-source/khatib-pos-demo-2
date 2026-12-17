@@ -103,6 +103,8 @@ function renderShell() {
       '<div class="tb-sub"><span class="ctx-chip">' + (isWarehouse() ? 'سياق المخزن — تكويد وموردين وطباعة' : 'سياق فرع — بيع ومخزون') + '</span> ' + esc(branchName(UI.branch)) + ' · النهاردة (كل الفروع) ' + today.n + ' فاتورة · ' + egp(today.total) + '</div></div>' +
     '<span class="tb-sp"></span>' +
     '<span class="chip" id="offlineChip">' + icon('wifi') + (navigator.onLine ? 'متصل' : 'أوفلاين') + '</span>' +
+    '<button class="btn sm theme-btn" data-act="theme" title="تبديل الوضع الفاتح/الداكن">' +
+      icon(UI.theme === 'dark' ? 'sun' : 'moon') + '<span>' + (UI.theme === 'dark' ? 'فاتح' : 'داكن') + '</span></button>' +
     '<span class="tb-clock" id="clock">' + fmtTime(new Date()) + '</span>' +
     '<button class="btn sm bell" data-act="nav" data-view="alerts" title="التنبيهات">' + icon('alert') +
       (can('alerts') && alertsCount() ? '<span class="badge">' + alertsCount() + '</span>' : '') + '</button>' +
@@ -189,7 +191,10 @@ function savedTheme() {
 function applyTheme(t) {
   UI.theme = (t === 'light') ? 'light' : 'dark';
   document.documentElement.dataset.theme = UI.theme;
+  try { localStorage.setItem(THEME_KEY, UI.theme); } catch (e) {}
   const d = DB(); if (d && d.settings) d.settings.theme = UI.theme;
+  if (typeof Store !== 'undefined' && Store.save) { try { Store.save(); } catch (e) {} }
+  if (typeof renderShell === 'function' && UI.uid) { try { renderShell(); } catch (e) {} }
 }
 function applyBranchAccent(id) {
   const el = document.documentElement;
