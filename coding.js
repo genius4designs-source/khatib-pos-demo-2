@@ -83,7 +83,7 @@ function renderCode() {
         priceOld: p ? (p.priceOld || 0) : 1250, desc: p ? (p.desc || p.name) : 'فستان كتان قلوب هانا مود',
         grade: p ? (p.grade || '') : '', modelNo: p && p.bc ? (p.bc.g1 || '') : '716', showNo: (DB().settings || {}).labelShowModelNo !== false,
         head: labelHead(), code: (p && itemCode(p)) || (pv && pv.barcode) || sample, groups: p ? groupsText(p, pv) : '716/107/3' };
-      return '<div class="panel" style="margin-bottom:14px"><div class="panel-head"><h3>' + icon('tag') + 'ملصق ٢٥ × ٥٠ مم — على رول ٨٠ مم</h3>' +
+      return '<div class="panel" style="margin-bottom:14px"><div class="panel-head"><h3>' + icon('tag') + rollHeaderText() +
         '<span class="chip gold">مقاس حقيقي 1:1</span></div>' +
         '<div class="l25-wrap"><div class="l25-preview">' + label25HTML(it) + '</div>' +
         '<div><div class="l25-note">ده المقاس اللي الطابعة عندك متظبطة عليه (٢٥ ارتفاع × ٥٠ عرض). ' +

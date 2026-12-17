@@ -84,6 +84,7 @@ function nextProductNo(db) {
 
 /* ---------------- الملصقات: رول ٥٠ مم — ليبل ٥٠ × ٢٥ مم 1:1 ---------------- */
 const ROLL_LABEL = { w: 50, h: 25 };
+function rollHeaderText() { return 'ملصق ٥٠ × ٢٥ مم (عرض × ارتفاع) — على رول ٥٠ مم'; }
 const LABEL_SIZES = { '50x25': { w: 50, h: 25, cols: 1, rows: 1, label: '50 × 25 مم (رول)' } };
 
 /* الرول: كل ليبل ورا اللي بعده، من غير خانات ولا تحجيم ولا ورقة */
@@ -115,7 +116,7 @@ function printRoll(items) {
   setTimeout(function () { window.print(); }, 170);
 }
 
-/* ============ ملصق ٢٥ × ٥٠ مم (رول ٨٠ مم) ============ */
+/* ============ الملصق: ٥٠ عرض × ٢٥ ارتفاع مم على رول ٥٠ مم ============ */
 
 /* التلات مجموعات: بتتخزن على الصنف زي ما هي، مش محسوبة بمعادلة */
 function codeGroups(p, v) {
@@ -161,7 +162,7 @@ function printLabel25(items, kind) {
   if (typeof logAdd === 'function') {
     const names = {};
     items.forEach((it) => { names[it.name || ''] = (names[it.name || ''] || 0) + 1; });
-    Object.keys(names).forEach((nm) => logAdd({ kind: 'print', name: nm, qty: names[nm], note: kind === 'batch' ? 'دفعة بالمقاسات والكميات' : 'ملصق ٢٥×٥٠' }));
+    Object.keys(names).forEach((nm) => logAdd({ kind: 'print', name: nm, qty: names[nm], note: kind === 'batch' ? 'دفعة بالمقاسات والكميات' : 'ملصق ٥٠×٢٥' }));
   }
   printRoll(items);
 }
