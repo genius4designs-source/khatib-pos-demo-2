@@ -162,8 +162,13 @@ function label25HTML(it) {
 function buildLabel25Pages(items) {
   return items.map((it) => '<div class="l25-page">' + label25HTML(it) + '</div>').join('');
 }
-function printLabel25(items) {
+function printLabel25(items, kind) {
   if (!items || !items.length) { toast('مفيش ملصقات للطباعة', 'warn'); return; }
+  if (typeof logAdd === 'function') {
+    const names = {};
+    items.forEach((it) => { names[it.name || ''] = (names[it.name || ''] || 0) + 1; });
+    Object.keys(names).forEach((nm) => logAdd({ kind: 'print', name: nm, qty: names[nm], note: kind === 'batch' ? 'دفعة بالمقاسات والكميات' : 'ملصق ٢٥×٥٠' }));
+  }
   let st = document.getElementById('pageSize');
   if (!st) { st = document.createElement('style'); st.id = 'pageSize'; document.head.appendChild(st); }
   st.textContent = '@page{size:50mm 25mm;margin:0}';

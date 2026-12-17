@@ -57,7 +57,7 @@ function renderSales() {
         '<td class="num">' + sum(s.items, (i) => i.qty) + '</td>' +
         '<td>' + ({ cash: 'كاش', card: 'فيزا', instapay: 'إنستاباي' }[s.pay] || '—') + '</td>' +
         '<td class="num">' + money(s.total) + '</td>' +
-        '<td style="text-align:left"><button class="btn sm ghost" data-act="view-sale" data-id="' + s.id + '">عرض</button></td></tr>').join('')
+        '<td style="text-align:left"><button class="btn sm ghost" data-act="view-sale" data-id="' + s.id + '">' + icon('receipt') + 'عرض</button></td></tr>').join('')
         : '<tr><td colspan="8"><div class="empty">مفيش فواتير مطابقة</div></td></tr>') +
     '</tbody></table></div>';
 }
@@ -91,9 +91,9 @@ function renderStock() {
           '<td>' + sortSizes(p.sizes).map((s) => { const here = stockOf(s, UI.branch); return '<span class="stk ' + (here === 0 ? 'out' : here <= 2 ? 'low' : '') + '" style="margin-left:4px" title="' + esc(locBreakdown(s)) + '">' + esc(s.size) + ' · ' + here + '</span>'; }).join('') +
             '<div class="dim" style="font-size:10.5px;margin-top:3px">' + esc(branchName(UI.branch)) + ' — الإجمالي ' + prodQty(p) + '</div></td>' +
           '<td class="num">' + q + '</td><td>' + st + '</td>' +
-          '<td style="text-align:left;white-space:nowrap"><button class="btn sm ghost" data-act="edit-product" data-id="' + p.id + '">تعديل</button>' +
-          '<button class="btn sm ghost" data-act="labels" data-id="' + p.id + '">ملصقات</button>' +
-          '<button class="btn sm ghost" data-act="label25" data-id="' + p.id + '">٢٥×٥٠</button></td></tr>';
+          '<td style="text-align:left;white-space:nowrap"><button class="btn sm ghost" data-act="edit-product" data-id="' + p.id + '">' + icon('gear') + 'تعديل</button>' +
+          '<button class="btn sm ghost" data-act="labels" data-id="' + p.id + '">' + icon('tag') + 'ملصقات</button>' +
+          '<button class="btn sm ghost" data-act="label25" data-id="' + p.id + '">' + icon('tag') + '٢٥×٥٠</button></td></tr>';
       }).join('') : '<tr><td colspan="7"><div class="empty">مفيش أصناف مطابقة</div></td></tr>') +
     '</tbody></table></div>';
 }
@@ -147,8 +147,8 @@ function productForm(pid) {
           '<span>' + stockOf(s, UI.branch) + '</span><button data-act="stock+" data-id="' + p.id + '" data-i="' + i + '">' + icon('plus') + '</button></div></div>'; }).join('') +
         '</div></div>' : '<div class="field full"><label>الكمية لكل مقاس</label><input class="input" id="f-qty" type="text" inputmode="decimal" data-num="1" value="6"></div>') +
     '</div></div>' +
-    '<div class="modal-foot"><button class="btn gold" data-act="save-product" data-id="' + (p ? p.id : '') + '">حفظ</button>' +
-      '<button class="btn ghost" data-act="close-modal">إلغاء</button></div>');
+    '<div class="modal-foot"><button class="btn gold" data-act="save-product" data-id="' + (p ? p.id : '') + '">' + icon('check') + 'حفظ</button>' +
+      '<button class="btn ghost" data-act="close-modal">' + icon('x') + 'إلغاء</button></div>');
 }
 
 function codePreviewText(p) {
@@ -219,7 +219,9 @@ function saveProduct(pid) {
   }
   const target = pid || npid;
   if (UI.pendingPhoto && target) { savePhoto(target, UI.pendingPhoto); UI.pendingPhoto = null; }
-  Store.save(); closeModal(); render(); toast('تم الحفظ');
+  Store.save();
+  if (!pid && prod) logAdd({ kind: 'code', pid: prod.id, name: prod.name, code: itemCode(prod), qty: sum(prod.sizes, (s2) => s2.qty) });
+  closeModal(); render(); toast('تم الحفظ');
 }
 
 /* ---------- التقارير ---------- */
@@ -349,7 +351,7 @@ function renderReports() {
       '<div class="phone-wrap"><div class="phone"><div class="phone-bar"><span>' + fmtTime(new Date()) + '</span><span>' + esc(branchName(UI.branch)) + '</span></div>' +
       '<div class="phone-inner">' + reportsHTML(true) + '</div></div></div>';
   }
-  return reportsHTML(false);
+  return reportsHTML(false) + drawerPanel();
 }
 
 /* ---------- الإعدادات ---------- */
@@ -365,16 +367,24 @@ function renderSettings() {
         '<div class="field"><label>رقم الموديل جنب اسم الصنف على الملصق</label><select class="input" id="st-l25no"><option value="0"' + (!st.labelShowModelNo ? ' selected' : '') + '>لأ — الاسم بس</option><option value="1"' + (st.labelShowModelNo ? ' selected' : '') + '>أيوه — الرقم والاسم</option></select></div>' +
         '<div class="field"><label>نص رأس الملصق ٢٥×٥٠</label><input class="input" id="st-l25head" value="' + esc(st.labelHeader || '') + '" placeholder="اسم الفرع على الملصق"></div>' +
         '<div class="field full"><label>جملة أسفل الفاتورة</label><input class="input" id="st-footer" value="' + esc(st.footer) + '"></div>' +
+        '<div class="field full"><label>صورة شاشة البداية (خلفية اختيار الفرع)</label>' +
+          '<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">' +
+            '<div class="gate-thumb">' + (st.gateImage ? '<img src="' + st.gateImage + '" alt="">' : '<span>الخلفية المصممة</span>') + '</div>' +
+            '<input id="st-gate" type="file" accept="image/png,image/jpeg,image/webp" hidden>' +
+            '<label class="btn sm" for="st-gate" style="cursor:pointer">' + icon('image') + 'اختيار صورة المحل</label>' +
+            '<button class="btn sm ghost" data-act="clear-gate">' + icon('trash') + 'رجّع الافتراضية</button>' +
+          '</div>' +
+          '<div class="dim" style="font-size:11.5px;margin-top:6px">لو حطّيت صورة المحل الحقيقي هتظهر خلف شاشة اختيار الفرع والدخول. الافتراضية خلفية مصممة جوّه البرنامج — مفيش صور من النت ولا حقوق على حد.</div></div>' +
         '<div class="field full"><label>لوجو المحل</label><div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">' +
           logoSlot('sm') +
           '<input id="st-logo" type="file" accept="image/png,image/jpeg,image/svg+xml" hidden>' +
           '<label class="btn sm" for="st-logo" style="cursor:pointer">' + icon('plus') + 'اختيار صورة اللوجو</label>' +
-          '<button class="btn sm ghost" data-act="clear-logo">مسح</button>' +
+          '<button class="btn sm ghost" data-act="clear-logo">' + icon('trash') + 'مسح</button>' +
           '<span class="dim" id="logoName" style="font-size:12px">' + (st.logo ? 'اللوجو محفوظ' : 'مفيش لوجو') + '</span></div>' +
           '<div class="dim" style="font-size:11.5px">هيظهر في الواجهة وأعلى الفاتورة — الأفضل صورة مربعة بخلفية شفافة.</div></div>' +
         '<div class="field"><label>ضريبة</label><select class="input" id="st-vat"><option value="0"' + (!st.vat ? ' selected' : '') + '>بدون</option><option value="1"' + (st.vat ? ' selected' : '') + '>مضافة ' + st.vatRate + '%</option></select></div>' +
         '<div class="field"><label>طباعة تلقائية بعد البيع</label><select class="input" id="st-auto"><option value="0"' + (!st.autoPrint ? ' selected' : '') + '>لأ</option><option value="1"' + (st.autoPrint ? ' selected' : '') + '>أيوه</option></select></div>' +
-      '</div><div class="sep"></div><div style="display:flex;gap:8px"><button class="btn gold" data-act="save-settings">حفظ</button>' +
+      '</div><div class="sep"></div><div style="display:flex;gap:8px"><button class="btn gold" data-act="save-settings">' + icon('check') + 'حفظ</button>' +
         '<button class="btn" data-act="print-test">' + icon('print') + 'طباعة تجريبية</button></div></div>' +
       '<div class="panel"><div class="panel-head"><h3>الفروع وطابعاتها</h3></div><div class="list">' +
         DB().branches.map((b) => '<div class="lrow" style="align-items:flex-start"><span class="avatar">' + esc(initial(b.name)) + '</span><div style="flex:1"><div class="nm">' + esc(b.name) + '</div><div class="sb">' + esc(b.addr) + ' · ' + esc(b.phone) + '</div>' +
@@ -401,5 +411,117 @@ function renderSettings() {
         '<button class="btn" data-act="export">' + icon('download') + 'تصدير فواتير CSV</button>' +
         '<button class="btn danger" data-act="reset-demo">' + icon('refresh') + 'تصفير بيانات الديمو</button></div>' +
       '</div>' +
+    '</div>';
+}
+
+/* ================= درج النقدية + تقارير المخزن ================= */
+const REP_RANGES = [['today', 'النهاردة'], ['week', 'آخر ٧ أيام'], ['month', 'الشهر'], ['all', 'الكل']];
+function repStart() {
+  const r = UI.repRange || 'today';
+  const n = new Date();
+  if (r === 'today') return new Date(n.getFullYear(), n.getMonth(), n.getDate()).getTime();
+  if (r === 'week') return Date.now() - 7 * 86400000;
+  if (r === 'month') return new Date(n.getFullYear(), n.getMonth(), 1).getTime();
+  return 0;
+}
+function repRangeBtns() {
+  return REP_RANGES.map(([k, l]) => '<button class="btn sm' + ((UI.repRange || 'today') === k ? ' gold' : ' ghost') + '" data-act="rep-range" data-r="' + k + '">' + icon('clock') + '' + l + '</button>').join('');
+}
+function drawerData(from, branch) {
+  const sales = (DB().sales || []).filter((s) => s.ts >= from && (branch === 'all' || s.branch === branch));
+  const rets = (DB().returns || []).filter((r) => r.ts >= from && (branch === 'all' || r.branch === branch));
+  const g = (k) => sum(sales.filter((s) => s.pay === k), (s) => s.total);
+  const cash = g('cash');
+  const cashRet = sum(rets.filter((r) => (r.method || 'cash') === 'cash'), (r) => r.total);
+  return {
+    n: sales.length, qty: sum(sales, (s) => sum(s.items || [], (i) => i.qty)), total: sum(sales, (s) => s.total),
+    cash: cash, card: g('card'), insta: g('instapay'), credit: g('credit'),
+    cashRet: cashRet, retN: rets.length, retTotal: sum(rets, (r) => r.total), drawer: cash - cashRet,
+  };
+}
+function drawerPanel() {
+  const from = repStart();
+  const rows = DB().branches.map((b) => {
+    const d = drawerData(from, b.id);
+    return '<tr><td>' + esc(b.name) + '</td><td class="num">' + d.n + '</td><td class="num">' + money(d.cash) + '</td>' +
+      '<td class="num">' + money(d.card) + '</td><td class="num">' + money(d.insta) + '</td>' +
+      '<td class="num">' + (d.cashRet ? '-' + money(d.cashRet) : '0') + '</td>' +
+      '<td class="num"><b>' + money(d.drawer) + '</b></td></tr>';
+  }).join('');
+  const a = drawerData(from, 'all');
+  const cell = (v, neg) => '<td class="num">' + (neg && v ? '-' + money(v) : money(v)) + '</td>';
+  return '<div class="panel" style="margin-top:14px"><div class="panel-head"><h3>' + icon('cash') + 'درج النقدية — كل فرع لوحده وللكل</h3>' +
+    '<div style="display:flex;gap:6px;flex-wrap:wrap">' + repRangeBtns() +
+    '<button class="btn sm ghost" data-act="a4" data-w="drawer">' + icon('print') + 'طباعة A4</button></div></div>' +
+    '<div class="table-wrap"><table><thead><tr><th>الفرع</th><th class="num">فواتير</th><th class="num">كاش</th><th class="num">فيزا</th><th class="num">إنستاباي</th><th class="num">مرتجع كاش</th><th class="num">المتوقع في الدرج</th></tr></thead>' +
+    '<tbody>' + rows + '</tbody>' +
+    '<tfoot><tr><td>كل الفروع</td><td class="num">' + a.n + '</td><td class="num">' + money(a.cash) + '</td><td class="num">' + money(a.card) + '</td>' +
+      '<td class="num">' + money(a.insta) + '</td>' + cell(a.cashRet, true) + '<td class="num"><b>' + money(a.drawer) + '</b></td></tr></tfoot></table></div>' +
+    '<div class="dim" style="font-size:11.5px;margin-top:8px">المتوقع في الدرج = كاش المبيعات ناقص مرتجع الكاش. الفيزا والإنستاباي مش بتتحسب في الدرج. ' +
+    'المرتجعات: ' + a.retN + ' مرتجع بقيمة ' + money(a.retTotal) + ' ج.م.</div></div>';
+}
+
+/* ---------- تقارير المخزن: بيتكوّد / بيتطبع / اتحوّل / الفاضل ---------- */
+function renderWhReports() {
+  const from = repStart();
+  const logs = (DB().log || []).filter((x) => x.ts >= from);
+  const coded = logs.filter((x) => x.kind === 'code').sort((a, b) => b.ts - a.ts);
+  const printed = logs.filter((x) => x.kind === 'print').sort((a, b) => b.ts - a.ts);
+  const trns = (DB().transfers || []).filter((t) => t.from === 'wh' && t.ts >= from).sort((a, b) => b.ts - a.ts);
+  const inTransit = (DB().transfers || []).filter((t) => t.from === 'wh' && t.status === 'transit');
+  const stockRows = DB().products.map((p) => ({ p: p, qty: sum(p.sizes, (s) => stockOf(s, 'wh')) }))
+    .filter((x) => x.qty > 0).sort((a, b) => b.qty - a.qty);
+  const whQty = sum(stockRows, (x) => x.qty);
+  const whVal = sum(stockRows, (x) => x.qty * x.p.price);
+  const whCost = sum(stockRows, (x) => x.qty * (x.p.cost || 0));
+  const printedQty = sum(printed, (x) => x.qty || 0);
+  const sentQty = sum(trns, (t) => transferPieces(t));
+
+  const kpi = (v, l, sub) => '<div class="wh-kpi"><b>' + v + '</b><span>' + l + '</span>' + (sub ? '<small>' + sub + '</small>' : '') + '</div>';
+  const tbl = (heads, rows, foot) => '<div class="table-wrap"><table><thead><tr>' +
+      heads.map((h) => '<th class="' + (h.n ? 'num' : '') + '">' + h.h + '</th>').join('') + '</tr></thead><tbody>' +
+      (rows.length ? rows.join('') : '<tr><td colspan="' + heads.length + '" class="dim">مفيش حركة في الفترة دي</td></tr>') +
+      '</tbody>' + (foot ? '<tfoot><tr>' + foot.map((f, i) => '<td class="' + (heads[i] && heads[i].n ? 'num' : '') + '">' + f + '</td>').join('') + '</tr></tfoot>' : '') +
+      '</table></div>';
+
+  return '<div class="page-head"><div><h1>تقارير المخزن</h1><p>' + esc(locName('wh')) + ' — من ' +
+      esc((UI.repRange || 'today') === 'all' ? 'أول حركة' : fmtDate(new Date(from))) + ' لحد النهاردة</p></div>' +
+      '<div class="actions" style="display:flex;gap:6px;flex-wrap:wrap">' + repRangeBtns() +
+      '<button class="btn" data-act="a4" data-w="wh">' + icon('print') + 'طباعة A4</button></div></div>' +
+
+    '<div class="wh-kpis">' +
+      kpi(coded.length, 'صنف اتكوّد', 'كود جديد على الكتالوج') +
+      kpi(printedQty, 'ملصق اتطبع', printed.length + ' دفعة طباعة') +
+      kpi(sentQty, 'قطعة اتحوّلت', trns.length + ' تحويل من المخزن' + (inTransit.length ? ' · ' + inTransit.length + ' في الطريق' : '')) +
+      kpi(money(whQty), 'قطعة فاضلة في المخزن', 'بسعر البيع ' + money(whVal) + ' ج.م') +
+    '</div>' +
+
+    '<div class="panel"><div class="panel-head"><h3>' + icon('scan') + '١ · اللي اتكوّد</h3><span class="chip">' + coded.length + ' صنف</span></div>' +
+      tbl([{ h: 'التاريخ والوقت' }, { h: 'الصنف' }, { h: 'الكود' }, { h: 'القطع', n: 1 }, { h: 'الموظف' }],
+        coded.map((x) => '<tr><td>' + esc(fmtDT(new Date(x.ts))) + '</td><td>' + esc(x.name) + '</td>' +
+          '<td class="num">' + esc(x.code || '—') + '</td><td class="num">' + (x.qty || 0) + '</td><td>' + esc(x.by || '—') + '</td></tr>')) +
+    '</div>' +
+
+    '<div class="panel"><div class="panel-head"><h3>' + icon('print') + '٢ · اللي اتطبع</h3><span class="chip">' + printedQty + ' ملصق</span></div>' +
+      tbl([{ h: 'التاريخ والوقت' }, { h: 'الصنف' }, { h: 'ملصقات', n: 1 }, { h: 'الموظف' }, { h: 'ملاحظة' }],
+        printed.map((x) => '<tr><td>' + esc(fmtDT(new Date(x.ts))) + '</td><td>' + esc(x.name) + '</td>' +
+          '<td class="num">' + (x.qty || 0) + '</td><td>' + esc(x.by || '—') + '</td><td>' + esc(x.note || '—') + '</td></tr>'),
+        ['الإجمالي', '', String(printedQty), '', '']) +
+    '</div>' +
+
+    '<div class="panel"><div class="panel-head"><h3>' + icon('refresh') + '٣ · اللي اتحوّل ومنه لفين</h3><span class="chip">' + trns.length + ' تحويل</span></div>' +
+      tbl([{ h: 'التحويل' }, { h: 'التاريخ' }, { h: 'راح لفرع' }, { h: 'القطع', n: 1 }, { h: 'الحالة' }, { h: 'الموظف' }],
+        trns.map((t) => '<tr><td>' + esc(t.no) + '</td><td>' + esc(fmtDT(new Date(t.ts))) + '</td><td>' + esc(locName(t.to)) + '</td>' +
+          '<td class="num">' + transferPieces(t) + '</td><td>' + (t.status === 'received' ? 'اتسلم' : (t.status === 'cancelled' ? 'ملغي' : 'في الطريق')) + '</td>' +
+          '<td>' + esc(t.by || '—') + '</td></tr>'),
+        ['الإجمالي', '', '', String(sentQty), '', '']) +
+    '</div>' +
+
+    '<div class="panel"><div class="panel-head"><h3>' + icon('box') + '٤ · الفاضل في المخزن</h3>' +
+      '<span class="chip">' + whQty + ' قطعة · تكلفة ' + money(whCost) + ' ج.م</span></div>' +
+      tbl([{ h: 'الصنف' }, { h: 'الفئة' }, { h: 'الكود' }, { h: 'المقاسات', n: 1 }, { h: 'قطعة', n: 1 }, { h: 'قيمة بيع', n: 1 }],
+        stockRows.map((x) => '<tr><td>' + esc(x.p.name) + '</td><td>' + esc(x.p.cat) + '</td><td class="num">' + esc(itemCode(x.p) || '—') + '</td>' +
+          '<td class="num">' + x.p.sizes.length + '</td><td class="num">' + x.qty + '</td><td class="num">' + money(x.qty * x.p.price) + '</td></tr>'),
+        ['الإجمالي', '', '', '', String(whQty), money(whVal)]) +
     '</div>';
 }

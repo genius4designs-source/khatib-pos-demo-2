@@ -43,7 +43,7 @@ function openStatement(kind, id) {
     '<div class="modal-body">' + statementHTML(kind, id) + '</div>' +
     '<div class="modal-foot">' +
       '<button class="btn wa" data-act="wa-statement" data-kind="' + kind + '" data-id="' + id + '">' + icon('phone') + 'إرسال الكشف واتساب</button>' +
-      '<button class="btn ghost" data-act="close-modal">إغلاق</button></div>', 'wide');
+      '<button class="btn ghost" data-act="close-modal">' + icon('x') + 'إغلاق</button></div>', 'wide');
 }
 function payForm(kind, refId) {
   const isCust = kind === 'customer';
@@ -58,7 +58,7 @@ function payForm(kind, refId) {
       '<div class="dim" style="font-size:11.5px">الدفعة بتتسجل باسم ' + esc(myName()) + ' وبتظهر في كشف الحساب.</div>' +
     '</div>' +
     '<div class="modal-foot"><button class="btn gold" data-act="pay-do" data-kind="' + kind + '" data-id="' + refId + '">تأكيد الدفعة</button>' +
-      '<button class="btn ghost" data-act="close-modal">إلغاء</button></div>', 'narrow');
+      '<button class="btn ghost" data-act="close-modal">' + icon('x') + 'إلغاء</button></div>', 'narrow');
 }
 function payDo(kind, refId) {
   const amtEl = $('#pay-amt'), mEl = $('#pay-method');

@@ -40,10 +40,10 @@ function renderTransfers() {
       '<td class="muted">' + esc((t.lines || []).slice(0, 2).map((l) => l.name + ' ' + l.size).join(' · ')) + ((t.lines || []).length > 2 ? ' +' + ((t.lines || []).length - 2) : '') + '</td>' +
       '<td class="num">' + transferPieces(t) + '</td>' +
       '<td>' + trnStatusChip(t) + '</td>' +
-      '<td style="text-align:left;white-space:nowrap"><button class="btn sm ghost" data-act="trn-view" data-id="' + t.id + '">عرض</button>' +
-        (t.status === 'transit' && can('stock') ? '<button class="btn sm ghost" data-act="trn-recv" data-id="' + t.id + '">استلام</button>' : '') +
-        (t.status === 'transit' && can('stock') ? '<button class="btn sm ghost" data-act="trn-cancel" data-id="' + t.id + '">إلغاء</button>' : '') +
-        (t.status === 'received' && can('stock') ? '<button class="btn sm ghost" data-act="trn-reverse" data-id="' + t.id + '">تحويل عكسي</button>' : '') + '</td></tr>').join('')
+      '<td style="text-align:left;white-space:nowrap"><button class="btn sm ghost" data-act="trn-view" data-id="' + t.id + '">' + icon('receipt') + 'عرض</button>' +
+        (t.status === 'transit' && can('stock') ? '<button class="btn sm ghost" data-act="trn-recv" data-id="' + t.id + '">' + icon('check') + 'استلام</button>' : '') +
+        (t.status === 'transit' && can('stock') ? '<button class="btn sm ghost" data-act="trn-cancel" data-id="' + t.id + '">' + icon('x') + 'إلغاء</button>' : '') +
+        (t.status === 'received' && can('stock') ? '<button class="btn sm ghost" data-act="trn-reverse" data-id="' + t.id + '">' + icon('refresh') + 'تحويل عكسي</button>' : '') + '</td></tr>').join('')
       : '<tr><td colspan="8"><div class="empty">مفيش تحويلات لسه</div></td></tr>') +
     '</tbody></table></div>';
 }
@@ -63,16 +63,16 @@ function transferNew() {
         '<div class="field"><label>إلى</label><select class="input" id="trn-to">' + opts(t.to) + '</select></div>' +
       '</div>' +
       '<div class="field full"><label>ابحث عن صنف تضيفه</label><input class="input" id="trn-q" placeholder="اسم الصنف أو الكود" value="' + esc(t.q || '') + '" autofocus></div>' +
-      (t.q ? '<div class="trn-pick">' + (prods.length ? prods.map((p) => '<button class="trn-pick-row" data-act="trn-add" data-id="' + p.id + '"><b>' + esc(p.name) + '</b><span class="dim" style="direction:ltr">' + esc(itemCode(p)) + '</span><span class="chip">' + branchStockOf(p, t.from) + ' في ' + esc(locName(t.from)) + '</span></button>').join('') : '<div class="dim" style="font-size:12px">مفيش نتايج</div>') + '</div>' : '') +
+      (t.q ? '<div class="trn-pick">' + (prods.length ? prods.map((p) => '<button class="trn-pick-row" data-act="trn-add" data-id="' + p.id + '">' + icon('plus') + '<b>' + esc(p.name) + '</b><span class="dim" style="direction:ltr">' + esc(itemCode(p)) + '</span><span class="chip">' + branchStockOf(p, t.from) + ' في ' + esc(locName(t.from)) + '</span></button>').join('') : '<div class="dim" style="font-size:12px">مفيش نتايج</div>') + '</div>' : '') +
       (t.lines.length ? '<div class="table-wrap" style="margin-top:10px"><table><thead><tr><th>الصنف</th><th>المقاس</th><th class="num">المتاح في ' + esc(locName(t.from)) + '</th><th class="num">الكمية</th><th></th></tr></thead><tbody>' +
         t.lines.map((l, i) => '<tr><td>' + esc(l.name) + '</td><td><b>' + esc(l.size) + '</b></td><td class="num">' + l.avail + '</td>' +
           '<td class="num"><input class="input" data-act="trn-qty" data-i="' + i + '" inputmode="numeric" value="' + l.qty + '" style="width:80px;text-align:center;padding:4px 6px"></td>' +
-          '<td style="text-align:left"><button class="btn sm ghost" data-act="trn-del" data-i="' + i + '">شيل</button></td></tr>').join('') +
+          '<td style="text-align:left"><button class="btn sm ghost" data-act="trn-del" data-i="' + i + '">' + icon('x') + 'شيل</button></td></tr>').join('') +
         '</tbody></table></div>' : '<div class="dim" style="margin-top:10px;font-size:12.5px">لسه مضفتش أصناف</div>') +
     '</div>' +
     '<div class="modal-foot"><button class="btn gold" data-act="trn-save">' + icon('check') + 'ترحيل التحويل</button>' +
       '<span class="sp"></span><span class="dim" style="font-size:12px;align-self:center">' + sum(t.lines, (l) => l.qty) + ' قطعة</span>' +
-      '<button class="btn ghost" data-act="close-modal">إلغاء</button></div>', 'wide');
+      '<button class="btn ghost" data-act="close-modal">' + icon('x') + 'إلغاء</button></div>', 'wide');
 }
 
 function transferAddSize(pid) {
@@ -168,7 +168,7 @@ function transferView(id) {
       '<div class="dim" style="margin-top:8px;font-size:12px">إجمالي ' + transferPieces(t) + ' قطعة</div>' +
     '</div>' +
     '<div class="modal-foot"><button class="btn" data-act="trn-print" data-id="' + t.id + '">' + icon('print') + 'طباعة A4</button>' +
-      '<button class="btn ghost" data-act="close-modal">إغلاق</button></div>', 'wide');
+      '<button class="btn ghost" data-act="close-modal">' + icon('x') + 'إغلاق</button></div>', 'wide');
 }
 function transferPrintDoc(t) {
   a4Doc('تحويل مخزون ' + t.no, ['من: ' + locName(t.from), 'إلى: ' + locName(t.to), fmtDT(new Date(t.ts)), 'بواسطة: ' + (t.by || '—')],

@@ -157,7 +157,7 @@ function renderCode() {
         '<td class="mono">' + (r.v.barcode ? esc(r.v.barcode) : '<span class="dim">—</span>') + '</td>' +
         '<td>' + (r.v.barcode ? (ean13Valid(r.v.barcode) ? '<span class="tag ok">EAN-13</span>' : '<span class="tag">Code128</span>') : '<span class="tag bad">من غير كود</span>') + '</td>' +
         '<td>' + (r.v.printedAt ? '<span class="tag ok">اتطبع</span>' : '<span class="dim">—</span>') + '</td>' +
-        '<td style="text-align:left"><button class="btn sm ghost" data-act="labels" data-id="' + r.p.id + '">ملصقات</button></td></tr>').join('')
+        '<td style="text-align:left"><button class="btn sm ghost" data-act="labels" data-id="' + r.p.id + '">' + icon('tag') + 'ملصقات</button></td></tr>').join('')
         : '<tr><td colspan="6" class="dim">مفيش نتايج</td></tr>') +
       '</tbody></table></div></div>';
 }
@@ -318,7 +318,7 @@ function batchModal() {
     '<table class="tbl" style="width:100%"><thead><tr><th>المقاس</th><th>المتاح</th><th>عدد الليبلات</th></tr></thead><tbody>' + rows + '</tbody></table>' +
     '<div class="dim" id="bq-total" style="margin-top:10px;font-size:12.5px">الإجمالي: ' + p.sizes.length + ' ملصق</div></div>' +
     '<div class="modal-foot"><button class="btn gold" data-act="batch-print" data-id="' + p.id + '">' + icon('print') + 'طباعة الدفعة</button>' +
-    '<button class="btn ghost" data-act="close-modal">إلغاء</button></div>', 'narrow');
+    '<button class="btn ghost" data-act="close-modal">' + icon('x') + 'إلغاء</button></div>', 'narrow');
   setTimeout(() => { const el = $('#bq-0'); if (el) { el.focus(); el.select(); } }, 80);
   batchTotal();
 }
@@ -352,7 +352,7 @@ document.addEventListener('click', (e) => {
   else if (a === 'sheet-print') { e.preventDefault(); doPrintSheet(); }
   else if (a === 'l25-print') { e.preventDefault(); printLabel25(label25Items()); }
   else if (a === 'batch-open') { e.preventDefault(); batchModal(); }
-  else if (a === 'batch-print') { e.preventDefault(); const it = batchItems(); if (!it.length) { toast('حدّد كمية الأول', 'warn'); return; } closeModal(); printLabel25(it); }
+  else if (a === 'batch-print') { e.preventDefault(); const it = batchItems(); if (!it.length) { toast('حدّد كمية الأول', 'warn'); return; } closeModal(); printLabel25(it, 'batch'); }
   else if (a === 'lk-add') { e.preventDefault(); lookupAdd(t.dataset.kind); }
   else if (a === 'lk-del') { e.preventDefault(); lookupDel(t.dataset.kind, t.dataset.no); }
 });

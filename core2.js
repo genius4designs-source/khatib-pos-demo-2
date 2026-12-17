@@ -195,6 +195,34 @@ function linkCustomers(d) {
   return d;
 }
 
+/* ---------------- سجل الحركة: تكويد وطباعة ---------------- */
+function logAdd(e) {
+  const d = DB();
+  d.log = Array.isArray(d.log) ? d.log : [];
+  d.log.push(Object.assign({ ts: Date.now(), uid: UI.uid || '', by: (typeof myName === 'function' ? myName() : '') }, e));
+  if (d.log.length > 4000) d.log = d.log.slice(-4000);
+  Store.save();
+}
+function seedLog(d) {
+  if (Array.isArray(d.log) && d.log.length) return d.log;
+  const out = [];
+  const now = Date.now();
+  const prods = d.products || [];
+  prods.forEach((p, i) => {
+    const ts = now - (21 - (i % 21)) * 86400000 - (i % 7) * 3600000;
+    out.push({ ts: ts, kind: 'code', uid: 'u4', by: 'كريم مصطفى', pid: p.id, name: p.name,
+      code: (typeof itemCode === 'function' ? itemCode(p) : ''), qty: sum(p.sizes || [], (s) => sum(s.b ? Object.values(s.b) : [], (x) => x)) });
+    if (i % 3 === 0) {
+      out.push({ ts: ts + 7200000, kind: 'print', uid: 'u4', by: 'كريم مصطفى', pid: p.id, name: p.name,
+        qty: Math.max(2, Math.min(12, (p.sizes || []).length * 2)), note: 'دفعة ملصقات ٢٥×٥٠' });
+    }
+  });
+  d.products.slice(0, 5).forEach((p, i) => {
+    out.push({ ts: now - (2 + i) * 86400000, kind: 'print', uid: 'u4', by: 'كريم مصطفى', pid: p.id, name: p.name, qty: 6, note: 'ملصق واحد لكل مقاس' });
+  });
+  return out.sort((a, b) => a.ts - b.ts);
+}
+
 /* ---------------- ترقية بيانات الأجهزة اللي عليها نسخة أقدم ---------------- */
 /* الفروع المطلوبة — أي واحد منهم ناقص في البيانات المحفوظة بيتضاف لوحده */
 const REQUIRED_BRANCHES = [
@@ -248,11 +276,14 @@ function migrate(d) {
     if (v.b) return;
     const total = Number(v.qty || 0);
     if (!BR.length) return;
-    const whPart = Math.floor(total * 0.5);
-    let left = total - whPart;
-    const b = { wh: whPart };
+    /* توزيع يخلي كل مكان عنده بضاعة تتجرب: المخزن ٥٠٪ والباقي على الفروع بالتساوي */
+    let left = Math.max(total, 2 + BR.length * 3);
+    const b = { wh: 0 };
+    BR.forEach((bid) => { b[bid] = 0; });
+    b.wh = Math.max(2, Math.floor(left * 0.5));
+    left -= b.wh;
     BR.forEach((bid, k) => { const n = Math.floor(left / (BR.length - k)); b[bid] = n; left -= n; });
-    if (b.wh < 2) { b.wh += 2; }
+    BR.forEach((bid) => { if ((b[bid] || 0) < 3) b[bid] = 3; });
     v.b = b; v.qty = stockTotal(v);
   }));
   (d.branches || []).forEach((b) => {
@@ -320,6 +351,8 @@ function migrate(d) {
     mk(7, 0, 1, 'عيب في الخياطة');
     d.seq.ret = 1000 + d.returns.length;
   }
+  /* سجل التكويد والطباعة — بيتولّد مرة واحدة ويتراكم بعده */
+  d.log = seedLog(d);
   return d;
 }
 
@@ -534,7 +567,17 @@ function seed() {
 
 function logoSlot(cls) {
   const lg = (DB().settings && DB().settings.logo) || '';
-  return '<span class="logo-slot ' + (cls || '') + '">' + (lg ? '<img src="' + lg + '" alt="لوجو المحل">' : '<span class="ph">مكان<br>اللوجو</span>') + '</span>';
+  /* مفيش لوجو؟ بنحط علامة الخطيب (خ) بدل مكان فاضي — تتغيّر من الإعدادات */
+  return '<span class="logo-slot ' + (cls || '') + '">' + (lg ? '<img src="' + lg + '" alt="لوجو المحل">' : brandMark()) + '</span>';
+}
+function brandMark() {
+  return '<svg class="brand-mark" viewBox="0 0 64 64" aria-label="الخطيب">' +
+    '<defs><linearGradient id="bmG" x1="0" y1="0" x2="1" y2="1">' +
+      '<stop offset="0" stop-color="#E7C98A"/><stop offset="1" stop-color="#B08A44"/></linearGradient></defs>' +
+    '<circle cx="32" cy="32" r="30" fill="none" stroke="url(#bmG)" stroke-width="1.4" opacity=".85"/>' +
+    '<circle cx="32" cy="32" r="25.5" fill="none" stroke="url(#bmG)" stroke-width=".7" opacity=".45"/>' +
+    '<text x="32" y="43" text-anchor="middle" font-size="27" font-weight="700" fill="url(#bmG)" ' +
+      'font-family="Cairo, Tajawal, system-ui, sans-serif">خ</text></svg>';
 }
 
 /* ---------------- small UI helpers ---------------- */

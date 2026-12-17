@@ -6,9 +6,9 @@ const ROLES = {
   cashier: { label: 'كاشير', rank: 1, desc: 'بيع ومخزون وعملاء — من غير خصم ولا تقارير ولا موردين' },
 };
 const PERMS = {
-  owner: ['pos', 'sales', 'returns', 'transfers', 'stock', 'code', 'suppliers', 'customers', 'alerts', 'reports', 'staff', 'settings', 'discount', 'cost', 'price'],
+  owner: ['pos', 'sales', 'returns', 'transfers', 'stock', 'code', 'suppliers', 'customers', 'alerts', 'reports', 'whrep', 'staff', 'settings', 'discount', 'cost', 'price'],
   manager: ['pos', 'sales', 'returns', 'transfers', 'stock', 'code', 'suppliers', 'customers', 'alerts', 'reports', 'staff', 'settings', 'discount', 'cost', 'price'],
-  supervisor: ['code', 'suppliers', 'transfers', 'stock', 'reports', 'alerts'],
+  supervisor: ['code', 'suppliers', 'transfers', 'stock', 'reports', 'whrep', 'alerts'],
   cashier: ['pos', 'sales', 'stock', 'customers'],
 };
 function me() { return (DB().users || []).find((u) => u.id === UI.uid) || null; }
@@ -21,6 +21,7 @@ function activeUsers() { return (DB().users || []).filter((u) => u.active !== fa
 /* ---------- شاشة الدخول ---------- */
 function renderLogin() {
   const g = $('#gate');
+  document.body.classList.add('gate-open');
   g.hidden = false;
   $('#shell').hidden = true;
   const users = activeUsers();
@@ -34,7 +35,7 @@ function renderLogin() {
     '<div class="gate-panel"><div class="gate-card">' +
       '<div style="display:flex;align-items:center;gap:10px;margin-bottom:18px">' +
         '<span class="chip gold">' + icon('finger') + esc(branchName(UI.branch)) + '</span>' +
-        '<button class="btn sm ghost" data-act="change-branch" style="margin-inline-start:auto">تغيير الفرع</button></div>' +
+        '<button class="btn sm ghost" data-act="change-branch" style="margin-inline-start:auto">' + icon('bag') + 'تغيير الفرع</button></div>' +
       (sel ? pinPadHTML(sel) : userPickHTML(users)) +
       '<div class="dim" style="font-size:11.5px;text-align:center;margin-top:14px">ديمو — سارة (مدير) ١٢٣٤ · منى (كاشير) ١١١١</div>' +
     '</div></div>';
@@ -58,7 +59,7 @@ function pinPadHTML(u) {
       '<button class="pin-key ghost" data-act="pin-back">' + icon('arrow') + '</button>' +
       '<button class="pin-key" data-act="pin" data-k="0">0</button>' +
       '<button class="pin-key ok" data-act="pin-ok">' + icon('check') + '</button></div>' +
-    '<button class="btn ghost sm" data-act="login-back" style="width:100%;margin-top:12px">مش أنا — رجّع الأسماء</button>';
+    '<button class="btn ghost sm" data-act="login-back" style="width:100%;margin-top:12px">' + icon('arrow') + 'مش أنا — رجّع الأسماء</button>';
 }
 
 function loginPick(id) {
@@ -119,7 +120,7 @@ function askManager(why, cb) {
     '<div class="modal-body"><p class="muted" style="margin:0 0 12px">' + esc(why) + ' — اكتب PIN المدير عشان تكمل.</p>' +
       '<input class="input" id="mgr-pin" data-num="1" inputmode="numeric" maxlength="4" placeholder="••••" style="text-align:center;letter-spacing:8px;font-size:20px">' +
       '<div id="mgr-err" class="dim" style="color:var(--bad);font-size:12px;min-height:16px;margin-top:6px"></div></div>' +
-    '<div class="modal-foot"><button class="btn gold" data-act="mgr-ok">موافق</button><button class="btn ghost" data-act="close-modal">إلغاء</button></div>', 'narrow');
+    '<div class="modal-foot"><button class="btn gold" data-act="mgr-ok">' + icon('check') + 'موافق</button><button class="btn ghost" data-act="close-modal">' + icon('x') + 'إلغاء</button></div>', 'narrow');
   setTimeout(() => { const el = $('#mgr-pin'); if (el) el.focus(); }, 60);
 }
 function mgrOk() {
@@ -157,8 +158,8 @@ function renderStaff() {
           '<td>' + (on ? '<span class="stk">نشط</span>' : '<span class="stk out">موقوف</span>') + '</td>' +
           '<td class="num">' + (salesBy[u.name] || 0) + '</td>' +
           '<td style="text-align:left;white-space:nowrap">' +
-            '<button class="btn sm ghost" data-act="edit-user" data-id="' + u.id + '">تعديل</button> ' +
-            '<button class="btn sm ghost" data-act="toggle-user" data-id="' + u.id + '">' + (on ? 'إيقاف' : 'تنشيط') + '</button></td></tr>';
+            '<button class="btn sm ghost" data-act="edit-user" data-id="' + u.id + '">' + icon('gear') + 'تعديل</button> ' +
+            '<button class="btn sm ghost" data-act="toggle-user" data-id="' + u.id + '">' + icon('refresh') + '' + (on ? 'إيقاف' : 'تنشيط') + '</button></td></tr>';
       }).join('') : '<tr><td colspan="6"><div class="empty">مفيش مستخدمين</div></td></tr>') +
     '</tbody></table></div>' +
     '<div class="card" style="margin-top:14px"><h3 style="margin:0 0 10px;font-size:14px">الصلاحيات بالتفصيل</h3>' +
@@ -187,9 +188,9 @@ function userForm(id) {
       '<label class="fl">PIN (٤ أرقام)<input class="input" id="u-pin" data-num="1" inputmode="numeric" maxlength="4" value="' + esc(u ? u.pin : '') + '" placeholder="1234"></label>' +
       '<div class="dim" style="font-size:11.5px">الـ PIN بيتخزن على الجهاز — في النسخة الكاملة بيتخزن مشفّر على السيرفر.</div>' +
     '</div>' +
-    '<div class="modal-foot"><button class="btn gold" data-act="save-user" data-id="' + (u ? u.id : '') + '">حفظ</button>' +
-      (u ? '<button class="btn danger ghost" data-act="del-user" data-id="' + u.id + '">حذف</button>' : '') +
-      '<button class="btn ghost" data-act="close-modal">إلغاء</button></div>', 'narrow');
+    '<div class="modal-foot"><button class="btn gold" data-act="save-user" data-id="' + (u ? u.id : '') + '">' + icon('check') + 'حفظ</button>' +
+      (u ? '<button class="btn danger ghost" data-act="del-user" data-id="' + u.id + '">' + icon('trash') + 'حذف</button>' : '') +
+      '<button class="btn ghost" data-act="close-modal">' + icon('x') + 'إلغاء</button></div>', 'narrow');
 }
 
 function saveUser(id) {

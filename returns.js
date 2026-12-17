@@ -61,7 +61,7 @@ function retPickHTML() {
         '<span class="dim" style="font-size:12px">أو اختار من آخر الفواتير تحت</span></div>' +
       '<div class="ret-list" id="ret-list">' + retSalesListHTML(list) + '</div>' +
     '</div>' +
-    '<div class="modal-foot"><span class="dim" style="font-size:12px;align-self:center">المرتجع بيرجّع القطعة للمخزون تلقائيًا</span><span class="sp"></span><button class="btn ghost" data-act="close-modal">إلغاء</button></div>';
+    '<div class="modal-foot"><span class="dim" style="font-size:12px;align-self:center">المرتجع بيرجّع القطعة للمخزون تلقائيًا</span><span class="sp"></span><button class="btn ghost" data-act="close-modal">' + icon('x') + 'إلغاء</button></div>';
 }
 function retSalesListHTML(list) {
   if (!list.length) return '<div class="empty">' + icon('search') + '<div>مفيش فواتير مطابقة</div></div>';
@@ -126,7 +126,7 @@ function retSheetHTML() {
       '<div class="ret-sum"><span>' + qty + ' قطعة هترجع للمخزون</span><span class="big">' + money(total) + ' ج.م</span></div>' +
     '</div>' +
     '<div class="modal-foot"><button class="btn gold" data-act="ret-do"' + (qty ? '' : ' disabled') + '>' + icon('check') + 'تأكيد المرتجع وطبع الإشعار</button>' +
-      '<button class="btn ghost" data-act="ret-new">رجوع للفواتير</button></div>';
+      '<button class="btn ghost" data-act="ret-new">' + icon('plus') + 'رجوع للفواتير</button></div>';
 }
 function retQty(i, d) {
   const s = DB().sales.find((x) => x.id === UI.ret.saleId);
@@ -204,7 +204,7 @@ function showReturn(r, fresh) {
       '<button class="x" data-act="close-modal">' + icon('x') + '</button></div>' +
     '<div class="modal-body" style="background:var(--panel-2)">' + returnReceiptHTML(r) + '</div>' +
     '<div class="modal-foot"><button class="btn gold" data-act="print-ret" data-id="' + r.id + '">' + icon('print') + 'طباعة الإشعار</button>' +
-      '<button class="btn ghost" data-act="close-modal">' + (fresh ? 'تم' : 'إغلاق') + '</button>' +
+      '<button class="btn ghost" data-act="close-modal">' + icon('x') + '' + (fresh ? 'تم' : 'إغلاق') + '</button>' +
       '<span class="sp"></span><span class="dim" style="font-size:12px;align-self:center">ورق 80mm</span></div>');
 }
 function printReturn(id) {

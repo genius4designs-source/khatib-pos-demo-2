@@ -4,7 +4,7 @@ const UI = {
   view: 'pos', branch: 'b1', q: '', cat: 'all', cartOpen: false,
   theme: 'dark', session: null, phoneMode: false,
   invFilter: { q: '', branch: 'all', pay: 'all' },
-  stockQ: '', stockLow: false,
+  stockQ: '', stockLow: false, repRange: 'today',
 };
 
 const branchName = (id) => (DB().branches.find((b) => b.id === id) || {}).name || '—';
@@ -25,7 +25,7 @@ function cartAdd(pid, size, qty) {
   if (line) line.qty += qty || 1;
   else CART.push({ pid: p.id, name: p.name, cat: p.cat, size: v.size, barcode: v.barcode, price: p.price, qty: qty || 1, cost: p.cost });
   renderCart();
-  const bc = $('#barcode'); if (bc) { bc.value = ''; bc.focus(); }
+  if (typeof clearScan === 'function') clearScan();
 }
 function cartSetQty(i, q) {
   const l = CART[i]; if (!l) return;
@@ -82,9 +82,14 @@ function renderPos() {
       '</div></div>' +
     '<div class="pos">' +
       '<section class="catalog">' +
-        '<div class="cat-top">' +
+        '<div class="cat-top pos-top">' +
           '<div class="search">' + icon('search') + '<input class="input" id="search" placeholder="ابحث بالاسم أو الكود أو المقاس..." value="' + esc(UI.q) + '" autocomplete="off"></div>' +
-          '<div class="scan">' + icon('scan') + '<input id="barcode" placeholder="امسح الباركود هنا..." autocomplete="off"><span class="live"><i class="dot pulse"></i> جاهز</span></div>' +
+          '<div class="scan pos-scan">' + icon('scan') +
+            '<div class="code3 pos-code3">' +
+              p3Field('type', 'النوع', '3') + p3Field('sup', 'المورد', '107') + p3Field('model', 'الموديل', '716') +
+            '</div>' +
+            '<span class="live"><i class="dot pulse"></i> جاهز</span></div>' +
+          '<div class="scan-hint" id="scanHint"></div>' +
         '</div>' +
         '<div class="cats">' + cats.map((c) => '<button class="cat' + (UI.cat === c ? ' on' : '') + '" data-act="cat" data-cat="' + esc(c) + '">' + (c === 'all' ? 'كل الأصناف' : esc(c)) + '</button>').join('') + '</div>' +
         (prods.length ? '<div class="grid" id="products">' + prods.map(productCard).join('') + '</div>'
@@ -246,7 +251,7 @@ function showReceipt(sale, fresh) {
       '<button class="x" data-act="close-modal">' + icon('x') + '</button></div>' +
     '<div class="modal-body" style="background:var(--panel-2)">' + receiptHTML(sale) + '</div>' +
     '<div class="modal-foot"><button class="btn gold" data-act="print-sale" data-id="' + sale.id + '">' + icon('print') + 'طباعة الفاتورة</button>' +
-      '<button class="btn ghost" data-act="close-modal">' + (fresh ? 'بيع جديد' : 'إغلاق') + '</button>' +
+      '<button class="btn ghost" data-act="close-modal">' + icon('x') + '' + (fresh ? 'بيع جديد' : 'إغلاق') + '</button>' +
       '<span class="sp"></span><span class="dim" style="font-size:12px;align-self:center">ورق ' + branchPaper(sale.branch) + 'mm</span></div>');
 }
 
@@ -298,5 +303,6 @@ function printLabels(pid) {
   let st = document.getElementById('pageSize');
   if (!st) { st = document.createElement('style'); st.id = 'pageSize'; document.head.appendChild(st); }
   st.textContent = '@page{size:A4;margin:6mm}';
+  logAdd({ kind: 'print', pid: p.id, name: p.name, qty: cells.split('class="label"').length - 1, note: 'ورقة A4 — ملصقات المقاسات' });
   setTimeout(() => window.print(), 150);
 }

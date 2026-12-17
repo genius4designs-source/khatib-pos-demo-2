@@ -40,8 +40,8 @@ function renderSuppliers() {
         '<div class="sup-stats"><span><b>' + supItemCount(s.id) + '</b>صنف</span><span><b>' + supPurchases(s.id).length + '</b>فاتورة</span><span><b>' + money(supTotal(s.id)) + '</b>ج.م</span></div>' +
         '<div class="sup-foot"><span class="dim" style="font-size:11.5px">آخر توريد: ' + (last ? fmtDate(new Date(last)) : '—') + '</span>' +
           '<span class="sp"></span>' +
-          '<button class="btn sm ghost" data-act="sup-open" data-id="' + s.id + '">الفواتير</button>' +
-          '<button class="btn sm gold" data-act="po-new" data-id="' + s.id + '">توريد</button></div>' +
+          '<button class="btn sm ghost" data-act="sup-open" data-id="' + s.id + '">' + icon('receipt') + 'الفواتير</button>' +
+          '<button class="btn sm gold" data-act="po-new" data-id="' + s.id + '">' + icon('bag') + 'توريد</button></div>' +
       '</div>';
     }).join('') + '</div>'
       : '<div class="card"><div class="empty">' + icon('bag') + '<div>مفيش موردين' + (q ? ' مطابقين للبحث' : '') + '<br><small class="dim">ابدأ بـ «مورد جديد» أو «استلام سريع»</small></div></div></div>');
@@ -56,9 +56,9 @@ function supplierForm(id) {
       '<label class="fl">التليفون<input class="input" id="s-phone" data-num="1" inputmode="numeric" value="' + esc(s ? (s.phone || '') : '') + '" placeholder="01xxxxxxxxx"></label>' +
       '<label class="fl">ملاحظات<input class="input" id="s-notes" value="' + esc(s ? (s.notes || '') : '') + '" placeholder="شروط الدفع، مواعيد التوريد..."></label>' +
     '</div>' +
-    '<div class="modal-foot"><button class="btn gold" data-act="save-supplier" data-id="' + (s ? s.id : '') + '">حفظ</button>' +
-      (s ? '<button class="btn danger ghost" data-act="del-supplier" data-id="' + s.id + '">حذف</button>' : '') +
-      '<button class="btn ghost" data-act="close-modal">إلغاء</button></div>', 'narrow');
+    '<div class="modal-foot"><button class="btn gold" data-act="save-supplier" data-id="' + (s ? s.id : '') + '">' + icon('check') + 'حفظ</button>' +
+      (s ? '<button class="btn danger ghost" data-act="del-supplier" data-id="' + s.id + '">' + icon('trash') + 'حذف</button>' : '') +
+      '<button class="btn ghost" data-act="close-modal">' + icon('x') + 'إلغاء</button></div>', 'narrow');
 }
 function saveSupplier(id) {
   const name = ($('#s-name').value || '').trim();
@@ -96,12 +96,12 @@ function supplierDetail(id) {
           '<td class="muted" style="font-size:12px">' + fmtDT(new Date(p.ts)) + '</td>' +
           '<td class="num">' + p.items.length + '</td><td class="num">' + sum(p.items, (i) => i.qty) + '</td>' +
           '<td class="num">' + money(p.total) + '</td>' +
-          '<td style="text-align:left"><button class="btn sm ghost" data-act="po-view" data-id="' + p.id + '">عرض</button></td></tr>').join('')
+          '<td style="text-align:left"><button class="btn sm ghost" data-act="po-view" data-id="' + p.id + '">' + icon('receipt') + 'عرض</button></td></tr>').join('')
           : '<tr><td colspan="6"><div class="empty">مفيش فواتير للمورد ده لسه</div></td></tr>') +
       '</tbody></table></div>' +
     '</div>' +
     '<div class="modal-foot"><button class="btn gold" data-act="po-new" data-id="' + id + '">' + icon('plus') + 'فاتورة شراء جديدة</button>' +
-      '<button class="btn ghost" data-act="edit-supplier" data-id="' + id + '">تعديل بيانات المورد</button></div>', 'wide');
+      '<button class="btn ghost" data-act="edit-supplier" data-id="' + id + '">' + icon('gear') + 'تعديل بيانات المورد</button></div>', 'wide');
 }
 
 function showPurchase(id) {
@@ -117,7 +117,7 @@ function showPurchase(id) {
       (p.photos && p.photos.length ? '<div class="po-photos">' + p.photos.map((src) => '<img src="' + src + '" alt="صورة الفاتورة">').join('') + '</div>' : '') +
       '<div class="ret-sum"><span>' + sum(p.items, (i) => i.qty) + ' قطعة دخلت المخزون</span><span class="big">' + money(p.total) + ' ج.م</span></div>' +
     '</div>' +
-    '<div class="modal-foot"><button class="btn ghost" data-act="close-modal">إغلاق</button></div>', 'wide');
+    '<div class="modal-foot"><button class="btn ghost" data-act="close-modal">' + icon('x') + 'إغلاق</button></div>', 'wide');
 }
 
 /* ---------- شاشة الاستلام / فاتورة الشراء ---------- */
@@ -181,7 +181,7 @@ function renderReceive() {
     '</div>' +
     '<div id="po-matches-box">' + (matches.length ? '<div class="po-matches">' + matches.map((p) =>
       '<div class="po-match"><b>' + esc(p.name) + '</b><span class="dim" style="font-size:11px">' + esc(p.color) + ' · تكلفة ' + money(p.cost) + '</span>' +
-        '<span class="po-sizes">' + p.sizes.map((s, i) => '<button class="stk click" data-act="po-add" data-id="' + p.id + '" data-i="' + i + '">' + esc(s.size) + '</button>').join('') + '</span></div>').join('') + '</div>' : '') + '</div>' +
+        '<span class="po-sizes">' + p.sizes.map((s, i) => '<button class="stk click" data-act="po-add" data-id="' + p.id + '" data-i="' + i + '">' + icon('plus') + '' + esc(s.size) + '</button>').join('') + '</span></div>').join('') + '</div>' : '') + '</div>' +
     '<div class="table-wrap"><table><thead><tr><th>الصنف</th><th>المقاس</th><th>الباركود</th><th class="num" style="width:110px">كمية</th><th class="num" style="width:130px">سعر الشراء</th><th class="num">الإجمالي</th><th></th></tr></thead><tbody>' +
       (po.lines.length ? po.lines.map((l, i) =>
         '<tr><td><b>' + esc(l.name) + '</b></td><td>' + esc(l.size) + '</td>' +
@@ -237,7 +237,7 @@ function poLiveSearch(v) {
   const matches = q ? DB().products.filter((p) => p.name.toLowerCase().includes(q) || p.sizes.some((s) => String(s.barcode).includes(q))).slice(0, 6) : [];
   box.innerHTML = matches.length ? '<div class="po-matches">' + matches.map((p) =>
     '<div class="po-match"><b>' + esc(p.name) + '</b><span class="dim" style="font-size:11px">' + esc(p.color) + ' · تكلفة ' + money(p.cost) + '</span>' +
-      '<span class="po-sizes">' + p.sizes.map((s, i) => '<button class="stk click" data-act="po-add" data-id="' + p.id + '" data-i="' + i + '">' + esc(s.size) + '</button>').join('') + '</span></div>').join('') + '</div>' : '';
+      '<span class="po-sizes">' + p.sizes.map((s, i) => '<button class="stk click" data-act="po-add" data-id="' + p.id + '" data-i="' + i + '">' + icon('plus') + '' + esc(s.size) + '</button>').join('') + '</span></div>').join('') + '</div>' : '';
 }
 
 /* ============ استلام بالصور: صور الموديلات → أصناف وكروت باركود ============ */
@@ -286,8 +286,8 @@ function renderPhotoIn() {
     '</div>' +
     '<div class="apply-bar">' +
       '<span>' + icon('refresh') + 'القيم اللي فوق (الفئة · البادئة · المقاس · الكمية · الشراء · البيع) تتطبق على كل الصور</span>' +
-      '<button class="btn gold sm" data-act="pin-apply">طبّق على كل الأصناف</button>' +
-      '<button class="btn ghost sm" data-act="pin-clear">مسح الصور</button>' +
+      '<button class="btn gold sm" data-act="pin-apply">' + icon('check') + 'طبّق على كل الأصناف</button>' +
+      '<button class="btn ghost sm" data-act="pin-clear">' + icon('trash') + 'مسح الصور</button>' +
     '</div>' +
     (f.rows.length ? '<div class="pin-grid">' + f.rows.map((r, i) =>
       '<div class="pin-card"><div class="pin-thumb">' + (r.photo ? '<img src="' + r.photo + '" alt="">' : '<span class="ph-ph">' + icon('image') + '</span>') + '</div>' +

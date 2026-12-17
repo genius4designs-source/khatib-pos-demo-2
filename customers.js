@@ -69,7 +69,7 @@ function renderCustomers() {
       '<div class="stat"><div class="k">' + icon('receipt') + 'فواتير مربوطة بعملاء</div><div class="v">' + DB().sales.filter((s) => s.customerId).length + '</div><div class="d">من ' + DB().sales.length + ' فاتورة</div></div>' +
     '</div>' +
     '<div class="toolbar"><input class="input" id="custQ" placeholder="ابحث بالاسم أو التليفون..." value="' + esc(UI.custQ || '') + '">' +
-      '<button class="btn sm ghost" data-act="cust-select-all">' + (sel.size === list.length && list.length ? 'إلغاء التحديد' : 'تحديد الكل') + '</button></div>' +
+      '<button class="btn sm ghost" data-act="cust-select-all">' + icon('check') + '' + (sel.size === list.length && list.length ? 'إلغاء التحديد' : 'تحديد الكل') + '</button></div>' +
     '<div class="table-wrap"><table><thead><tr><th style="width:34px"></th><th>العميل</th><th>التليفون</th><th class="num">فواتير</th><th>آخر زيارة</th><th class="num">إجمالي اشترى</th><th>واتساب</th><th>إجراءات</th></tr></thead><tbody>' +
       (list.length ? list.map((c) => {
         const n = custSales(c.id).length, t = custTotal(c.id), last = custLast(c.id);
@@ -94,9 +94,9 @@ function customerForm(id) {
       '<label class="fl">التليفون (واتساب)<input class="input" id="c-phone" data-num="1" inputmode="numeric" value="' + esc(c ? (c.phone || '') : '') + '" placeholder="01xxxxxxxxx"></label>' +
       '<label class="fl">ملاحظات<input class="input" id="c-notes" value="' + esc(c ? (c.notes || '') : '') + '" placeholder="مقاسها، ألوان بتفضلها، مناسبة قريبة..."></label>' +
     '</div>' +
-    '<div class="modal-foot"><button class="btn gold" data-act="save-cust" data-id="' + (c ? c.id : '') + '">حفظ</button>' +
+    '<div class="modal-foot"><button class="btn gold" data-act="save-cust" data-id="' + (c ? c.id : '') + '">' + icon('check') + 'حفظ</button>' +
       (c ? '<button class="btn danger ghost" data-act="del-cust" data-id="' + c.id + '">حذف</button>' : '') +
-      '<button class="btn ghost" data-act="close-modal">إلغاء</button></div>', 'narrow');
+      '<button class="btn ghost" data-act="close-modal">' + icon('x') + 'إلغاء</button></div>', 'narrow');
 }
 function saveCustomer(id) {
   const name = ($('#c-name').value || '').trim();
@@ -146,13 +146,13 @@ function customerDetail(id) {
       '<div class="table-wrap" style="margin-top:12px"><table><thead><tr><th>الفاتورة</th><th>التاريخ</th><th class="num">قطع</th><th class="num">الإجمالي</th><th></th></tr></thead><tbody>' +
         (sales.length ? sales.map((s) => '<tr><td><b>' + esc(s.no) + '</b></td><td class="muted" style="font-size:12px">' + fmtDT(new Date(s.ts)) + '</td>' +
           '<td class="num">' + sum(s.items, (i) => i.qty) + '</td><td class="num">' + money(s.total) + '</td>' +
-          '<td style="text-align:left;white-space:nowrap"><button class="btn sm ghost" data-act="view-sale" data-id="' + s.id + '">عرض</button> ' +
+          '<td style="text-align:left;white-space:nowrap"><button class="btn sm ghost" data-act="view-sale" data-id="' + s.id + '">' + icon('receipt') + 'عرض</button> ' +
           '<button class="btn sm wa" data-act="wa-invoice" data-id="' + s.id + '">' + icon('phone') + '</button></td></tr>').join('')
           : '<tr><td colspan="5"><div class="empty">مفيش فواتير للعميل ده</div></td></tr>') +
       '</tbody></table></div>' +
     '</div>' +
     '<div class="modal-foot"><button class="btn gold" data-act="edit-cust" data-id="' + id + '">تعديل بيانات العميل</button>' +
-      '<button class="btn ghost" data-act="close-modal">إغلاق</button></div>', 'wide');
+      '<button class="btn ghost" data-act="close-modal">' + icon('x') + 'إغلاق</button></div>', 'wide');
 }
 
 /* ---------- ربط العميل بالفاتورة ---------- */
@@ -166,7 +166,7 @@ function pickCustomer() {
     '</div>' +
     '<div class="modal-foot"><button class="btn" data-act="cust-new">' + icon('plus') + 'عميل جديد</button>' +
       '<span class="sp"></span><button class="btn ghost" data-act="cart-clear-cust">من غير عميل</button>' +
-      '<button class="btn ghost" data-act="close-modal">إلغاء</button></div>', 'narrow');
+      '<button class="btn ghost" data-act="close-modal">' + icon('x') + 'إلغاء</button></div>', 'narrow');
 }
 function pcListHTML(list) {
   if (!list.length) return '<div class="empty">' + icon('users') + '<div>مفيش عملاء</div></div>';
@@ -216,7 +216,7 @@ function offerHTML(list) {
         '<span class="dim" style="font-size:12px">كل ضغطة بتفتح واتساب لعميل واحد — إنت اللي بتدوس إرسال</span></div>' +
     '</div>' +
     '<div class="modal-foot"><button class="btn wa" data-act="offer-next">' + icon('phone') + (i + 1 < total ? 'افتح واتساب وكمّل' : 'افتح واتساب وآخر واحد') + '</button>' +
-      '<button class="btn ghost" data-act="close-modal">إغلاق</button></div>';
+      '<button class="btn ghost" data-act="close-modal">' + icon('x') + 'إغلاق</button></div>';
 }
 function offerNext() {
   const ids = UI.offer.ids;
@@ -286,7 +286,7 @@ function shareReport() {
       '<div class="dim" style="font-size:12px;margin-top:8px">الصورة جاهزة ١٠٨٠×١٣٥٠ — نزّلها وابعتها على واتساب، أو ابعت الأرقام كنص.</div></div>' +
     '<div class="modal-foot"><a class="btn gold" download="khatib-report-' + dayKey(new Date()) + '.png" href="' + url + '">' + icon('download') + 'تحميل الصورة</a>' +
       '<button class="btn wa" data-act="wa-report-text">' + icon('phone') + 'إرسال الأرقام واتساب</button>' +
-      '<button class="btn ghost" data-act="close-modal">إغلاق</button></div>', 'wide');
+      '<button class="btn ghost" data-act="close-modal">' + icon('x') + 'إغلاق</button></div>', 'wide');
 }
 function waReportText() {
   const t = todayStats(null);
