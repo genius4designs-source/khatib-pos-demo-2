@@ -247,8 +247,12 @@ function migrate(d) {
   if (!d.users.some((u) => u.id === 'u4')) {
     d.users.push({ id: 'u4', name: 'كريم مصطفى', role: 'supervisor', pin: '3333', phone: '0128 444 5566', active: true, branch: 'wh' });
   }
+  /* المالكين: محمود الخطيب (9999) ومصطفى الخطيب (8888) — كل واحد بكل صلاحيات المالك */
   if (!d.users.some((u) => u.role === 'owner')) {
     d.users.unshift({ id: 'u0', name: 'محمود الخطيب', role: 'owner', pin: '9999', phone: '0100 111 2233', active: true });
+  }
+  if (!d.users.some((u) => u.id === 'u5')) {
+    d.users.splice(1, 0, { id: 'u5', name: 'مصطفى الخطيب', role: 'owner', pin: '8888', phone: '0100 111 2244', active: true });
   }
   if (!Array.isArray(d.returns)) d.returns = [];
   if (!d.seq.ret) d.seq.ret = 1000 + d.returns.length;
