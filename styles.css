@@ -1315,3 +1315,11 @@ body.gate-open .app-clock{display:flex}
 @media print{ .lbl-cell{outline:0 !important} }
 .lbl-cell{direction:ltr}
 .lbl-scale{position:absolute; top:0; left:0}
+
+/* ورقة A4: من أول الصفحة (مش في النص) وكل خانة متعبّية */
+.lpage{justify-content:start !important; align-content:start !important;
+  padding:var(--my,0) var(--mx,0); gap:0 var(--gx,2.5mm); box-sizing:border-box}
+.lpage{gap:var(--gx,0) var(--gx,0)}
+.lpage{direction:ltr}
+.l25-size{white-space:nowrap}
+.l25-drow{flex-wrap:nowrap}

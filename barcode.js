@@ -93,10 +93,25 @@ function labelPageOptions(key) {
   for (let r = s.rows; r >= Math.max(2, s.rows - 5); r--) out.push({ per: r * s.cols, rows: r, cols: s.cols });
   return out;
 }
+/* شبكة الورقة: كل حاجة بالمليمتر — الهامش والفاصل يتغيّروا من الشاشة */
+const SHEET_PAGE = { w: 210, h: 297 };
+function sheetGrid(cellW, cellH, margin, gap) {
+  const m = Number(margin); const g = Number(gap);
+  const mx = isFinite(m) ? Math.max(0, m) : 6;
+  const gx = isFinite(g) ? Math.max(0, g) : 2.5;
+  const w = Number(cellW) || 38, h = Number(cellH) || 25;
+  const cols = Math.max(1, Math.floor((SHEET_PAGE.w - 2 * mx + gx) / (w + gx)));
+  const rows = Math.max(1, Math.floor((SHEET_PAGE.h - 2 * mx + gx) / (h + gx)));
+  const usedW = cols * w + (cols - 1) * gx;
+  const usedH = rows * h + (rows - 1) * gx;
+  return { cols, rows, per: cols * rows, mx, gx, cellW: w, cellH: h,
+    usedW: +usedW.toFixed(2), usedH: +usedH.toFixed(2),
+    bottom: +(mx + usedH).toFixed(2), right: +(mx + usedW).toFixed(2) };
+}
 /* نفس الليبل بالظبط (قالب واحد) بس متظبّط على مقاس الخانة في ورقة A4 */
 function sheetLabelHTML(it, wmm, hmm) {
   const w = Number(wmm) || 50, h = Number(hmm) || 25;
-  const sc = Math.min(w / 50, h / 25);
+  const sx = w / 50, sy = h / 25;   /* بيملا الخانة بالكامل — مفيش فراغ تحت الليبل */
   const full = {
     head: it.head != null ? it.head : labelHead(),
     groups: it.groups || it.code || '',
@@ -107,20 +122,24 @@ function sheetLabelHTML(it, wmm, hmm) {
     size: it.size || '',
   };
   return '<div class="lbl-cell" style="--lw:' + w + 'mm;--lh:' + h + 'mm">' +
-      '<div class="lbl-scale" style="transform:scale(' + sc.toFixed(4) + ')">' + label25HTML(full) + '</div></div>';
+      '<div class="lbl-scale" style="transform:scale(' + sx.toFixed(4) + ',' + sy.toFixed(4) + ')">' + label25HTML(full) + '</div></div>';
 }
 function labelHTML(it) { return sheetLabelHTML(it, 50, 25); }
 function buildLabelSheetHTML(items, key, perPage) {
   const s = LABEL_SIZES[key] || LABEL_SIZES['38x25'];
-  const per = Math.max(s.cols, Math.min(perPage || s.cols * s.rows, s.cols * s.rows));
+  const g = sheetGrid(s.w, s.h, sheetMarginMM(), sheetGapMM());
+  const per = Math.max(1, Math.min(perPage || g.per, g.per));
+  const style = '--cols:' + g.cols + ';--lw:' + s.w + 'mm;--lh:' + s.h + 'mm;--mx:' + g.mx + 'mm;--my:' + g.mx + 'mm;--gx:' + g.gx + 'mm';
   let html = '';
   for (let i = 0; i < items.length; i += per) {
     const chunk = items.slice(i, i + per);
-    html += '<div class="lpage" style="--cols:' + s.cols + ';--lw:' + s.w + 'mm;--lh:' + s.h + 'mm">' +
+    html += '<div class="lpage" style="' + style + '">' +
       chunk.map((it) => sheetLabelHTML(it, s.w, s.h)).join('') + '</div>';
   }
   return html;
 }
+function sheetMarginMM() { const v = Number(UI.sheetMargin); return isFinite(v) ? v : 6; }
+function sheetGapMM() { const v = Number(UI.sheetGap); return isFinite(v) ? v : 0; }
 function printSheetHTML(html) {
   let st = document.getElementById('pageSize');
   if (!st) { st = document.createElement('style'); st.id = 'pageSize'; document.head.appendChild(st); }
