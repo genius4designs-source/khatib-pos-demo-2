@@ -4,7 +4,7 @@
 
 | الملف | إيه ده | المصدر والترخيص |
 |---|---|---|
-| `gate-default.jpg` | خلفية شاشة اختيار الفرع (معالجة مجرّدة: ضوء دافئ + شبكة مشربية) | مصممة جوّه المشروع برمجيًا — من غير أي صورة خارجية، مفيش حقوق على حد. تقدر تستبدلها بصورة المحل من الإعدادات. |
+| `gate-default.jpg` | خلفية شاشة اختيار الفرع — صورة محل ملابس (رفوف وإضاءة دافئة) بعد معالجة لونية وتعتيم | **Bartique — Interior shot of boutique sales floor and bar** من ويكيميديا كومنز، ترخيص **CC BY-SA 4.0**، تصوير Stevehelfrich. المصدر: https://commons.wikimedia.org/wiki/File:Bartique_-_Interior_shot_of_boutique_sales_floor_and_bar.jpg — الصورة معالجة (تكبير/قلب/تدرّج لوني) والترخيص بيسمح بالاستخدام التجاري مع ذكر المصدر والترخيص. تقدر تستبدلها بصورة المحل الحقيقي من الإعدادات. |
 | `p1.jpg` … `p20.jpg` | صور الأصناف في الكتالوج | Pexels — [Pexels License](https://www.pexels.com/license/): استخدام تجاري مجاني، بدون شرط ذكر المصدر. |
 | `icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, `apple-touch-icon.png` | أيقونات التطبيق (PWA) | مرسومة برمجيًا جوّه المشروع (حرف «خ» في إطار ذهبي) — ملك المشروع. |
 | `fonts.css` | خطوط الواجهة Cairo و IBM Plex Sans Arabic | SIL Open Font License 1.1 — مدمجة كـ base64 جوه الملف، شغالة أوفلاين. |

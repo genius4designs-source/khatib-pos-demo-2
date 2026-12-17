@@ -367,14 +367,14 @@ function renderSettings() {
         '<div class="field"><label>رقم الموديل جنب اسم الصنف على الملصق</label><select class="input" id="st-l25no"><option value="0"' + (!st.labelShowModelNo ? ' selected' : '') + '>لأ — الاسم بس</option><option value="1"' + (st.labelShowModelNo ? ' selected' : '') + '>أيوه — الرقم والاسم</option></select></div>' +
         '<div class="field"><label>نص رأس الملصق ٢٥×٥٠</label><input class="input" id="st-l25head" value="' + esc(st.labelHeader || '') + '" placeholder="اسم الفرع على الملصق"></div>' +
         '<div class="field full"><label>جملة أسفل الفاتورة</label><input class="input" id="st-footer" value="' + esc(st.footer) + '"></div>' +
-        '<div class="field full"><label>صورة شاشة البداية (خلفية اختيار الفرع)</label>' +
+        '<div class="field full"><label>صورة المحل (خلفية شاشة البداية)</label>' +
           '<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">' +
             '<div class="gate-thumb">' + (st.gateImage ? '<img src="' + st.gateImage + '" alt="">' : '<span>الخلفية المصممة</span>') + '</div>' +
             '<input id="st-gate" type="file" accept="image/png,image/jpeg,image/webp" hidden>' +
             '<label class="btn sm" for="st-gate" style="cursor:pointer">' + icon('image') + 'اختيار صورة المحل</label>' +
             '<button class="btn sm ghost" data-act="clear-gate">' + icon('trash') + 'رجّع الافتراضية</button>' +
           '</div>' +
-          '<div class="dim" style="font-size:11.5px;margin-top:6px">لو حطّيت صورة المحل الحقيقي هتظهر خلف شاشة اختيار الفرع والدخول. الافتراضية خلفية مصممة جوّه البرنامج — مفيش صور من النت ولا حقوق على حد.</div></div>' +
+          '<div class="dim" style="font-size:11.5px;margin-top:6px">ارفع صورة محلك الحقيقي وهتظهر خلف شاشة اختيار الفرع والدخول بدل الافتراضية، وتتحفظ على الجهاز. الافتراضية صورة بوتيك حرة الترخيص (CC BY-SA 4.0) — المصدر والترخيص في CREDITS.md.</div></div>' +
         '<div class="field full"><label>لوجو المحل</label><div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">' +
           logoSlot('sm') +
           '<input id="st-logo" type="file" accept="image/png,image/jpeg,image/svg+xml" hidden>' +

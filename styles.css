@@ -494,7 +494,7 @@ body.modal-open .toasts{top:auto; bottom:16px; left:22px; transform:none; align-
   .owner-hero{grid-template-columns:repeat(2,1fr)}
   .owner-grid{grid-template-columns:1fr}
 }
-@media (max-width:900px){
+@media (max-width:1080px){
   .gate{grid-template-columns:1fr; grid-template-rows:auto 1fr; align-items:end;
     background-position:center, center, 58% 38%}
   .gate-brand{padding:22px 18px 0; gap:14px; justify-content:flex-start; order:0}
@@ -1166,7 +1166,7 @@ html[data-theme="dark"] .heat-cell i{color:#0B0B0D}
 @media (max-width:900px){.wh-kpis{grid-template-columns:repeat(2,1fr)}}
 
 /* شاشة قصيرة (لابتوب صغير أو موبايل بالعرض): اختصر النص وسيب الكروت */
-@media (max-height:660px) and (max-width:900px){
+@media (max-height:660px) and (max-width:1080px){
   .gate-hero p{display:none}
   .gate-facts{display:none}
 }
@@ -1186,9 +1186,12 @@ body.gate-open .app-clock{display:flex}
 .tb-clock{display:flex; align-items:baseline; gap:7px; padding:0 4px}
 .tb-clock b{font-family:var(--display); font-size:15px; color:var(--tx); font-variant-numeric:tabular-nums}
 .tb-clock span{font-size:11px; color:var(--tx-3)}
-@media (max-width:900px){
-  .app-clock{top:auto; bottom:calc(74px + env(safe-area-inset-bottom)); left:8px; font-size:11px; padding:5px 9px}
-  .app-clock b{font-size:13px} .app-clock span{display:none}
+@media (max-width:1080px){
+  .app-clock{top:8px; bottom:auto; left:8px; font-size:10.5px; padding:4px 8px; gap:6px}
+  .app-clock b{font-size:12.5px}
+  .app-clock span{font-size:9.5px; display:inline}
+  .app-fs{width:22px; height:22px}
+  .app-fs svg{width:12px; height:12px}
   .topbar .tb-clock span{display:none}
 }
 @media print{.app-clock{display:none !important}}

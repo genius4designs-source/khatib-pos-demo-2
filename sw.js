@@ -1,5 +1,5 @@
 /* service worker: التطبيق يشتغل أوفلاين ويتثبّت على لابتوب الفرع */
-const CACHE = 'khatib-v2';
+const CACHE = 'khatib-v3';
 const ASSETS = [
   './', './index.html', './styles.css', './fonts.css', './manifest.webmanifest',
   './core.js', './barcode.js', './product-images.js', './photos.js', './scan-image.js',
@@ -19,8 +19,9 @@ self.addEventListener('fetch', (e) => {
   const u = new URL(r.url);
   if (u.origin !== location.origin) return;
   if (u.pathname.indexOf('/api/') === 0) return;
-  e.respondWith(caches.match(r, { ignoreSearch: true }).then((hit) => hit || fetch(r).then((res) => {
+  /* شبكة الأول (عشان التحديثات توصل)، والكاش وقت ما النت يقطع */
+  e.respondWith(fetch(r).then((res) => {
     if (res && res.ok) { const cp = res.clone(); caches.open(CACHE).then((c) => c.put(r, cp)); }
     return res;
-  }).catch(() => hit)));
+  }).catch(() => caches.match(r, { ignoreSearch: true })));
 });
