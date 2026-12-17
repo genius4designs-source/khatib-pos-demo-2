@@ -257,7 +257,7 @@ function doPrintSheet() {
   const per = Number(($('#sheet-per') && $('#sheet-per').value) || 0) || labelPageOptions(key)[0].per;
   printSheetHTML(buildLabelSheetHTML(items, key, per));
   Store.save();
-  toast('جاري طباعة ' + items.length + ' ملصق');
+  toast('بيتطبع ' + items.length + ' ملصق');
   setTimeout(render, 400);
 }
 

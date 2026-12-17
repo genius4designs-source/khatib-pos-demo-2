@@ -366,7 +366,7 @@ function a4Print(which) {
     const list = transfersList();
     a4Doc('تقرير التحويلات', ['عدد التحويلات: ' + list.length, 'القطع: ' + money(sum(list.filter((x) => x.status !== 'cancelled'), transferPieces)), stamp],
       a4Table([{ h: 'التحويل' }, { h: 'التاريخ' }, { h: 'من' }, { h: 'إلى' }, { h: 'القطع', num: 1 }, { h: 'الحالة' }],
-        list.map((x) => [esc(x.no), fmtDT(new Date(x.ts)), esc(locName(x.from)), esc(locName(x.to)), String(transferPieces(x)), x.status === 'cancelled' ? 'ملغي' : (x.status === 'received' ? 'اتستلم' : 'في الطريق')])));
+        list.map((x) => [esc(x.no), fmtDT(new Date(x.ts)), esc(locName(x.from)), esc(locName(x.to)), String(transferPieces(x)), x.status === 'cancelled' ? 'ملغي' : (x.status === 'received' ? 'اتسلم' : 'في الطريق')])));
     return;
   }
   if (which === 'returns') {

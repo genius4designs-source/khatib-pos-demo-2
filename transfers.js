@@ -12,7 +12,7 @@ function transfersList() {
 function transferPieces(t) { return sum(t.lines || [], (l) => l.qty); }
 function trnStatusChip(t) {
   if (t.status === 'cancelled') return '<span class="chip bad">ملغي</span>';
-  if (t.status === 'received') return '<span class="chip ok">اتستلم</span>';
+  if (t.status === 'received') return '<span class="chip ok">اتسلم</span>';
   return '<span class="chip warn">في الطريق</span>';
 }
 
@@ -22,7 +22,7 @@ function renderTransfers() {
   const totalPieces = sum(posted, transferPieces);
   const monthStart = new Date(); monthStart.setDate(1); monthStart.setHours(0, 0, 0, 0);
   const month = posted.filter((t) => t.ts >= monthStart.getTime());
-  return '<div class="page-head"><div><h1>التحويلات</h1><p>من المخزن للفروع — كل تحويل مستند برقمه، وبينقل الكميات من مكان لمكان</p></div>' +
+  return '<div class="page-head"><div><h1>التحويلات</h1><p>بين المخزن والفروع — كل تحويل مستند برقمه، والاستلام هو اللي بيدخّل الكمية للفرع</p></div>' +
       '<div class="actions"><button class="btn gold" data-act="trn-new">' + icon('plus') + 'تحويل جديد</button>' +
       '<button class="btn" data-act="a4" data-w="transfers">' + icon('print') + 'طباعة A4</button></div></div>' +
     '<div class="stat-grid">' +
@@ -118,7 +118,7 @@ function transferSave() {
   DB().transfers.push(trn);
   UI.trn = { from: trn.from, to: trn.to, lines: [], q: '' };
   Store.save(); closeModal(); UI.view = 'transfers'; render();
-  toast('اترحّل ' + trn.no + ' — ' + transferPieces(trn) + ' قطعة في الطريق لـ ' + locName(trn.to) + ' (مستنية استلام)');
+  toast('اترحّل ' + trn.no + ' — ' + transferPieces(trn) + ' قطعة في الطريق لـ ' + locName(trn.to) + ' (بانتظار الاستلام)');
 }
 function transferReceive(id) {
   const t = (DB().transfers || []).find((x) => x.id === id);
@@ -129,7 +129,7 @@ function transferReceive(id) {
     addStock(v, t.to, l.qty);
   });
   t.status = 'received'; t.receivedAt = Date.now(); t.receivedBy = myName();
-  Store.save(); render(); toast('اتستلم ' + t.no + ' في ' + locName(t.to));
+  Store.save(); render(); toast('اتسلم ' + t.no + ' في ' + locName(t.to));
 }
 function transferReverse(id) {
   const t = (DB().transfers || []).find((x) => x.id === id);
