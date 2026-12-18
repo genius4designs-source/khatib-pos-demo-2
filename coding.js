@@ -52,6 +52,7 @@ function lookupPanel() {
 
 /* ---------- الشاشة ---------- */
 function renderCode() {
+  if (UI.cdOld) return oldCodeScreen();
   const st = codeStats();
   const prods = DB().products;
   const pid = UI.cdProd && prodById(UI.cdProd) ? UI.cdProd : ((prods[18] || prods[0]) || {}).id;
@@ -67,7 +68,7 @@ function renderCode() {
     rows.push({ p: pp, v, i });
   }));
 
-  return '<div class="page-head"><div><h1>التكويد والملصقات</h1>' +
+  return ocTabsHTML() + '<div class="page-head"><div><h1>التكويد والملصقات</h1>' +
       '<p>عندك أكواد من النظام القديم؟ استوردها أو امسحها زي ما هي — والنظام يولّد كود بس للمقاس اللي مالوش كود، ويطبع اللي ناقص ملصقاته</p></div></div>' +
 
     '<div class="stat-grid">' +
