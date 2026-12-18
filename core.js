@@ -281,6 +281,16 @@ function ensureOldPrices(d) {
     if (!(old > cur)) p.priceOld = Math.ceil((cur * 1.3) / 10) * 10;
   });
 }
+/* أسعار الجملة والتقسيط: بتتحضّر مرة واحدة لكل صنف مالوش سعر فيهم (جملة −20% · تقسيط +15%) */
+function ensurePriceLevels(d) {
+  (d.products || []).forEach((p) => {
+    if (!p || !(Number(p.price) > 0)) return;
+    const base = Number(p.price);
+    if (!(Number(p.price2) > 0)) p.price2 = Math.max(1, Math.round(base * 0.8));
+    if (!(Number(p.price3) > 0)) p.price3 = Math.max(1, Math.round(base * 1.15));
+  });
+}
+
 function migrate(d) {
   if (!d) return d;
   d.seq = d.seq || {};
@@ -365,6 +375,7 @@ function migrate(d) {
   });
   ensureOldPrices(d);
   d.bcDistributed = 1;
+  if (!d.priceLevelsSeeded) { ensurePriceLevels(d); d.priceLevelsSeeded = 1; }
   /* مرة واحدة: كل مقاس بياخد كود صنفه (موديل/مورد/نوع) بدل الأرقام القديمة */
   if (!d.bcAsCode) { (d.products || []).forEach((p) => syncItemCodes(p)); d.bcAsCode = 1; }
   /* الديمو مافيهوش أي بيانات حقيقية: أي جهاز فيه القيم القديمة (الكود/المورد/الاسم/السعر) بيتصلّح هنا */
