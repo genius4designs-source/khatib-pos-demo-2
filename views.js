@@ -55,7 +55,8 @@ function renderSales() {
         '<td>' + esc(branchName(s.branch)) + '</td>' +
         '<td class="muted">' + esc(s.items.map((i) => i.name).slice(0, 2).join(' · ')) + (s.items.length > 2 ? ' +' + (s.items.length - 2) : '') + '</td>' +
         '<td class="num">' + sum(s.items, (i) => i.qty) + '</td>' +
-        '<td>' + ({ cash: 'كاش', card: 'فيزا', instapay: 'إنستاباي' }[s.pay] || '—') + '</td>' +
+        '<td>' + ({ cash: 'كاش', card: 'فيزا', instapay: 'إنستاباي' }[s.pay] || '—') +
+          (s.priceLevel && s.priceLevel !== 'retail' ? ' <span class="tag">' + esc(s.priceLevelLabel || (typeof priceLevelLabel === 'function' ? priceLevelLabel(s.priceLevel) : '')) + '</span>' : '') + '</td>' +
         '<td class="num">' + money(s.total) + '</td>' +
         '<td style="text-align:left"><button class="btn sm ghost" data-act="view-sale" data-id="' + s.id + '">' + icon('receipt') + 'عرض</button></td></tr>').join('')
         : '<tr><td colspan="8"><div class="empty">مفيش فواتير مطابقة</div></td></tr>') +

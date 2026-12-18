@@ -917,6 +917,16 @@ document.addEventListener('click', (e) => {
     case 'rm': cartSetQty(+t.dataset.i, 0); break;
     case 'clear-cart': CART = []; UI.discount = 0; UI.cash = 0; renderCart(); break;
     case 'pay': UI.pay = t.dataset.pay; renderCart(); break;
+    case 'price-level': {
+      const lv = t.dataset.level || 'retail';
+      if (UI.priceLevel === lv) break;
+      UI.priceLevel = lv;
+      /* بنعيد تسعير اللي في الفاتورة على المستوى الجديد */
+      CART.forEach((l) => { const pr = priceFor(prodById(l.pid)); l.price = pr.price; l.priceLevel = pr.level; l.priceFell = pr.fell; });
+      render();
+      toast('نوع السعر: ' + priceLevelLabel());
+      break;
+    }
     case 'checkout': checkout(); break;
     case 'close-modal': closeModal(); break;
     case 'print-sale': printSale(id); break;

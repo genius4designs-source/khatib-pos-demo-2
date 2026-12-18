@@ -5,7 +5,26 @@ const UI = {
   theme: 'dark', session: null, phoneMode: false,
   invFilter: { q: '', branch: 'all', pay: 'all' },
   stockQ: '', stockLow: false, repRange: 'today',
+  priceLevel: 'retail',
 };
+
+/* ---------- نوع السعر: قطاعي / جملة / تقسيط ---------- */
+const PRICE_LEVELS = [
+  { key: 'retail', label: 'قطاعي', field: 'price' },
+  { key: 'wholesale', label: 'جملة', field: 'price2' },
+  { key: 'installment', label: 'تقسيط', field: 'price3' },
+];
+function priceLevelKey() { return UI.priceLevel || 'retail'; }
+function priceLevelInfo() { return PRICE_LEVELS.find((x) => x.key === priceLevelKey()) || PRICE_LEVELS[0]; }
+function priceLevelLabel(k) { const f = PRICE_LEVELS.find((x) => x.key === (k || priceLevelKey())); return f ? f.label : 'قطاعي'; }
+/* لو الصنف مالوش سعر في المستوى ده بنبيع بسعره القطاعي — والفاتورة بتقول كده */
+function priceFor(p) {
+  const base = Number((p && p.price) || 0);
+  const lv = priceLevelInfo();
+  if (lv.key === 'retail') return { price: base, fell: false, level: lv.key };
+  const v = Number((p && p[lv.field]) || 0);
+  return v > 0 ? { price: v, fell: false, level: lv.key } : { price: base, fell: true, level: lv.key };
+}
 
 const branchName = (id) => (DB().branches.find((b) => b.id === id) || {}).name || '—';
 const prodById = (id) => DB().products.find((p) => p.id === id);
@@ -24,7 +43,7 @@ function cartAdd(pid, size, qty) {
   if (inCart + (qty || 1) > avail) { toast('المخزون في ' + branchName(UI.branch) + ' لا يكفي — المتاح ' + avail + ' قطعة', 'warn'); return; }
   const line = CART.find(sameLine);
   if (line) line.qty += qty || 1;
-  else CART.push({ pid: p.id, name: p.name, cat: p.cat, size: v.size, barcode: v.barcode, price: p.price, qty: qty || 1, cost: p.cost });
+  else { const pr = priceFor(p); CART.push({ pid: p.id, name: p.name, cat: p.cat, size: v.size, barcode: v.barcode, price: pr.price, qty: qty || 1, cost: p.cost, priceLevel: pr.level, priceFell: pr.fell }); }
   renderCart();
   if (typeof clearScan === 'function') clearScan();
 }
@@ -57,7 +76,7 @@ function productCard(p) {
       : '<div class="pcard-media" style="--sw:' + colorOf(p.color) + '">' + garment(p.cat) + '<span class="sw-dot" style="background:' + colorOf(p.color) + '"></span></div>') +
     '<div class="pcard-name">' + esc(p.name) + '</div>' +
     '<div class="pcard-meta">' + esc(p.color) + ' · ' + p.sizes.length + ' مقاس</div>' +
-    '<div class="pcard-foot"><span class="price">' + money(p.price) + ' <i>ج.م</i></span>' +
+    '<div class="pcard-foot"><span class="price">' + money(priceFor(p).price) + ' <i>ج.م</i></span>' +
     '<span class="stk ' + stkCls + '">' + (q === 0 ? 'خلص' : q + ' قطعة') + '</span></div>' +
     '</button>';
 }
@@ -191,7 +210,12 @@ function cartFootHTML() {
   const pay = UI.pay || 'cash';
   const cash = Number(UI.cash || 0);
   const discLocked = (typeof can === 'function') && !can('discount') && !UI.discOk;
-  return '<div class="disc-row"><span class="muted" style="font-size:12.5px">خصم</span>' +
+  const fell = CART.filter((l) => l.priceFell).length;
+  return '<div class="plvl-row"><span class="muted" style="font-size:12.5px">نوع السعر</span>' +
+      '<div class="plvl">' + PRICE_LEVELS.map((x) => '<button class="plvl-btn' + (x.key === priceLevelKey() ? ' on' : '') +
+        '" data-act="price-level" data-level="' + x.key + '">' + x.label + '</button>').join('') + '</div></div>' +
+    (priceLevelKey() !== 'retail' && fell ? '<div class="dim" style="font-size:11px;margin:-2px 0 8px">' + fell + ' صنف في الفاتورة مالوش سعر ' + priceLevelLabel() + ' — بيتحسب بالقطاعي</div>' : '') +
+    '<div class="disc-row"><span class="muted" style="font-size:12.5px">خصم</span>' +
       (discLocked
         ? '<input class="input locked" id="disc" value="—" readonly title="الخصم للمدير فقط"><span class="dim" style="font-size:12px">' +
             '<button class="btn sm ghost" data-act="ask-discount" title="موافقة مدير للخصم">' + icon('finger') + 'مدير</button></span>'
@@ -231,7 +255,7 @@ function renderCart() {
 function openSizeSheet(pid) {
   const p = prodById(pid); if (!p) return;
   openModal(
-    '<div class="modal-head"><h3>' + esc(p.name) + '</h3><span class="chip">' + money(p.price) + ' ج.م</span>' +
+    '<div class="modal-head"><h3>' + esc(p.name) + '</h3><span class="chip">' + money(priceFor(p).price) + ' ج.م' + (priceLevelKey() !== 'retail' ? ' · ' + priceLevelLabel() : '') + '</span>' +
       '<button class="x" data-act="close-modal">' + icon('x') + '</button></div>' +
     '<div class="modal-body">' +
       (photoOf(p.id) ? '<div class="ss-media"><img src="' + photoOf(p.id) + '" alt=""></div>' : '') +
@@ -264,11 +288,13 @@ function checkout() {
     subtotal: t.sub, discount: t.disc, vat: t.vat, total: t.total, pay, cash: pay === 'cash' ? cash : t.total,
     paid: pay === 'credit' ? 0 : t.total, credit: pay === 'credit' ? true : false,
     by: (typeof myName === 'function' ? myName() : ''), discOk: UI.discOk ? true : false, customerId: UI.custId || null,
+    priceLevel: priceLevelKey(), priceLevelLabel: priceLevelLabel(),
   };
   CART.forEach((l) => { const p = prodById(l.pid), v = variantOf(p, l.barcode); if (v) addStock(v, UI.branch, -l.qty); });
   DB().sales.push(sale);
   actAdd({ kind: 'sale', title: 'فاتورة ' + sale.no, ref: sale.id, amount: sale.total,
-    detail: sale.items.map((i) => i.name + ' ' + i.size + '×' + i.qty).join(' · ') + ' — ' + (pay === 'cash' ? 'كاش' : pay === 'credit' ? 'آجل' : 'فيزا') });
+    detail: sale.items.map((i) => i.name + ' ' + i.size + '×' + i.qty).join(' · ') + ' — ' + (pay === 'cash' ? 'كاش' : pay === 'credit' ? 'آجل' : 'فيزا') +
+      (sale.priceLevel !== 'retail' ? ' · سعر ' + sale.priceLevelLabel : '') });
   Store.save();
   CART = []; UI.discount = 0; UI.cash = 0; UI.cartOpen = false; UI.discOk = false; UI.custId = null;
   renderCart();
@@ -307,6 +333,7 @@ function receiptHTML(sale) {
     (sale.vat ? '<div class="rc-tot"><span>ضريبة</span><span>' + money(sale.vat) + '</span></div>' : '') +
     '<div class="rc-tot big"><span>المطلوب</span><span>' + money(sale.total) + ' ج.م</span></div>' +
     '<div class="rc-tot"><span>طريقة الدفع</span><span>' + payLbl + '</span></div>' +
+    (sale.priceLevel && sale.priceLevel !== 'retail' ? '<div class="rc-tot"><span>نوع السعر</span><span>' + esc(sale.priceLevelLabel || priceLevelLabel(sale.priceLevel)) + '</span></div>' : '') +
     (sale.pay === 'cash' && sale.cash ? '<div class="rc-tot"><span>المستلم / الباقي</span><span>' + money(sale.cash) + ' / ' + money(sale.cash - sale.total) + '</span></div>' : '') +
     '<div class="rc-barcode">' + code128SVG(sale.no.replace('INV-', ''), { height: 34 }) + '</div>' +
     '<div class="rc-foot">' + esc(st.footer) + '</div>' +
