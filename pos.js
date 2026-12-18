@@ -311,7 +311,7 @@ function openSizeSheet(pid) {
         '<b>' + esc(s.size) + '</b><small>' + (s.qty === 0 ? 'خلص' : s.qty + ' متاح') + '</small><span class="code">' + esc(s.barcode) + '</span></button>').join('') +
       '</div>' +
       '<div class="sep"></div>' +
-      '<div class="muted" style="font-size:12px">الباركود: ' + p.sizes.map((s) => s.barcode).join(' · ') + '</div>' +
+      '<div class="muted" style="font-size:12px">الباركود: ' + [...new Set(p.sizes.map((s) => s.barcode).filter(Boolean))].join(' · ') + '</div>' +
     '</div>', 'narrow');
 }
 
