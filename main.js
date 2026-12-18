@@ -951,6 +951,9 @@ document.addEventListener('click', (e) => {
     case 'po-quick': poStart(null, 'quick'); break;
     case 'po-full': poStart(null, 'full'); break;
     case 'po-view': showPurchase(id); break;
+    case 'ret-pdf': shareReturnPDF(id); break;
+    case 'po-pdf': sharePurchasePDF(id); break;
+    case 'trn-pdf': shareTransferPDF(id); break;
     case 'po-add': poAdd(id, +t.dataset.i); break;
     case 'po-rm': poRemove(t.dataset.i); break;
     case 'po-save': poSave(); break;

@@ -117,7 +117,8 @@ function showPurchase(id) {
       (p.photos && p.photos.length ? '<div class="po-photos">' + p.photos.map((src) => '<img src="' + src + '" alt="صورة الفاتورة">').join('') + '</div>' : '') +
       '<div class="ret-sum"><span>' + sum(p.items, (i) => i.qty) + ' قطعة دخلت المخزون</span><span class="big">' + money(p.total) + ' ج.م</span></div>' +
     '</div>' +
-    '<div class="modal-foot"><button class="btn ghost" data-act="close-modal">' + icon('x') + 'إغلاق</button></div>', 'wide');
+    '<div class="modal-foot"><button class="btn gold" data-act="po-pdf" data-id="' + p.id + '">' + icon('download') + 'PDF واتساب</button>' +
+      '<button class="btn ghost" data-act="close-modal">' + icon('x') + 'إغلاق</button></div>', 'wide');
 }
 
 /* ---------- شاشة الاستلام / فاتورة الشراء ---------- */

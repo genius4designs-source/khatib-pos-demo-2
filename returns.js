@@ -207,6 +207,7 @@ function showReturn(r, fresh) {
       '<button class="x" data-act="close-modal">' + icon('x') + '</button></div>' +
     '<div class="modal-body" style="background:var(--panel-2)">' + returnReceiptHTML(r) + '</div>' +
     '<div class="modal-foot"><button class="btn gold" data-act="print-ret" data-id="' + r.id + '">' + icon('print') + 'طباعة الإشعار</button>' +
+      '<button class="btn" data-act="ret-pdf" data-id="' + r.id + '">' + icon('download') + 'PDF واتساب</button>' +
       '<button class="btn ghost" data-act="close-modal">' + icon('x') + '' + (fresh ? 'تم' : 'إغلاق') + '</button>' +
       '<span class="sp"></span><span class="dim" style="font-size:12px;align-self:center">ورق 80mm</span></div>');
 }

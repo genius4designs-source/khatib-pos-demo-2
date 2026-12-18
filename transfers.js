@@ -170,6 +170,7 @@ function transferView(id) {
       '<div class="dim" style="margin-top:8px;font-size:12px">إجمالي ' + transferPieces(t) + ' قطعة</div>' +
     '</div>' +
     '<div class="modal-foot"><button class="btn" data-act="trn-print" data-id="' + t.id + '">' + icon('print') + 'طباعة A4</button>' +
+      '<button class="btn" data-act="trn-pdf" data-id="' + t.id + '">' + icon('download') + 'PDF واتساب</button>' +
       '<button class="btn ghost" data-act="close-modal">' + icon('x') + 'إغلاق</button></div>', 'wide');
 }
 function transferPrintDoc(t) {
