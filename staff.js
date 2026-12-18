@@ -88,6 +88,8 @@ function login(u) {
   UI.uid = u.id; UI.pin = ''; UI.loginUid = null;
   UI.session = { branch: UI.branch, uid: u.id, at: Date.now() };
   try { sessionStorage.setItem(SKEY, JSON.stringify(UI.session)); } catch (e) {}
+  sessUnlockMark();
+  sessCreatedHere = true;
   UI.view = can('pos') ? 'pos' : 'sales';
   enterShell();
   toast('أهلاً ' + u.name.split(' ')[0] + ' — ' + roleLabel(u.role));

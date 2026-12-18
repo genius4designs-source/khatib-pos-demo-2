@@ -49,10 +49,10 @@ html[data-theme="light"][data-branch="b1"]{--gold:#C0176B; --gold-2:#E0508F; --g
 html[data-theme="dark"][data-branch="b2"]{--gold:#C9333F; --gold-2:#E97C7C; --gold-ink:#FFF3F2}
 html[data-theme="light"][data-branch="b2"]{--gold:#A81E2B; --gold-2:#C8443F; --gold-ink:#FFFFFF}
 /* بيانكو — بينك على موف فاتح */
-html[data-theme="light"][data-branch="b3"]{--gold:#B23C6B; --gold-2:#D1698F; --gold-ink:#FFFFFF;
+html[data-theme="light"][data-branch="b3"]{--gold:#B06B95; --gold-2:#CE93B6; --gold-ink:#FFFFFF;
   --bg:#F7EEF3; --bg-grad:radial-gradient(1200px 600px at 85% -10%, #FFFDFE 0%, #F6ECF1 60%);
   --panel:#FFFFFF; --panel-2:#FCF4F8; --panel-3:#F6E9F0; --line:#EFDDE6; --line-2:#E2CBD7}
-html[data-theme="dark"][data-branch="b3"]{--gold:#DE7CA1; --gold-2:#F4B8CD; --gold-ink:#200A13}
+html[data-theme="dark"][data-branch="b3"]{--gold:#E2A6C8; --gold-2:#F7DCEA; --gold-ink:#2A1020}
 /* الخطيب كلاسيك: نفس عائلة دهبي الخطيب ستور بدرجة أفتح/أبرد عشان تفرّق بنظرة */
 html[data-theme="dark"][data-branch="b4"]{--gold:#E4D19A; --gold-2:#F8F1DD; --gold-ink:#1D1708}
 html[data-theme="light"][data-branch="b4"]{--gold:#9C7C3A; --gold-2:#C3A265; --gold-ink:#FFFFFF}
@@ -1434,3 +1434,31 @@ body.gate-open .app-clock{display:flex}
 .inst-sec{margin-top:14px; border-top:1px solid var(--line); padding-top:12px}
 .inst-sec-h{display:flex; align-items:center; gap:8px; font-size:13px; font-weight:700; margin-bottom:8px}
 .inst-sec-h svg{width:15px; height:15px; color:var(--gold)}
+
+
+/* ---------- شاشة القفل (خروج من المقدمة → PIN) ---------- */
+.lockscr{position:fixed; inset:0; z-index:9000; display:none; place-items:center;
+  background:radial-gradient(120% 90% at 50% 0%, rgba(240,85,155,.10), rgba(0,0,0,0) 60%), rgba(8,9,12,.93);
+  backdrop-filter:blur(14px) saturate(.9); -webkit-backdrop-filter:blur(14px) saturate(.9)}
+.lockscr.on{display:grid}
+.lockcard{width:330px; max-width:calc(100vw - 40px); background:linear-gradient(180deg,#161920,#111419);
+  border:1px solid #2A2F3A; border-radius:22px; padding:26px 24px 20px; text-align:center;
+  box-shadow:0 40px 90px rgba(0,0,0,.7), 0 0 0 1px rgba(255,255,255,.03) inset}
+.locklogo{width:52px; height:52px; display:block; margin:0 auto 12px}
+.lockav{width:56px; height:56px; border-radius:50%; margin:0 auto 10px; display:grid; place-items:center;
+  background:color-mix(in srgb, var(--gold) 22%, transparent); border:1px solid color-mix(in srgb, var(--gold) 55%, transparent);
+  color:var(--gold-2); font-size:22px; font-weight:800}
+.locknm{font-size:19px; font-weight:800}
+.locksub{font-size:12.5px; color:var(--tx-3); margin-top:3px}
+.lockscr .pin-dots{display:flex; gap:10px; justify-content:center; margin:16px 0 14px}
+.lockscr .pin-dots span{width:12px; height:12px; border-radius:50%; border:1.5px solid #3A4150; background:transparent}
+.lockscr .pin-dots span.on{background:var(--gold); border-color:var(--gold)}
+.lockscr .pin-pad{display:grid; grid-template-columns:repeat(3,1fr); gap:9px}
+.lockscr .pin-key{height:52px; border-radius:14px; border:1px solid #2C323E; background:#1A1E26; color:var(--tx);
+  font-size:19px; font-weight:700; cursor:pointer; transition:transform .06s, background .15s}
+.lockscr .pin-key:active{transform:scale(.96); background:#222836}
+.lockscr .pin-key.ok{background:color-mix(in srgb, var(--gold) 20%, #1A1E26); border-color:color-mix(in srgb, var(--gold) 55%, transparent); color:var(--gold-2)}
+.lockscr .pin-key.ghost{color:var(--tx-3)}
+.lockerr{min-height:18px; font-size:12.5px; color:#FF7B7B; margin-top:10px}
+.lockscr.shake .lockcard{animation:lockshake .32s ease}
+@keyframes lockshake{0%,100%{transform:translateX(0)}25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}

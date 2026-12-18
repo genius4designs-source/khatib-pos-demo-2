@@ -1,6 +1,103 @@
 /* ============ shell: branch gate, router, events, boot ============ */
 const SKEY = 'khatib_branch_v1';
 
+/* ---------- قفل تلقائي لما التطبيق يخرج من المقدمة ---------- */
+let lockPin = '';
+let lockErr = '';
+let pickerOpen = false;
+let sessCreatedHere = false;   /* الجلسة اتفتحت في نفس الصفحة دي؟ لو لأ (إعادة تحميل) → PIN */
+(function watchPickers() {
+  const orig = HTMLInputElement.prototype.click;
+  HTMLInputElement.prototype.click = function () {
+    if (this && this.type === 'file') { pickerOpen = true; setTimeout(() => { pickerOpen = false; }, 1500); }
+    return orig.apply(this, arguments);
+  };
+  window.addEventListener('focus', () => { setTimeout(() => { pickerOpen = false; }, 500); });
+})();
+
+function lockUser() { return (DB().users || []).find((x) => x.id === UI.uid) || null; }
+function lockHTML() {
+  const u = lockUser();
+  if (!u) return '';
+  return '<div class="lockcard">' +
+      '<img class="locklogo" src="brand-logo.png" alt="">' +
+      '<div class="lockav">' + esc(initial(u.name)) + '</div>' +
+      '<div class="locknm">' + esc(u.name) + '</div>' +
+      '<div class="locksub">' + esc(roleLabel(u.role)) + ' — اكتب الـ PIN عشان تكمّل</div>' +
+      '<div class="pin-dots">' + [0, 1, 2, 3].map((i) => '<span class="' + (lockPin.length > i ? 'on' : '') + '"></span>').join('') + '</div>' +
+      '<div class="pin-pad">' +
+        ['1','2','3','4','5','6','7','8','9'].map((n) => '<button class="pin-key" data-lk="' + n + '">' + n + '</button>').join('') +
+        '<button class="pin-key ghost" data-lk="back">' + icon('arrow') + '</button>' +
+        '<button class="pin-key" data-lk="0">0</button>' +
+        '<button class="pin-key ok" data-lk="ok">' + icon('check') + '</button>' +
+      '</div>' +
+      '<div class="lockerr">' + esc(lockErr) + '</div>' +
+    '</div>';
+}
+function lockShow() {
+  if (!UI.session || !UI.uid) return;
+  lockPin = ''; lockErr = '';
+  let el = document.getElementById('lockScreen');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'lockScreen'; el.className = 'lockscr';
+    document.body.appendChild(el);
+  }
+  el.innerHTML = lockHTML();
+  el.classList.add('on');
+}
+function lockPaint() {
+  const el = document.getElementById('lockScreen');
+  if (!el) return;
+  el.querySelectorAll('.pin-dots span').forEach((d, i) => d.classList.toggle('on', lockPin.length > i));
+  const er = el.querySelector('.lockerr'); if (er) er.textContent = lockErr;
+}
+function lockHide() {
+  const el = document.getElementById('lockScreen');
+  if (el) { el.classList.remove('on'); el.innerHTML = ''; }
+}
+function lockKey(k) {
+  if (k === 'back') { lockPin = lockPin.slice(0, -1); lockErr = ''; lockPaint(); return; }
+  if (k === 'ok') { lockOk(); return; }
+  if (lockPin.length >= 4) return;
+  lockPin += k; lockErr = ''; lockPaint();
+  if (lockPin.length === 4) setTimeout(lockOk, 110);
+}
+function lockOk() {
+  const u = lockUser();
+  if (!u) { lockHide(); return; }
+  if (String(u.pin) !== lockPin) {
+    lockPin = ''; lockErr = 'الـ PIN غلط — جرّب تاني'; lockPaint();
+    const el = document.getElementById('lockScreen');
+    if (el) { el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); }
+    return;
+  }
+  sessUnlockMark();
+  lockHide();
+  toast('أهلاً ' + u.name.split(' ')[0]);
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest && e.target.closest('#lockScreen [data-lk]');
+  if (!b) return;
+  e.preventDefault(); e.stopPropagation();
+  lockKey(b.getAttribute('data-lk'));
+}, true);
+document.addEventListener('keydown', (e) => {
+  const el = document.getElementById('lockScreen');
+  if (!el || !el.classList.contains('on')) return;
+  if (/^[0-9]$/.test(e.key)) { e.preventDefault(); lockKey(e.key); }
+  else if (e.key === 'Backspace') { e.preventDefault(); lockKey('back'); }
+  else if (e.key === 'Enter') { e.preventDefault(); lockKey('ok'); }
+}, true);
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') {
+    if (UI.session && UI.uid && !pickerOpen) sessLockMark();
+  } else if (UI.session && UI.uid && sessIsLocked()) {
+    lockShow();
+  }
+});
+window.addEventListener('pagehide', () => { if (UI.session && UI.uid && !pickerOpen) sessLockMark(); });
+
 /* ---------- gate: pick the branch ---------- */
 function renderGate() {
   const g = $('#gate');
@@ -1193,7 +1290,7 @@ function boot() {
     if (s && d.branches.some((b) => b.id === s.branch)) {
       UI.session = s; UI.branch = s.branch; applyBranchAccent(s.branch);
       const u = s.uid && (d.users || []).find((x) => x.id === s.uid && x.active !== false);
-      if (u) { UI.uid = u.id; enterShell(); } else renderLogin();
+      if (u) { UI.uid = u.id; enterShell(); if (sessIsLocked() || !sessCreatedHere) lockShow(); } else renderLogin();
     }
     else renderGate();
   } catch (e) { renderGate(); }

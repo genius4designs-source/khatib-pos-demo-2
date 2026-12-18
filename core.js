@@ -96,6 +96,12 @@ function code128SVG(text, opts) {
   return '<svg viewBox="0 0 ' + x + ' ' + h + '" preserveAspectRatio="none" style="width:100%;height:' + h + 'px">' + bars + '</svg>';
 }
 
+/* ---------------- قفل الجلسة (زي تطبيق النجمة) ---------------- */
+const LKEY = 'khatib_locked_v1';
+function sessLockMark() { try { sessionStorage.setItem(LKEY, '1'); } catch (e) {} }
+function sessUnlockMark() { try { sessionStorage.removeItem(LKEY); } catch (e) {} }
+function sessIsLocked() { try { return sessionStorage.getItem(LKEY) === '1'; } catch (e) { return false; } }
+
 /* ---------------- store ---------------- */
 const KEY = 'khatib_pos_v1';
 const API = (location.port && location.port !== '80' && location.port !== '443') ? '/api/state' : null; /* المزامنة المحلية بس (serve.py) */
