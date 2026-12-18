@@ -39,9 +39,9 @@ function ocFromProduct(p) {
   d.name = p.name || '';
   d.crit = p.low != null ? String(p.low) : '';
   d.carton = p.carton || '';
-  d.cost = p.cost != null ? String(p.cost) : '';
+  d.cost = p.costGross != null ? String(p.costGross) : (p.cost != null ? String(p.cost) : '');
   d.costPrev = p.costPrev != null ? String(p.costPrev) : '';
-  d.disc = p.discPct != null ? String(p.discPct) : '';
+  d.disc = p.costDisc != null ? String(p.costDisc) : (p.discPct != null ? String(p.discPct) : '');
   d.price1 = p.price != null ? String(p.price) : '';
   d.price1Prev = p.priceOld != null ? String(p.priceOld) : '';
   d.price2 = p.price2 != null ? String(p.price2) : '';
@@ -62,8 +62,8 @@ function oldCodeScreen() {
   const row2 = (l1, i1, v1, l2, i2, v2, ro2) => '<div class="oc-row">' +
     '<div class="oc-cell">' + lbl(l1) + fld(i1, v1) + '</div>' +
     '<div class="oc-cell">' + lbl(l2) + fld(i2, v2, '', ro2 ? 'readonly' : '') + '</div></div>';
-  const discVal = Number(d.cost || 0) * Number(d.disc || 0) / 100;
-  const profit = Number(d.cost || 0) > 0 ? ((Number(d.price1 || 0) - Number(d.cost || 0)) / Number(d.cost || 0) * 100) : 0;
+  const netCost = Math.max(0, Number(d.cost || 0) - Number(d.disc || 0));
+  const profit = netCost > 0 ? ((Number(d.price1 || 0) - netCost) / netCost * 100) : 0;
   const tierRow = (i) => '<div class="oc-tier">' +
     '<span class="oc-tno">' + (i + 1) + '</span>' +
     '<span class="oc-tl">الكمية من</span>' + fld('oc-tf' + i, d.tiers[i].f, '') +
@@ -105,9 +105,11 @@ function oldCodeScreen() {
         row2('سعر الشراء', 'oc-cost', d.cost, 'سعر الشراء السابق', 'oc-costprev', d.costPrev) +
         '<div class="oc-row">' +
           '<div class="oc-cell">' + lbl('خصم الشراء') + fld('oc-disc', d.disc, '0') + '</div>' +
-          '<div class="oc-cell">' + lbl('من تكلفة') + '<input class="input oc-in" id="oc-discval" value="' + esc(discVal ? discVal.toFixed(2) : '') + '" readonly></div>' +
+          '<div class="oc-cell">' + lbl('من تكلفة') + '<input class="input oc-in" id="oc-discval" value="' + esc(netCost ? netCost.toFixed(2) : '') + '" readonly></div>' +
         '</div>' +
-        '<div class="oc-row one"><div class="oc-cell">' + lbl('نسبة الربح') + '<input class="input oc-in" id="oc-profit" value="' + esc(profit ? profit.toFixed(2) + ' %' : '') + '" readonly></div></div>' +
+        '<div class="oc-row one"><div class="oc-cell">' + lbl('نسبة الربح') + '<input class="input oc-in" id="oc-profit" value="' + esc(profit ? profit.toFixed(2) + ' %' : '') + '" dir="ltr" style="text-align:left" readonly>' +
+          '<div class="oc-hint">من تكلفة = سعر الشراء − خصم الشراء · نسبة الربح = (سعر البيع ١ − من تكلفة) ÷ من تكلفة × ١٠٠ — على التكلفة مش على البيع</div>' +
+          '<button class="oc-linkhint" data-act="oc-example">جرّب مثال البرنامج القديم: تكلفة ٣٣٥ · خصم ٠ · بيع ٥٢٥ → ٥٦.٧٢٪</button></div></div>' +
         row2('سعر البيع ١', 'oc-price1', d.price1, 'سعر البيع السابق', 'oc-price1prev', d.price1Prev) +
         row2('سعر البيع ٢', 'oc-price2', d.price2, 'سعر البيع ٣', 'oc-price3', d.price3) +
         '<div class="oc-hint" style="margin:-4px 0 10px">سعر البيع ٢ = جملة · سعر البيع ٣ = تقسيط</div>' +
@@ -206,10 +208,11 @@ function ocAutoBarcode() {
 }
 function ocCalc() {
   const d = ocCollect();
+  const net = Math.max(0, Number(d.cost || 0) - Number(d.disc || 0));
   const dv = document.getElementById('oc-discval');
-  if (dv) dv.value = (Number(d.cost || 0) * Number(d.disc || 0) / 100).toFixed(2);
+  if (dv) dv.value = net ? net.toFixed(2) : '';
   const pf = document.getElementById('oc-profit');
-  if (pf) pf.value = Number(d.cost || 0) > 0 ? (((Number(d.price1 || 0) - Number(d.cost || 0)) / Number(d.cost || 0)) * 100).toFixed(2) + ' %' : '';
+  if (pf) pf.value = net > 0 ? (((Number(d.price1 || 0) - net) / net) * 100).toFixed(2) + ' %' : '';
   const h = document.getElementById('oc-bchint'); if (h) h.textContent = ocBarcodeHint(d);
   ocAutoBarcode();
 }
@@ -235,7 +238,9 @@ function ocSave() {
   const dup = DB().products.find((p) => itemCode(p) === code && p.id !== d.sel);
   if (dup) { toast('الباركود ' + code + ' مستخدم بالفعل في ' + dup.name, 'bad'); return; }
 
-  const cost = Number(d.cost || 0);
+  const costGross = Number(d.cost || 0);
+  const costDisc = Number(d.disc || 0);
+  const cost = Math.max(0, costGross - costDisc);
   const priceOld = Number(d.price1Prev || 0);
   const crit = Math.max(0, Number(d.crit || 0));
   let p = d.sel ? prodById(d.sel) : null;
@@ -258,7 +263,8 @@ function ocSave() {
   p.supplyNo = d.supply;
   p.carton = d.carton;
   p.costPrev = d.costPrev;
-  p.discPct = d.disc;
+  p.costGross = costGross;
+  p.costDisc = costDisc;
   p.price2 = d.price2;
   p.price3 = d.price3;
   p.notes = d.notes;
@@ -368,6 +374,14 @@ function ocGroupGo() {
   Store.save(); closeModal(); render();
   toast(made ? 'اتكوّد ' + made + ' صنف — سمّيهم من القائمة' : 'الأكواد دي موجودة بالفعل', made ? 'ok' : 'warn');
 }
+/* مثال البرنامج القديم: ٣٣٥ شراء · ٥٢٥ بيع → نسبة الربح ٥٦.٧٢٪ */
+function ocExample() {
+  const set = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+  set('oc-cost', '335'); set('oc-disc', '0'); set('oc-price1', '525');
+  ocCalc();
+  const pf = document.getElementById('oc-profit');
+  toast('مثال القديم: نسبة الربح ' + ((pf && pf.value) || '—'));
+}
 function ocLastCode() {
   const p = (DB().products || [])[(DB().products || []).length - 1];
   if (!p) { toast('مفيش أصناف لسه', 'warn'); return; }
@@ -391,6 +405,7 @@ document.addEventListener('click', (e) => {
   else if (a === 'oc-group') { e.preventDefault(); ocCollect(); ocGroup(); }
   else if (a === 'oc-group-go') { e.preventDefault(); ocGroupGo(); }
   else if (a === 'oc-lastcode') { e.preventDefault(); ocLastCode(); }
+  else if (a === 'oc-example') { e.preventDefault(); ocExample(); }
   else if (a === 'oc-img-del') { e.preventDefault(); ocCollect(); ocDraft().img = ''; render(); }
 });
 
