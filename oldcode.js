@@ -19,7 +19,7 @@ function ocSuppliers() {
 }
 function ocBlank() {
   return { sel: '', img: '', group: (ocTypes()[0] || {}).no || '3', sup: (ocSuppliers()[0] || {}).no || '201',
-    supply: '', barcode: '', name: '', qty: '', carton: '', cost: '', costPrev: '', disc: '',
+    supply: '', barcode: '', name: '', crit: '', carton: '', cost: '', costPrev: '', disc: '',
     price1: '', price1Prev: '', price2: '', price3: '', notes: '',
     tiers: [{ f: '', t: '', d: '' }, { f: '', t: '', d: '' }, { f: '', t: '', d: '' }],
     chk: { taw: false, auto: true, autoName: false, dec: false } };
@@ -37,7 +37,7 @@ function ocFromProduct(p) {
   d.group = String(g.g3 || d.group).trim();
   d.barcode = itemCode(p) || String(v.barcode || '');
   d.name = p.name || '';
-  d.qty = v.qty != null ? String(v.qty) : '';
+  d.crit = p.low != null ? String(p.low) : '';
   d.carton = p.carton || '';
   d.cost = p.cost != null ? String(p.cost) : '';
   d.costPrev = p.costPrev != null ? String(p.costPrev) : '';
@@ -69,7 +69,7 @@ function oldCodeScreen() {
     '<span class="oc-tl">الكمية من</span>' + fld('oc-tf' + i, d.tiers[i].f, '') +
     '<span class="oc-tl">الى</span>' + fld('oc-tt' + i, d.tiers[i].t, '') +
     '<span class="oc-tl">خصم</span>' + fld('oc-td' + i, d.tiers[i].d, '') +
-    '<span class="oc-z">Z</span></div>';
+    '<span class="oc-z">%</span></div>';
   const chk = (id, text, on) => '<label class="chk oc-chk"><input type="checkbox" id="' + id + '"' + (on ? ' checked' : '') + '> ' + text + '</label>';
 
   return ocTabsHTML() +
@@ -100,7 +100,8 @@ function oldCodeScreen() {
         '<div class="oc-row one"><div class="oc-cell">' + lbl('اسم الصنف') + fld('oc-name', d.name, 'بدي عزب ١٠٠١') +
           '<button class="oc-linkhint" data-act="oc-lastcode">اضغط لرؤية كود لاخر صنف</button></div></div>' +
 
-        row2('الكمية الخارجية', 'oc-qty', d.qty, 'عبوه الكرتونة', 'oc-carton', d.carton) +
+        row2('الكمية الحرجة', 'oc-crit', d.crit, 'عبوه الكرتونة', 'oc-carton', d.carton) +
+        '<div class="oc-hint" style="margin:-4px 0 10px">الكمية الحرجة = حد التنبيه / إعادة الطلب · عبوه الكرتونة = عدد القطع في الكرتونة</div>' +
         row2('سعر الشراء', 'oc-cost', d.cost, 'سعر الشراء السابق', 'oc-costprev', d.costPrev) +
         '<div class="oc-row">' +
           '<div class="oc-cell">' + lbl('خصم الشراء') + fld('oc-disc', d.disc, '0') + '</div>' +
@@ -109,6 +110,7 @@ function oldCodeScreen() {
         '<div class="oc-row one"><div class="oc-cell">' + lbl('نسبة الربح') + '<input class="input oc-in" id="oc-profit" value="' + esc(profit ? profit.toFixed(2) + ' %' : '') + '" readonly></div></div>' +
         row2('سعر البيع ١', 'oc-price1', d.price1, 'سعر البيع السابق', 'oc-price1prev', d.price1Prev) +
         row2('سعر البيع ٢', 'oc-price2', d.price2, 'سعر البيع ٣', 'oc-price3', d.price3) +
+        '<div class="oc-hint" style="margin:-4px 0 10px">سعر البيع ٢ = جملة · سعر البيع ٣ = تقسيط</div>' +
 
         '<div class="oc-row one"><div class="oc-cell">' + lbl('ملحوظات') +
           '<textarea class="input oc-in oc-ta" id="oc-notes" rows="2">' + esc(d.notes) + '</textarea></div></div>' +
@@ -146,7 +148,7 @@ function oldCodeScreen() {
         '</div>' +
       '</div>' +
     '</div>' +
-    '<div class="oc-note">' + icon('alert') + 'الباركود بيتكوّن تلقائي من تلات أجزاء: <b>كود التوريد / كود المورد / كود مجموعة الأصناف</b> — ولمّا «تكويد الباركود تلقائيا» مفعّل بيتحدّث لوحده. الشاشة القديمة مفيهاش خانة مقاس، فالصنف بيتسجل بمقاس واحد «M» لحد ما تحدد المقاسات من الشاشة الجديدة.</div>';
+    '<div class="oc-note">' + icon('alert') + 'الباركود بيتكوّن تلقائي من تلات أجزاء: <b>كود التوريد / كود المورد / كود مجموعة الأصناف</b> — ولمّا «تكويد الباركود تلقائيا» مفعّل بيتحدّث لوحده. «الكمية الحرجة» هي حد التنبيه/إعادة الطلب وبتتخزن على الصنف. الشاشة القديمة مفيهاش خانة مقاس، فالصنف بيتسجل بمقاس واحد «M» لحد ما تحدد المقاسات من الشاشة الجديدة.</div>';
 }
 
 function ocBarcodeHint(d) {
@@ -159,13 +161,12 @@ function oldCodeListHTML() {
   const d = ocDraft();
   const q = String(UI.ocQ || '').trim();
   const rows = (DB().products || []).filter((p) => !q || String(p.name || '').includes(q) || String(itemCode(p) || '').includes(q));
-  return '<div class="oc-tblwrap"><table class="oc-tbl"><thead><tr><th class="c1">الكمية</th><th class="c2">اسم الصنف</th><th class="c3">كود الصنف</th></tr></thead><tbody>' +
+  return '<div class="oc-tblwrap"><table class="oc-tbl"><thead><tr><th class="c2">اسم الصنف</th><th class="c3">كود الصنف</th></tr></thead><tbody>' +
     (rows.length ? rows.slice(0, 300).map((p) => {
-      const qty = (p.sizes || []).reduce((a, v) => a + Number(v.qty || 0), 0);
       return '<tr class="oc-tr' + (p.id === d.sel ? ' on' : '') + '" data-act="oc-pick" data-id="' + p.id + '">' +
-        '<td class="c1">' + qty + '</td><td class="c2">' + esc(p.name) + '</td>' +
+        '<td class="c2">' + esc(p.name) + '</td>' +
         '<td class="c3 mono">' + esc(itemCode(p) || '—') + '</td></tr>';
-    }).join('') : '<tr><td colspan="3" class="dim">مفيش أصناف</td></tr>') +
+    }).join('') : '<tr><td colspan="2" class="dim">مفيش أصناف</td></tr>') +
   '</tbody></table></div>';
 }
 
@@ -179,7 +180,7 @@ function ocCollect() {
   d.supply = g('oc-supply').trim();
   d.barcode = g('oc-barcode').trim();
   d.name = g('oc-name').trim();
-  d.qty = g('oc-qty').trim();
+  d.crit = g('oc-crit').trim();
   d.carton = g('oc-carton').trim();
   d.cost = g('oc-cost').trim();
   d.costPrev = g('oc-costprev').trim();
@@ -236,14 +237,14 @@ function ocSave() {
 
   const cost = Number(d.cost || 0);
   const priceOld = Number(d.price1Prev || 0);
-  const qty = Math.max(0, Number(d.qty || 0));
+  const crit = Math.max(0, Number(d.crit || 0));
   let p = d.sel ? prodById(d.sel) : null;
   const isNew = !p;
   if (isNew) {
     p = { id: uid('p'), no: nextProductNo(DB()), name: d.name, cat: 'جديد', price: price, cost: cost,
       priceOld: priceOld > price ? priceOld : Math.ceil((price * 1.3) / 10) * 10,
       desc: d.name, grade: '', low: 4, color: '', bc: { g1: parts[0], g2: parts[1], g3: parts[2] },
-      sizes: [{ size: 'M', barcode: code, qty: qty }] };
+      sizes: [{ size: 'M', barcode: code, qty: 0 }], low: crit };
     DB().products.push(p);
   } else {
     p.name = d.name;
@@ -252,7 +253,7 @@ function ocSave() {
     if (priceOld > 0) p.priceOld = priceOld;
     p.bc = { g1: parts[0], g2: parts[1], g3: parts[2] };
     p.sizes = p.sizes && p.sizes.length ? p.sizes : [{ size: 'M', barcode: code, qty: 0 }];
-    p.sizes[0].qty = qty;
+    p.low = crit;
   }
   p.supplyNo = d.supply;
   p.carton = d.carton;
