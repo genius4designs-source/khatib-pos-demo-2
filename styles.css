@@ -1462,3 +1462,12 @@ body.gate-open .app-clock{display:flex}
 .lockerr{min-height:18px; font-size:12.5px; color:#FF7B7B; margin-top:10px}
 .lockscr.shake .lockcard{animation:lockshake .32s ease}
 @keyframes lockshake{0%,100%{transform:translateX(0)}25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+
+
+/* ---------- صفوف القوايم: تبان إنها بتتداس ---------- */
+.table-wrap tbody tr{cursor:pointer; transition:background .12s, box-shadow .12s}
+.table-wrap tbody tr:hover{background:color-mix(in srgb, var(--gold) 9%, transparent); box-shadow:inset 3px 0 0 var(--gold)}
+.feed-row.clickable{cursor:pointer; transition:background .12s, box-shadow .12s}
+.feed-row.clickable:hover{background:color-mix(in srgb, var(--gold) 10%, transparent); box-shadow:inset 3px 0 0 var(--gold)}
+.feed-row.clickable::after{content:'›'; position:absolute; left:10px; top:50%; transform:translateY(-50%); color:var(--gold); opacity:.75; font-size:18px}
+.feed-row{position:relative}

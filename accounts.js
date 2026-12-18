@@ -31,7 +31,8 @@ function statementHTML(kind, id) {
     (rows.length ? rows.map((r) => '<tr><td><b>' + esc(r.no) + '</b></td><td class="muted" style="font-size:12px">' + fmtDate(new Date(r.ts)) + '</td>' +
       '<td class="num">' + money(r.total) + '</td><td class="num">' + money(paidOf(r)) + '</td>' +
       '<td class="num">' + (balOf(r) ? '<b style="color:var(--bad)">' + money(balOf(r)) + '</b>' : '—') + '</td>' +
-      '<td style="text-align:left">' + (balOf(r) ? '<button class="btn sm gold" data-act="pay-open" data-kind="' + kind + '" data-id="' + r.id + '">تسجيل دفعة</button>' : '<span class="stk">مسددة</span>') + '</td></tr>').join('')
+      '<td style="text-align:left;white-space:nowrap"><button class="btn sm ghost" data-act="' + (isCust ? 'view-sale' : 'po-view') + '" data-id="' + r.id + '">' + icon('receipt') + 'عرض</button> ' +
+        (balOf(r) ? '<button class="btn sm gold" data-act="pay-open" data-kind="' + kind + '" data-id="' + r.id + '">تسجيل دفعة</button>' : '<span class="stk">مسددة</span>') + '</td></tr>').join('')
       : '<tr><td colspan="6"><div class="empty">مفيش حركات</div></td></tr>') +
     '</tbody></table></div>';
 }

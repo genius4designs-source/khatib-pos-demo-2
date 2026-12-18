@@ -76,6 +76,18 @@ function lockOk() {
   lockHide();
   toast('أهلاً ' + u.name.split(' ')[0]);
 }
+/* أي سطر في أي جدول بيتداس عليه → يفتح تفاصيل العملية (نفس زرار «عرض») */
+document.addEventListener('click', (e) => {
+  if (!e.target.closest) return;
+  if (e.target.closest('button,a,input,select,label,textarea,[data-act="lock"]')) return;
+  const tr = e.target.closest('table tbody tr');
+  if (!tr) return;
+  const btn = tr.querySelector('[data-act]');
+  if (!btn) return;
+  e.preventDefault();
+  btn.click();
+});
+
 document.addEventListener('click', (e) => {
   const b = e.target.closest && e.target.closest('#lockScreen [data-lk]');
   if (!b) return;

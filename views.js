@@ -344,7 +344,7 @@ function reportsHTML(compact) {
         (topItems.length ? topItems.map(([n, q], i) => '<div class="lrow"><span class="rank' + (i === 0 ? ' top' : '') + '">' + (i + 1) + '</span><div><div class="nm">' + esc(n) + '</div></div><span class="rt">' + q + ' قطعة</span></div>').join('') : '<div class="empty">مفيش مبيعات</div>') +
       '</div></div>' +
       '<div class="panel"><div class="panel-head"><h3>آخر عمليات البيع</h3><span class="more">لحظة بلحظة</span></div>' +
-        '<div class="feed">' + (feed.length ? feed.map((s) => '<div class="feed-row"><span class="who2">' + esc(branchName(s.branch).charAt(0)) + '</span>' +
+        '<div class="feed">' + (feed.length ? feed.map((s) => '<div class="feed-row clickable" data-act="view-sale" data-id="' + s.id + '" role="button" tabindex="0"><span class="who2">' + esc(branchName(s.branch).charAt(0)) + '</span>' +
           '<div><div class="t">' + esc(s.no) + '</div><div class="s">' + esc(branchName(s.branch)) + ' · ' + sum(s.items, (i) => i.qty) + ' قطعة · ' + ago(s.ts) + '</div></div>' +
           '<span class="amt">' + money(s.total) + '</span></div>').join('') : '<div class="empty">مفيش مبيعات</div>') + '</div></div>' +
       '<div class="panel"><div class="panel-head"><h3>محتاج طلب</h3></div><div class="list">' +
