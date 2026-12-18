@@ -263,10 +263,10 @@ function seedLog(d) {
 /* ---------------- ترقية بيانات الأجهزة اللي عليها نسخة أقدم ---------------- */
 /* الفروع المطلوبة — أي واحد منهم ناقص في البيانات المحفوظة بيتضاف لوحده */
 const REQUIRED_BRANCHES = [
-  { id: 'b1', name: 'الخطيب ستور', addr: 'الفرع الرئيسي', phone: '0100 000 0001', labelHeader: 'الخطيب ستور', accent: 'gold', paper: 80 },
-  { id: 'b2', name: 'ديور', addr: 'الفرع الثاني', phone: '0100 000 0002', labelHeader: 'ديور', accent: 'red', paper: 80 },
-  { id: 'b3', name: 'بيانكو', addr: 'الفرع الثالث', phone: '0100 000 0003', labelHeader: 'بيانكو', accent: 'pink', paper: 80 },
-  { id: 'b4', name: 'الخطيب كلاسيك', addr: 'الفرع الرابع', phone: '0100 000 0004', labelHeader: 'ديور وبيانكو', accent: 'gold-light', paper: 80 },
+  { id: 'b1', name: 'الخطيب ستور', addr: 'جرجا — شارع فاروق', phone: '01016060970', labelHeader: 'الخطيب ستور', accent: 'gold', paper: 80 },
+  { id: 'b2', name: 'ديور', addr: 'جرجا — شارع فاروق', phone: '01016060970', labelHeader: 'ديور', accent: 'red', paper: 80 },
+  { id: 'b3', name: 'بيانكو', addr: 'جرجا — شارع فاروق', phone: '01016060970', labelHeader: 'بيانكو', accent: 'pink', paper: 80 },
+  { id: 'b4', name: 'الخطيب كلاسيك', addr: 'جرجا — شارع فاروق', phone: '01016060970', labelHeader: 'ديور وبيانكو', accent: 'gold-light', paper: 80 },
   { id: 'wh', name: 'المخزن', addr: 'المخزن المركزي', phone: '0100 000 0000', labelHeader: 'الخطيب ستور', accent: 'steel', paper: 80, type: 'warehouse' },
 ];
 
@@ -372,6 +372,16 @@ function migrate(d) {
     if (typeof p.priceOld !== 'number') p.priceOld = 0;
     if (!p.desc) p.desc = p.name || '';
     if (typeof p.grade !== 'string') p.grade = '';
+  });
+  /* بيانات هيدر الفاتورة: رقم المحل الحقيقي والعنوان (جرجا — شارع فاروق) */
+  if (d.settings) {
+    if (String(d.settings.phone || '').replace(/\s/g,'') === '01001234567' || !String(d.settings.phone||'').trim()) d.settings.phone = '01016060970';
+    if (!d.settings.shop) d.settings.shop = 'محلات الخطيب';
+  }
+  (d.branches || []).forEach((b) => {
+    if (!b) return;
+    if (/^الفرع (الرئيسي|الأول|الثاني|الثالث|الرابع)$/.test(String(b.addr || '').trim())) b.addr = 'جرجا — شارع فاروق';
+    if (/^0100 000 000[0-9]$/.test(String(b.phone || '').trim()) && b.type !== 'warehouse') b.phone = '01016060970';
   });
   ensureOldPrices(d);
   d.bcDistributed = 1;
@@ -650,7 +660,7 @@ function seed() {
     settings: {
       shop: 'محلات الخطيب',
       tagline: 'الخطيب ستور · ديور · بيانكو',
-      phone: '0100 123 4567',
+      phone: '01016060970',
       cashier: 'سارة عبد الله',
       vat: false, vatRate: 14,
       footer: 'شكراً لزيارتكم — الاستبدال خلال ١٤ يوم بالفاتورة',

@@ -382,7 +382,8 @@ function receiptHTML(sale) {
     '<div class="rc-head">' + (st.logo ? '<img src="' + st.logo + '" style="height:44px;margin:0 auto 6px;display:block" alt="">' : '') +
       '<div class="rc-brand">' + esc(st.shop) + '</div>' +
       '<div class="rc-sub">' + esc(st.tagline) + '</div>' +
-      '<div class="rc-sub">' + esc(branchName(sale.branch)) + ' — ' + esc(st.phone) + '</div></div>' +
+      '<div class="rc-sub">' + esc(branchName(sale.branch)) + ((DB().branches.find((x) => x.id === sale.branch) || {}).addr ? ' · ' + esc((DB().branches.find((x) => x.id === sale.branch) || {}).addr) : '') + '</div>' +
+      '<div class="rc-sub">ت: ' + esc(st.phone) + '</div></div>' +
     '<div class="rc-meta"><span>' + fmtDT(new Date(sale.ts)) + '</span><span>' + esc(sale.no) + '</span></div>' +
     '<div class="rc-meta"><span>البائع: ' + esc((typeof sale.by !== 'undefined' && sale.by) || (typeof myName === 'function' ? myName() : st.cashier) || '—') + '</span><span>الفرع: ' + esc(branchName(sale.branch)) + '</span></div>' +
     '<table class="rc-items"><thead><tr><th style="text-align:right">الصنف</th><th style="text-align:center">كمية</th><th style="text-align:left">إجمالي</th></tr></thead><tbody>' + rows + '</tbody></table>' +
