@@ -49,7 +49,7 @@ function opDocCanvas(d) {
     x.textAlign = 'right'; x.fillText(String(it.name || '').slice(0, 34), W - pad - 8, y);
     x.textAlign = 'center'; x.fillText(it.size || '—', W / 2 + 60, y);
     x.fillText(String(it.qty || 0), W / 2 - 20, y);
-    x.textAlign = 'left'; x.fillText(it.total != null ? money(it.total) : money((it.price || 0) * (it.qty || 0)), pad + 8, y);
+    x.textAlign = 'left'; x.fillText(it.total != null ? money(it.total) : (it.price ? money(it.price * (it.qty || 0)) : '—'), pad + 8, y);
     x.strokeStyle = '#eee'; x.beginPath(); x.moveTo(pad, y + 8); x.lineTo(W - pad, y + 8); x.stroke();
     y += rowH;
   });
