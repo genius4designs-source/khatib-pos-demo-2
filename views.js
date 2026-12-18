@@ -375,10 +375,15 @@ function renderSettings() {
         '<div class="field full"><label>اسم المحل (بيطبع كبير أعلى الفاتورة)</label><input class="input" id="st-shop" placeholder="محلات الخطيب" value="' + esc(st.shop) + '"></div>' +
         '<div class="field"><label>الوصف على الفاتورة</label><input class="input" id="st-tag" value="' + esc(st.tagline) + '"></div>' +
         '<div class="field"><label>التليفون</label><input class="input" id="st-phone" value="' + esc(st.phone) + '"></div>' +
+        '<div class="field"><label>الرقم الضريبي (بيطبع على الفاتورة الضريبية)</label><input class="input" id="st-taxno" value="' + esc(st.taxNo || '') + '" placeholder="000-000-000" dir="ltr" style="text-align:left"></div>' +
+        '<div class="field"><label>نسبة ضريبة القيمة المضافة %</label><input class="input" id="st-vatrate" data-num="1" inputmode="decimal" value="' + esc(String(st.vatRate || 14)) + '"></div>' +
         '<div class="field"><label>اسم البائع على الفاتورة</label><input class="input" id="st-cashier" value="' + esc(st.cashier || '') + '"></div>' +
         '<div class="field"><label>رقم الموديل جنب اسم الصنف على الملصق</label><select class="input" id="st-l25no"><option value="0"' + (!st.labelShowModelNo ? ' selected' : '') + '>لأ — الاسم بس</option><option value="1"' + (st.labelShowModelNo ? ' selected' : '') + '>أيوه — الرقم والاسم</option></select></div>' +
         '<div class="field"><label>نص رأس الملصق ٢٥×٥٠</label><input class="input" id="st-l25head" value="' + esc(st.labelHeader || '') + '" placeholder="اسم الفرع على الملصق"></div>' +
         '<div class="field full"><label>جملة أسفل الفاتورة</label><input class="input" id="st-footer" value="' + esc(st.footer) + '"></div>' +
+        '<div class="field full"><div class="dim" style="font-size:11.5px;line-height:1.8;border:1px solid var(--line);border-radius:10px;padding:10px 12px">' +
+          '<b style="color:var(--gold)">الفاتورة الضريبية — شكل وطباعة فقط:</b> القالب بيطلع على الرول ٨٠ مم وعلى A4، وفيه الرقم الضريبي والضريبة والمبلغ بالحروف. ' +
+          'مفيش ربط فعلي بمنظومة الفاتورة الإلكترونية المصرية (ETA) — الربط بيحتاج تسجيل المنشأة والتوقيع الإلكتروني من العميل، وده بره نطاق الديمو.</div></div>' +
         '<div class="field full"><label>صورة المحل (خلفية شاشة البداية)</label>' +
           '<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">' +
             '<div class="gate-thumb">' + (st.gateImage ? '<img src="' + st.gateImage + '" alt="">' : '<span>الخلفية المصممة</span>') + '</div>' +

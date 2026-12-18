@@ -1004,6 +1004,9 @@ function saveSettings() {
   st.shop = $('#st-shop').value.trim() || st.shop;
   st.tagline = $('#st-tag').value.trim();
   st.phone = $('#st-phone').value.trim();
+  st.taxNo = (($('#st-taxno') || {}).value || '').trim();
+  const vr = Number((($('#st-vatrate') || {}).value || '').replace(/[^0-9.]/g, ''));
+  if (vr >= 0 && vr <= 100) st.vatRate = vr;
   st.footer = $('#st-footer').value.trim();
   st.vat = $('#st-vat').value === '1';
   st.autoPrint = $('#st-auto').value === '1';

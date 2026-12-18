@@ -79,6 +79,7 @@ function renderCode() {
     '</div>' +
 
     quickEntryHTML() +
+    importPanelHTML() +
     (function () {
       const pv = (p && p.sizes && p.sizes[0]) || null;
       const it = { name: p ? p.name : 'اسم الصنف', size: pv ? pv.size : '36', price: p ? p.price : 650,

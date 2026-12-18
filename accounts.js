@@ -42,6 +42,7 @@ function openStatement(kind, id) {
   openModal('<div class="modal-head"><h3>كشف حساب — ' + esc(o.name) + '</h3><span class="chip">' + (isCust ? 'عميل' : 'مورد') + '</span><button class="x" data-act="close-modal">' + icon('x') + '</button></div>' +
     '<div class="modal-body">' + statementHTML(kind, id) + '</div>' +
     '<div class="modal-foot">' +
+      (isCust ? '<button class="btn gold" data-act="stmt-share" data-id="' + id + '">' + icon('download') + 'كشف PDF واتساب</button>' : '') +
       '<button class="btn wa" data-act="wa-statement" data-kind="' + kind + '" data-id="' + id + '">' + icon('phone') + 'إرسال الكشف واتساب</button>' +
       '<button class="btn ghost" data-act="close-modal">' + icon('x') + 'إغلاق</button></div>', 'wide');
 }

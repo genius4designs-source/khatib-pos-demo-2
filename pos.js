@@ -409,6 +409,9 @@ function showReceipt(sale, fresh) {
       '<button class="x" data-act="close-modal">' + icon('x') + '</button></div>' +
     '<div class="modal-body" style="background:var(--panel-2)">' + receiptHTML(sale) + '</div>' +
     '<div class="modal-foot"><button class="btn gold" data-act="print-sale" data-id="' + sale.id + '">' + icon('print') + 'طباعة الفاتورة</button>' +
+      '<button class="btn" data-act="tax-print" data-id="' + sale.id + '">' + icon('receipt') + 'ضريبية ٨٠مم</button>' +
+      '<button class="btn" data-act="tax-a4" data-id="' + sale.id + '">' + icon('print') + 'ضريبية A4</button>' +
+      '<button class="btn wa" data-act="tax-share" data-id="' + sale.id + '">' + icon('phone') + 'PDF واتساب</button>' +
       '<button class="btn ghost" data-act="close-modal">' + icon('x') + '' + (fresh ? 'بيع جديد' : 'إغلاق') + '</button>' +
       '<span class="sp"></span><span class="dim" style="font-size:12px;align-self:center">ورق ' + branchPaper(sale.branch) + 'mm</span></div>');
 }
