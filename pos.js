@@ -8,6 +8,35 @@ const UI = {
   priceLevel: 'retail',
 };
 
+/* ---------- الأقساط ---------- */
+function addMonths(ts, n) {
+  const d = new Date(ts); const day = d.getDate();
+  d.setMonth(d.getMonth() + n);
+  if (d.getDate() < day) d.setDate(0);
+  return d.getTime();
+}
+function instPaid(i) { return Number(i && i.paid || 0); }
+function instLeft(i) { return Math.max(0, Number(i && i.amount || 0) - instPaid(i)); }
+function instState(i) {
+  if (instLeft(i) <= 0) return { key: 'paid', label: 'اتسدد', tone: 'ok' };
+  if (Number(i.due) < Date.now()) return { key: 'late', label: 'متأخر', tone: 'bad' };
+  return { key: 'due', label: 'مستحق', tone: 'warn' };
+}
+function saleInstLeft(s) { return sum((s && s.inst) || [], instLeft); }
+function buildInstalments(total, down, months, from) {
+  const rest = Math.max(0, Number(total || 0) - Number(down || 0));
+  const n = Math.max(1, Math.min(60, Number(months || 1)));
+  const monthly = Math.round(rest / n);
+  const out = [];
+  let acc = 0;
+  for (let i = 0; i < n; i++) {
+    const amt = i === n - 1 ? rest - acc : monthly;
+    acc += amt;
+    out.push({ n: i + 1, due: addMonths(from || Date.now(), i + 1), amount: amt, paid: 0, paidAt: null, paidBy: null });
+  }
+  return out;
+}
+
 /* ---------- نوع السعر: قطاعي / جملة / تقسيط ---------- */
 const PRICE_LEVELS = [
   { key: 'retail', label: 'قطاعي', field: 'price' },
@@ -165,6 +194,7 @@ function renderPos() {
   return '<div class="page-head">' +
       '<div><h1>نقطة البيع</h1><p>امسح الباركود أو اختار الصنف — ' + DB().products.length + ' صنف في الكتالوج</p></div>' +
       '<div class="actions">' +
+        (typeof instOverdueCount === 'function' && instOverdueCount() ? '<button class="chip bad" data-act="nav" data-view="receivables" style="cursor:pointer;border:0">' + icon('clock') + instOverdueCount() + ' قسط متأخر</button>' : '') +
         (lowCount ? '<span class="chip warn">' + icon('alert') + lowCount + ' أصناف تحت حد الطلب</span>' : '') +
       '</div></div>' +
     '<div class="pos">' +
@@ -233,6 +263,22 @@ function cartFootHTML() {
       ['cash|كاش', 'card|فيزا', 'instapay|إنستاباي'].concat((typeof can === 'function' && can('discount')) ? ['credit|آجل'] : []).map((x) => { const k = x.split('|')[0], l = x.split('|')[1];
         return '<button class="pay' + (pay === k ? ' on' : '') + '" data-act="pay" data-pay="' + k + '">' + l + '</button>'; }).join('') +
     '</div>' +
+    (pay === 'credit' ? (function () {
+      const down = Math.max(0, Math.min(t.total, Number(UI.instDown || 0)));
+      const months = Math.max(1, Math.min(60, Number(UI.instMonths || 1)));
+      const rest = Math.max(0, t.total - down);
+      const monthly = (UI.instMonthly !== '' && UI.instMonthly != null) ? Number(UI.instMonthly) : Math.round(rest / months);
+      return '<div class="inst-box">' +
+        '<div class="inst-h">' + icon('cash') + 'تقسيط — الباقي على العميل</div>' +
+        '<div class="inst-grid">' +
+          '<label class="inst-f">مقدم مدفوع<input class="input" id="instDown" type="text" inputmode="decimal" data-num="1" placeholder="0" value="' + (UI.instDown || '') + '"></label>' +
+          '<label class="inst-f">عدد الشهور<input class="input" id="instMonths" type="text" inputmode="numeric" data-num="1" value="' + months + '"></label>' +
+          '<label class="inst-f">القسط الشهري<input class="input" id="instMonthly" type="text" inputmode="decimal" data-num="1" value="' + monthly + '"></label>' +
+        '</div>' +
+        '<div class="inst-sum" id="instSum">الباقي <b>' + money(rest) + '</b> ج.م على <b>' + months + '</b> قسط × <b>' + money(monthly) + '</b> ج.م</div>' +
+        (UI.custId ? '' : '<div class="inst-warn">' + icon('alert') + 'الفاتورة الآجلة لازم تتربط بعميل — اضغط «ربط عميل بالفاتورة»</div>') +
+        '</div>';
+    })() : '') +
     (pay === 'cash' ? '<div class="cash-in"><span class="dim" style="font-size:12px">المستلم</span>' +
       '<input class="input" id="cashIn" type="text" inputmode="decimal" data-num="1" placeholder="' + Math.round(t.total) + '" value="' + (UI.cash || '') + '">' +
       '<span class="dim" style="font-size:12px">ج.م</span></div>' +
@@ -280,6 +326,10 @@ function checkout() {
     const p = prodById(l.pid), v = variantOf(p, l.barcode);
     if (!v || v.qty < l.qty) { toast('المخزون اتغير — راجع ' + l.name, 'bad'); return; }
   }
+  if (pay === 'credit' && !UI.custId) { toast('الفاتورة الآجلة لازم تتربط بعميل الأول', 'warn'); return; }
+  const down = pay === 'credit' ? Math.max(0, Math.min(t.total, Number(UI.instDown || 0))) : 0;
+  const months = pay === 'credit' ? Math.max(1, Math.min(60, Number(UI.instMonths || 1))) : 0;
+  if (pay === 'credit' && down > t.total) { toast('المقدم أكبر من الإجمالي', 'warn'); return; }
   const seq = DB().seq.invoice + 1;
   DB().seq.invoice = seq;
   const sale = {
@@ -290,13 +340,22 @@ function checkout() {
     by: (typeof myName === 'function' ? myName() : ''), discOk: UI.discOk ? true : false, customerId: UI.custId || null,
     priceLevel: priceLevelKey(), priceLevelLabel: priceLevelLabel(),
   };
+  if (pay === 'credit') {
+    sale.paid = down; sale.down = down; sale.months = months;
+    sale.inst = buildInstalments(t.total, down, months, Date.now());
+    sale.monthly = sale.inst.length ? sale.inst[0].amount : 0;
+    const c = custById(UI.custId);
+    sale.customerName = c ? c.name : '';
+  }
   CART.forEach((l) => { const p = prodById(l.pid), v = variantOf(p, l.barcode); if (v) addStock(v, UI.branch, -l.qty); });
   DB().sales.push(sale);
   actAdd({ kind: 'sale', title: 'فاتورة ' + sale.no, ref: sale.id, amount: sale.total,
     detail: sale.items.map((i) => i.name + ' ' + i.size + '×' + i.qty).join(' · ') + ' — ' + (pay === 'cash' ? 'كاش' : pay === 'credit' ? 'آجل' : 'فيزا') +
-      (sale.priceLevel !== 'retail' ? ' · سعر ' + sale.priceLevelLabel : '') });
+      (sale.priceLevel !== 'retail' ? ' · سعر ' + sale.priceLevelLabel : '') +
+      (pay === 'credit' ? ' · آجل لـ ' + (sale.customerName || 'عميل') + ' — مقدم ' + money(down) + ' و ' + months + ' قسط × ' + money(sale.monthly) : '') });
   Store.save();
   CART = []; UI.discount = 0; UI.cash = 0; UI.cartOpen = false; UI.discOk = false; UI.custId = null;
+  UI.instDown = 0; UI.instMonths = 0; UI.instMonthly = '';
   renderCart();
   render();
   showReceipt(sale, true);
@@ -334,6 +393,9 @@ function receiptHTML(sale) {
     '<div class="rc-tot big"><span>المطلوب</span><span>' + money(sale.total) + ' ج.م</span></div>' +
     '<div class="rc-tot"><span>طريقة الدفع</span><span>' + payLbl + '</span></div>' +
     (sale.priceLevel && sale.priceLevel !== 'retail' ? '<div class="rc-tot"><span>نوع السعر</span><span>' + esc(sale.priceLevelLabel || priceLevelLabel(sale.priceLevel)) + '</span></div>' : '') +
+    (sale.pay === 'credit' ? '<div class="rc-tot"><span>مقدم مدفوع</span><span>' + money(sale.down || 0) + '</span></div>' +
+      '<div class="rc-tot"><span>الباقي</span><span>' + money(Math.max(0, sale.total - (sale.down || 0))) + '</span></div>' +
+      '<div class="rc-tot"><span>الأقساط</span><span>' + (sale.months || 0) + ' × ' + money(sale.monthly || 0) + '</span></div>' : '') +
     (sale.pay === 'cash' && sale.cash ? '<div class="rc-tot"><span>المستلم / الباقي</span><span>' + money(sale.cash) + ' / ' + money(sale.cash - sale.total) + '</span></div>' : '') +
     '<div class="rc-barcode">' + code128SVG(sale.no.replace('INV-', ''), { height: 34 }) + '</div>' +
     '<div class="rc-foot">' + esc(st.footer) + '</div>' +
@@ -495,3 +557,21 @@ function linkSave() {
   Store.save(); closeModal(); render();
   toast('اتربط: ' + code + ' → ' + p.name + ' · ' + v.size);
 }
+
+/* ---------- حقول التقسيط في الفاتورة ---------- */
+document.addEventListener('change', (e) => {
+  const id = (e.target && e.target.id) || '';
+  if (id === 'instDown' || id === 'instMonths') {
+    if (id === 'instDown') UI.instDown = Math.max(0, Number(String(e.target.value).replace(/[^0-9.]/g, '')) || 0);
+    else UI.instMonths = Math.max(1, Math.min(60, Number(String(e.target.value).replace(/[^0-9]/g, '')) || 1));
+    UI.instMonthly = '';
+    renderCart();
+  } else if (id === 'instMonthly') {
+    UI.instMonthly = String(e.target.value).replace(/[^0-9.]/g, '');
+    const t = cartTotals();
+    const down = Math.max(0, Math.min(t.total, Number(UI.instDown || 0)));
+    const months = Math.max(1, Math.min(60, Number(UI.instMonths || 1)));
+    const sum2 = document.getElementById('instSum');
+    if (sum2) sum2.innerHTML = 'الباقي <b>' + money(Math.max(0, t.total - down)) + '</b> ج.م على <b>' + months + '</b> قسط × <b>' + money(Number(UI.instMonthly || 0)) + '</b> ج.م';
+  }
+});

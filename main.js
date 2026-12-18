@@ -47,6 +47,7 @@ const NAV = [
   ['code', 'التكويد', 'scan', 'code'],
   ['suppliers', 'الموردين', 'bag', 'suppliers'],
   ['customers', 'العملاء', 'users', 'customers'],
+  ['receivables', 'المستحقات', 'cash', 'customers'],
   ['alerts', 'التنبيهات', 'alert', 'alerts'],
   ['reports', 'التقارير', 'chart', 'reports'],
   ['whrep', 'تقارير المخزن', 'box', 'reports'],
@@ -56,8 +57,8 @@ const NAV = [
 ];
 const isWarehouse = () => { const b = (DB().branches || []).find((x) => x.id === UI.branch); return !!(b && b.type === 'warehouse'); };
 /* سياق المخزن: تكويد وموردين وطباعة وتوزيع — سياق الفرع: بيع ومرتجعات ومخزون وخزنة */
-const WH_VIEWS = ['code', 'suppliers', 'transfers', 'stock', 'reports', 'whrep', 'alerts', 'settings', 'staff', 'activity'];
-const SHOP_VIEWS = ['pos', 'sales', 'returns', 'transfers', 'stock', 'customers', 'alerts', 'reports', 'settings', 'staff', 'activity'];
+const WH_VIEWS = ['code', 'suppliers', 'transfers', 'stock', 'reports', 'whrep', 'alerts', 'receivables', 'settings', 'staff', 'activity'];
+const SHOP_VIEWS = ['pos', 'sales', 'returns', 'transfers', 'stock', 'customers', 'receivables', 'alerts', 'reports', 'settings', 'staff', 'activity'];
 const BUILD = '17';
 const ROLE_VIEWS = {
   owner: null,                                   /* المالك: كل حاجة في أي مكان */
@@ -137,6 +138,7 @@ function renderView() {
   else if (v === 'code') view.innerHTML = renderCode();
   else if (v === 'suppliers') view.innerHTML = renderSuppliers();
   else if (v === 'customers') view.innerHTML = renderCustomers();
+  else if (v === 'receivables') view.innerHTML = renderReceivables();
   else if (v === 'photoin') view.innerHTML = renderPhotoIn();
   else if (v === 'alerts') view.innerHTML = renderAlerts();
   else if (v === 'activity') view.innerHTML = renderActivity();
@@ -873,6 +875,8 @@ document.addEventListener('click', (e) => {
     /* الحسابات والتنبيهات */
     case 'pay-open': payForm(t.dataset.kind, id); break;
     case 'pay-do': payDo(t.dataset.kind, id); break;
+    case 'inst-pay': instPayForm(t.dataset.sid || id, Number(id)); break;
+    case 'inst-pay-do': instPayDo(id, Number(t.dataset.n)); break;
     case 'statement': openStatement(t.dataset.kind, id); break;
     case 'wa-alert': waOpen(t.dataset.phone, decodeURIComponent(t.dataset.msg || '')); break;
     case 'wa-statement': {

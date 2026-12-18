@@ -6,10 +6,10 @@ const ROLES = {
   cashier: { label: 'كاشير', rank: 1, desc: 'بيع ومخزون وعملاء — من غير خصم ولا تقارير ولا موردين' },
 };
 const PERMS = {
-  owner: ['pos', 'sales', 'returns', 'transfers', 'stock', 'code', 'suppliers', 'customers', 'alerts', 'reports', 'whrep', 'staff', 'settings', 'activity', 'discount', 'cost', 'price'],
-  manager: ['pos', 'sales', 'returns', 'transfers', 'stock', 'code', 'suppliers', 'customers', 'alerts', 'reports', 'staff', 'settings', 'discount', 'cost', 'price'],
-  supervisor: ['code', 'suppliers', 'transfers', 'stock', 'reports', 'whrep', 'alerts'],
-  cashier: ['pos', 'sales', 'stock', 'customers'],
+  owner: ['pos', 'sales', 'returns', 'transfers', 'stock', 'code', 'suppliers', 'customers', 'receivables', 'alerts', 'reports', 'whrep', 'staff', 'settings', 'activity', 'discount', 'cost', 'price'],
+  manager: ['pos', 'sales', 'returns', 'transfers', 'stock', 'code', 'suppliers', 'customers', 'receivables', 'alerts', 'reports', 'staff', 'settings', 'discount', 'cost', 'price'],
+  supervisor: ['code', 'suppliers', 'transfers', 'stock', 'reports', 'whrep', 'alerts', 'receivables'],
+  cashier: ['pos', 'sales', 'stock', 'customers', 'receivables'],
 };
 function me() { return (DB().users || []).find((u) => u.id === UI.uid) || null; }
 function myRole() { const u = me(); return (u && ROLES[u.role]) ? u.role : 'cashier'; }

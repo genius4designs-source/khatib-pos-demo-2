@@ -135,7 +135,9 @@ function customerDetail(id) {
       '<div class="sup-detail-top"><div><span class="dim">التليفون</span><b style="direction:ltr;text-align:right">' + esc(c.phone || '—') + '</b></div>' +
         '<div><span class="dim">إجمالي اشترى</span><b>' + money(custTotal(id)) + ' ج.م</b></div>' +
         '<div><span class="dim">عدد الفواتير</span><b>' + sales.length + '</b></div>' +
+        '<div><span class="dim">مدفوع</span><b style="color:var(--ok)">' + money(custPaidTotal(id)) + ' ج.م</b></div>' +
         '<div><span class="dim">متبقي عليه</span><b style="color:var(--bad)">' + money(typeof custBalance === 'function' ? custBalance(id) : 0) + '</b></div></div>' +
+      custInstHTML(id) +
       (c.notes ? '<div class="sup-note" style="margin-bottom:12px">' + esc(c.notes) + '</div>' : '') +
       '<div class="wa-row">' +
         '<button class="btn" data-act="statement" data-kind="customer" data-id="' + id + '">' + icon('receipt') + 'كشف حساب</button>' +
@@ -153,6 +155,30 @@ function customerDetail(id) {
     '</div>' +
     '<div class="modal-foot"><button class="btn gold" data-act="edit-cust" data-id="' + id + '">تعديل بيانات العميل</button>' +
       '<button class="btn ghost" data-act="close-modal">' + icon('x') + 'إغلاق</button></div>', 'wide');
+}
+
+/* أقساط العميل: كل قسط بتاريخه وحالته وزرار سداد */
+function custInstHTML(id) {
+  const rows = [];
+  custSales(id).forEach((s) => {
+    (s.inst || []).forEach((it) => rows.push({ s: s, it: it }));
+  });
+  if (!rows.length) return '';
+  rows.sort((a, b) => Number(a.it.due) - Number(b.it.due));
+  const left = sum(rows, (r) => instLeft(r.it));
+  return '<div class="inst-sec"><div class="inst-sec-h">' + icon('cash') + 'الأقساط <span class="chip">' + rows.length + ' قسط · باقي ' + money(left) + ' ج.م</span></div>' +
+    '<div class="table-wrap"><table><thead><tr><th>القسط</th><th>الفاتورة</th><th>الاستحقاق</th><th class="num">المبلغ</th><th class="num">المسدد</th><th>الحالة</th><th></th></tr></thead><tbody>' +
+    rows.map((r) => {
+      const st = instState(r.it);
+      return '<tr><td><b>' + r.it.n + '</b></td><td class="muted" style="font-size:12px">' + esc(r.s.no) + '</td>' +
+        '<td class="muted" style="font-size:12px">' + fmtDate(new Date(r.it.due)) + '</td>' +
+        '<td class="num">' + money(r.it.amount) + '</td><td class="num">' + money(instPaid(r.it)) + '</td>' +
+        '<td><span class="tag ' + (st.tone === 'ok' ? 'ok' : st.tone === 'bad' ? 'bad' : '') + '">' + st.label + '</span></td>' +
+        '<td style="text-align:left">' + (instLeft(r.it) > 0
+          ? '<button class="btn sm gold" data-act="inst-pay" data-sid="' + r.s.id + '" data-id="' + r.it.n + '">تسجيل سداد</button>'
+          : '<span class="dim" style="font-size:11px">' + (r.it.paidAt ? fmtDate(new Date(r.it.paidAt)) : '') + '</span>') + '</td></tr>';
+    }).join('') +
+    '</tbody></table></div></div>';
 }
 
 /* ---------- ربط العميل بالفاتورة ---------- */

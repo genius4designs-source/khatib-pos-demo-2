@@ -304,6 +304,7 @@ function reportsHTML(compact) {
       '<div class="own-acts"><button class="btn sm ghost" data-act="a4" data-w="reports">' + icon('print') + 'طباعة A4</button>' +
         '<button class="btn sm ghost" data-act="phone-mode">' + icon('phone') + 'شكل الموبايل</button>' +
         '<button class="btn sm ghost" data-act="share-report">' + icon('download') + 'شير التقرير</button>' +
+        (typeof instOverdueCount === 'function' && instOverdueCount() ? '<button class="btn sm ghost" data-act="nav" data-view="receivables" style="color:var(--bad)">' + icon('clock') + 'متأخر: ' + instOverdueCount() + ' قسط</button>' : '') +
         '<button class="btn sm ghost" data-act="refresh">' + icon('refresh') + 'تحديث</button></div>' +
     '</div>' +
     '<div class="own-hero">' +
@@ -316,6 +317,7 @@ function reportsHTML(compact) {
           '<div><b>' + t.qty + '</b><span>قطعة</span></div>' +
           '<div><b>' + money(Math.round(t.avg)) + '</b><span>متوسط الفاتورة</span></div>' +
           '<div><b>' + (bestHour ? bestHour.h + ':00' : '—') + '</b><span>أقوى ساعة</span></div>' +
+          '<div><b style="color:' + (instOverdueCount() ? 'var(--bad)' : 'var(--tx)') + '">' + (typeof receivablesTotals === 'function' ? money(receivablesTotals().balance) : 0) + '</b><span>مستحقات على العملاء</span></div>' +
         '</div>' +
       '</div>' +
       '<div class="own-gauge">' + ownerGauge(targetPct, targetPct >= 100 ? 'تجاوزت التارجت' : 'من التارجت',

@@ -1419,3 +1419,18 @@ body.gate-open .app-clock{display:flex}
 .plvl-btn{border:0; background:none; font:inherit; font-size:12px; color:var(--tx-3); padding:5px 12px; border-radius:999px; cursor:pointer; white-space:nowrap}
 .plvl-btn:hover{color:var(--tx)}
 .plvl-btn.on{background:color-mix(in srgb, var(--gold) 18%, transparent); color:var(--gold); font-weight:700}
+
+/* التقسيط في شاشة البيع */
+.inst-box{border:1px solid color-mix(in srgb, var(--gold) 26%, var(--line)); border-radius:12px; padding:10px 12px; margin-bottom:10px; background:color-mix(in srgb, var(--gold) 6%, transparent)}
+.inst-h{display:flex; align-items:center; gap:6px; font-size:12px; font-weight:700; color:var(--gold); margin-bottom:8px}
+.inst-h svg{width:14px; height:14px}
+.inst-grid{display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px}
+.inst-f{display:flex; flex-direction:column; gap:3px; font-size:10.5px; color:var(--tx-3)}
+.inst-f .input{padding:6px 8px; font-size:12.5px; text-align:center}
+.inst-sum{font-size:11.5px; color:var(--tx-2); margin-top:8px}
+.inst-sum b{color:var(--tx)}
+.inst-warn{display:flex; align-items:center; gap:5px; font-size:11px; color:var(--warn); margin-top:7px}
+.inst-warn svg{width:13px; height:13px; flex:none}
+.inst-sec{margin-top:14px; border-top:1px solid var(--line); padding-top:12px}
+.inst-sec-h{display:flex; align-items:center; gap:8px; font-size:13px; font-weight:700; margin-bottom:8px}
+.inst-sec-h svg{width:15px; height:15px; color:var(--gold)}
