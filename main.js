@@ -149,7 +149,16 @@ function renderView() {
   if (v === 'receive') { const ps = $('#po-scan'); if (ps) ps.focus(); }
   const b = $('#barcode'); if (b) b.focus();
 
-  if (typeof sizeChipSync === 'function' && $('#f-size-chips')) sizeChipSync();}
+  if (typeof sizeChipSync === 'function' && $('#f-size-chips')) sizeChipSync();
+  /* كل قسم بيفتح من أول الصفحة — والرجوع لشاشة بيرجّع لأولها */
+  if (window.__lastView !== v) {
+    window.__lastView = v;
+    try { window.scrollTo(0, 0); } catch (er) {}
+    const sc = document.scrollingElement || document.documentElement;
+    if (sc) sc.scrollTop = 0;
+    ['#view', '.main', '#app', '.shell'].forEach((sel) => { const el = document.querySelector(sel); if (el) el.scrollTop = 0; });
+    setTimeout(() => { try { window.scrollTo(0, 0); } catch (er) {} }, 0);
+  }}
 
 /* ---------- التنقّل: مسار واحد لكل الشاشات، ومش بيسيب الشاشة فاضية لو حصل خطأ ---------- */
 function goView(v) {
