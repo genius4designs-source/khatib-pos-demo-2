@@ -16,7 +16,7 @@ html[data-theme="dark"]{
   --panel:#1D242E; --panel-2:#232B36; --panel-3:#2A333F;
   --line:#333D4A; --line-2:#404B5A;
   --tx:#F4F7FB; --tx-2:#BAC4D2; --tx-3:#8D97A6;
-  --gold:#D6B675; --gold-2:#EEDCAC; --gold-ink:#1F1A0D;
+  --gold:#F0559B; --gold-2:#FFB3D2; --gold-ink:#2A0716;
   --rose:#D8A6B0;
   --ok:#5FD79B; --ok-bg:rgba(95,215,155,.14);
   --warn:#F0C069; --warn-bg:rgba(240,192,105,.15);
@@ -30,7 +30,7 @@ html[data-theme="light"]{
   --panel:#FFFFFF; --panel-2:#FAF8F3; --panel-3:#F2EEE6;
   --line:#E4DFD5; --line-2:#D6CFC1;
   --tx:#141821; --tx-2:#5B6373; --tx-3:#8B93A1;
-  --gold:#9A7526; --gold-2:#B8912F; --gold-ink:#FFFFFF;
+  --gold:#C0176B; --gold-2:#E0508F; --gold-ink:#FFFFFF;
   --rose:#B4677A;
   --ok:#1F9D67; --ok-bg:rgba(31,157,103,.10);
   --warn:#B57A16; --warn-bg:rgba(181,122,22,.12);
@@ -43,8 +43,8 @@ html[data-theme="light"]{
 }
 /* ===== لون كل فرع (أكسنت) — نفس الهوية، اللون بس بيتغير ===== */
 /* الخطيب ستور — دهبي على أسود مع كريمي */
-html[data-theme="dark"][data-branch="b1"]{--gold:#D8B878; --gold-2:#F3E7CC; --gold-ink:#1F1A0D}
-html[data-theme="light"][data-branch="b1"]{--gold:#8C6B2C; --gold-2:#B08B3E; --gold-ink:#FFFFFF}
+html[data-theme="dark"][data-branch="b1"]{--gold:#F0559B; --gold-2:#FFB3D2; --gold-ink:#2A0716}
+html[data-theme="light"][data-branch="b1"]{--gold:#C0176B; --gold-2:#E0508F; --gold-ink:#FFFFFF}
 /* ديور — أحمر على أسود */
 html[data-theme="dark"][data-branch="b2"]{--gold:#C9333F; --gold-2:#E97C7C; --gold-ink:#FFF3F2}
 html[data-theme="light"][data-branch="b2"]{--gold:#A81E2B; --gold-2:#C8443F; --gold-ink:#FFFFFF}
@@ -178,10 +178,10 @@ html[data-theme="light"] .gate-card{background:rgba(255,255,255,.97); box-shadow
 .logo-slot{display:grid; place-items:center; border:1.5px dashed color-mix(in srgb, var(--gold) 55%, transparent);
   border-radius:13px; background:color-mix(in srgb, var(--gold) 6%, transparent); overflow:hidden; flex:none}
 .logo-slot.lg{width:64px;height:64px}
-.brand-mark{width:100%;height:100%;display:block}
+.brand-mark{width:100%;height:100%;display:block;object-fit:contain}
 .logo-slot{background:transparent; border-style:solid; border-color:color-mix(in srgb, var(--gold) 26%, transparent)}
 .logo-slot.sm{width:44px;height:44px}
-.logo-slot img{width:100%;height:100%;object-fit:contain; background:#fff}
+.logo-slot img{width:100%;height:100%;object-fit:contain; background:transparent}
 .logo-slot .ph{font-size:8.5px; line-height:1.25; text-align:center; color:color-mix(in srgb, var(--gold) 85%, var(--tx-3)); letter-spacing:.02em}
 .logo-slot.lg .ph{font-size:11px}
 .logo-txt{line-height:1.1}

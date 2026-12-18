@@ -670,14 +670,9 @@ function logoSlot(cls) {
   /* مفيش لوجو؟ بنحط علامة الخطيب (خ) بدل مكان فاضي — تتغيّر من الإعدادات */
   return '<span class="logo-slot ' + (cls || '') + '">' + (lg ? '<img src="' + lg + '" alt="لوجو المحل">' : brandMark()) + '</span>';
 }
+/* لوجو المحل الحقيقي (الدايرة البينك) — بدل الحرف المرسوم */
 function brandMark() {
-  return '<svg class="brand-mark" viewBox="0 0 64 64" aria-label="الخطيب">' +
-    '<defs><linearGradient id="bmG" x1="0" y1="0" x2="1" y2="1">' +
-      '<stop offset="0" stop-color="#E7C98A"/><stop offset="1" stop-color="#B08A44"/></linearGradient></defs>' +
-    '<circle cx="32" cy="32" r="30" fill="none" stroke="url(#bmG)" stroke-width="1.4" opacity=".85"/>' +
-    '<circle cx="32" cy="32" r="25.5" fill="none" stroke="url(#bmG)" stroke-width=".7" opacity=".45"/>' +
-    '<text x="32" y="43" text-anchor="middle" font-size="27" font-weight="700" fill="url(#bmG)" ' +
-      'font-family="Cairo, Tajawal, system-ui, sans-serif">خ</text></svg>';
+  return '<img class="brand-mark" src="brand-logo.png" alt="الخطيب ستور — يعني بيانكو وديور">';
 }
 
 /* ---------------- small UI helpers ---------------- */
