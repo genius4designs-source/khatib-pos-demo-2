@@ -116,6 +116,7 @@ function transferSave() {
     addStock(v, trn.from, -l.qty);
   });
   DB().transfers.push(trn);
+  actAdd({ kind: 'transfer', title: 'تحويل ' + trn.no, ref: trn.id, detail: 'من ' + locName(trn.from) + ' إلى ' + locName(trn.to) + ' — ' + transferPieces(trn) + ' قطعة' });
   UI.trn = { from: trn.from, to: trn.to, lines: [], q: '' };
   Store.save(); closeModal(); UI.view = 'transfers'; render();
   toast('اترحّل ' + trn.no + ' — ' + transferPieces(trn) + ' قطعة في الطريق لـ ' + locName(trn.to) + ' (بانتظار الاستلام)');
@@ -129,6 +130,7 @@ function transferReceive(id) {
     addStock(v, t.to, l.qty);
   });
   t.status = 'received'; t.receivedAt = Date.now(); t.receivedBy = myName();
+  actAdd({ kind: 'transfer', title: 'استلام تحويل ' + t.no, ref: t.id, detail: 'استلم ' + locName(t.to) + ' — ' + transferPieces(t) + ' قطعة' });
   Store.save(); render(); toast('اتسلم ' + t.no + ' في ' + locName(t.to));
 }
 function transferReverse(id) {

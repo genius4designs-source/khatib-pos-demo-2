@@ -1345,3 +1345,19 @@ body.gate-open .app-clock{display:flex}
   .lk-del{min-width:34px; min-height:34px; font-size:18px; line-height:1}
   .more-item{min-height:52px}
 }
+
+/* موبايل صغير (٣٦٠): عنوان الشاشة في سطر لوحده فوق — مفيش قص */
+@media (max-width:400px){
+  .topbar{flex-wrap:wrap; row-gap:6px}
+  .topbar>div:first-child{flex:1 1 100%; order:-1}
+  .tb-title{white-space:normal; font-size:16px}
+  .topbar .tb-sp{display:none}
+  .topbar .btn.sm{padding:0 7px; font-size:11px}
+}
+
+/* ===== شرائح المقاسات: حروف وأرقام ===== */
+.size-chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+.size-chip{min-width:44px;min-height:36px;padding:6px 10px;border-radius:10px;border:1px solid var(--line-2);
+  background:color-mix(in srgb, var(--panel) 80%, #000 6%);color:var(--tx-1);font-weight:700;font-size:13px;cursor:pointer}
+.size-chip.on{background:var(--gold);color:var(--gold-ink);border-color:transparent}
+@media (max-width:760px){ .size-chip{min-height:42px;min-width:48px} }

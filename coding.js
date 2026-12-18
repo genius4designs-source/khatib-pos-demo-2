@@ -77,6 +77,7 @@ function renderCode() {
       '<div class="stat"><div class="k">' + icon('print') + 'ملصقات مطبوعة</div><div class="v">' + st.printed + '</div><div class="d">من ' + st.vars + ' مقاس</div></div>' +
     '</div>' +
 
+    quickEntryHTML() +
     (function () {
       const pv = (p && p.sizes && p.sizes[0]) || null;
       const it = { name: p ? p.name : 'اسم الصنف', size: pv ? pv.size : '36', price: p ? p.price : 650,
@@ -219,6 +220,7 @@ function assignCode() {
   const owner = codeOwner(code);
   if (owner && owner.v !== v) { toast('الكود ده مستخدم بالفعل في ' + owner.p.name + ' — ' + owner.v.size, 'bad'); return; }
   v.barcode = code;
+  actAdd({ kind: 'code', title: 'حفظ كود ' + code, detail: p.name + ' — مقاس ' + v.size });
   Store.save(); render();
   toast('الكود اتحفظ: ' + p.name + ' — ' + v.size);
   const f = $('#code-val'); if (f) { f.value = ''; f.focus(); }
@@ -234,6 +236,7 @@ function genMissing() {
     (p.sizes || []).forEach((v) => { if (String(v.barcode || '') !== c) { v.barcode = c; n++; } });
   });
   Store.save(); render();
+  if (n) actAdd({ kind: 'code', title: 'توليد/تظبيط ' + n + ' كود', detail: 'كل المقاسات على كود الصنف (موديل/مورد/نوع)' });
   toast(n ? 'اتظبط ' + n + ' مقاس على كود الصنف (موديل/مورد/نوع)' : 'كل المقاسات على كود الصنف', n ? 'ok' : 'warn');
 }
 
@@ -380,3 +383,62 @@ document.addEventListener('input', (e) => {
     if (f) { f.focus(); try { f.setSelectionRange(f.value.length, f.value.length); } catch (er) {} }
   }
 });
+
+
+/* ============ إدخال سريع — مدخلات زي البرنامج القديم ============ */
+function quickEntryHTML() {
+  const sups = DB().suppliers || [];
+  const types = DB().types || [];
+  const f = (id, label, ph, val) => '<div class="field"><label>' + label + '</label><input class="input" id="' + id + '" placeholder="' + ph + '" value="' + (val || '') + '"></div>';
+  return '<div class="panel" style="margin-bottom:14px"><div class="panel-head"><h3>' + icon('plus') + 'إدخال سريع — نفس مدخلات البرنامج القديم</h3>' +
+      '<span class="chip gold">موديل / مورد / نوع / مقاس / سعر</span></div>' +
+    '<div class="form-grid">' +
+      f('qe-name', 'اسم الصنف', 'فستان كتان') +
+      f('qe-model', 'الموديل (رقم)', '700') +
+      '<div class="field"><label>المورد</label><select class="input" id="qe-sup">' +
+        sups.map((x) => '<option value="' + esc(x.no) + '">' + esc(x.no + ' — ' + x.name) + '</option>').join('') + '</select></div>' +
+      '<div class="field"><label>النوع</label><select class="input" id="qe-type">' +
+        types.map((x) => '<option value="' + esc(x.no) + '">' + esc(x.no + ' — ' + x.name) + '</option>').join('') + '</select></div>' +
+      f('qe-size', 'المقاس', '36 أو M') +
+      f('qe-price', 'السعر', '0') +
+      f('qe-priceold', 'السعر قبل الخصم', '0') +
+      f('qe-qty', 'الكمية الافتتاحية', '0') +
+      f('qe-desc', 'الوصف على الليبل', '') +
+    '</div>' +
+    '<div style="margin-top:10px;display:flex;gap:10px;flex-wrap:wrap;align-items:center">' +
+      '<button class="btn gold" data-act="qe-save">' + icon('check') + 'حفظ الصنف</button>' +
+      '<span class="dim" style="font-size:11.5px">الكود بيتكوّن من الموديل/المورد/النوع (مثال 700/201/3) وبيبقى هو الباركود المطبوع.</span></div></div>';
+}
+function qeSave() {
+  const name = ($('#qe-name') && $('#qe-name').value || '').trim();
+  const model = ($('#qe-model') && $('#qe-model').value || '').trim();
+  const sup = ($('#qe-sup') && $('#qe-sup').value || '').trim();
+  const type = ($('#qe-type') && $('#qe-type').value || '').trim();
+  const size = ($('#qe-size') && $('#qe-size').value || '').trim();
+  const price = Number(($('#qe-price') && $('#qe-price').value) || 0);
+  const priceOld = Number(($('#qe-priceold') && $('#qe-priceold').value) || 0);
+  const qty = Math.max(0, Number(($('#qe-qty') && $('#qe-qty').value) || 0));
+  const desc = ($('#qe-desc') && $('#qe-desc').value || '').trim();
+  if (!name) { toast('اكتب اسم الصنف', 'warn'); return; }
+  if (!model || !sup || !type) { toast('الموديل والمورد والنوع مطلوبين — منهم بيتكوّن الكود', 'warn'); return; }
+  if (!(price > 0)) { toast('اكتب سعر الصنف', 'warn'); return; }
+  const code = model + '/' + sup + '/' + type;
+  const dup = DB().products.find((p) => p.bc && (String(p.bc.g1) + '/' + String(p.bc.g2) + '/' + String(p.bc.g3)) === code);
+  if (dup) { toast('الكود ' + code + ' مستخدم بالفعل في ' + dup.name, 'bad'); return; }
+  const no = nextProductNo(DB());
+  const prod = {
+    id: uid('p'), no, name, cat: 'جديد', price, cost: Math.round(price * 0.5),
+    priceOld: priceOld > price ? priceOld : Math.ceil((price * 1.3) / 10) * 10,
+    desc: desc || name, grade: '', low: 4, color: '',
+    bc: { g1: model, g2: sup, g3: type },
+    sizes: [{ size: size || 'M', barcode: code, qty: 0 }],
+  };
+  if (qty) prod.sizes[0].qty = qty;
+  syncItemCodes(prod);
+  DB().products.push(prod);
+  actAdd({ kind: 'code', title: 'صنف جديد ' + code, detail: name + ' — ' + (prod.sizes[0].size) + ' — ' + price + ' ج.م' });
+  Store.save();
+  UI.cdProd = prod.id;
+  render();
+  toast('اتضاف ' + name + ' — ' + code + ' بسعر ' + price);
+}

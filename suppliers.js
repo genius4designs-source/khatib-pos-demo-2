@@ -219,6 +219,8 @@ function poSave() {
   });
   const rec = { id: uid('po'), no: 'PO-' + seq, ts: Date.now(), branch: UI.branch, supplierId: sup.id, items: lines, total: sum(lines, (l) => l.cost * l.qty), photos: po.photos.slice(), by: myName(), note: po.note || '' };
   DB().purchases.push(rec);
+  actAdd({ kind: 'supply', title: 'توريد ' + rec.no, ref: rec.id, amount: rec.total,
+    detail: 'من ' + (sup.name || '') + ' — ' + lines.map((l) => l.name + '×' + l.qty).join(' · ') });
   Store.save();
   UI.po = null;
   UI.view = 'suppliers';
@@ -389,6 +391,8 @@ function pinSave() {
     by: myName(), note: 'استلام بالصور — ' + ready.length + ' موديل',
   };
   DB().purchases.push(rec);
+  actAdd({ kind: 'supply', title: 'توريد بالصور ' + rec.no, ref: rec.id, amount: rec.total,
+    detail: ready.length + ' موديل — استلام بالصور' });
   Store.save();
   UI.photoIn = null;
   UI.view = 'suppliers';

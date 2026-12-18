@@ -140,7 +140,11 @@ function productForm(pid) {
       '<div class="field"><label>الدرجة (اختياري — بتطبع لو اتكتبت)</label><input class="input" id="f-grade" list="gradelist" value="' + esc(p && p.grade ? p.grade : 'درجة أولى') + '"><datalist id="gradelist"><option value="درجة أولى"><option value="درجة تانية"><option value="درجة تالتة"></datalist></div>' +
       '<div class="field"><label>سعر التكلفة</label><input class="input" id="f-cost" type="text" inputmode="decimal" data-num="1" value="' + (p ? p.cost : '') + '"></div>' +
       '<div class="field"><label>حد التنبيه</label><input class="input" id="f-low" type="text" inputmode="decimal" data-num="1" value="' + (p ? p.low : 4) + '"></div>' +
-      '<div class="field"><label>المقاسات (بفاصلة)</label><input class="input" id="f-sizes" value="' + esc(p ? p.sizes.map((s) => s.size).join(', ') : 'S, M, L, XL') + '"></div>' +
+      '<div class="field full"><label>المقاسات — دوس على المقاس يزيد أو يتشال (حروف وأرقام)</label>' +
+        '<div class="size-chips" id="f-size-chips">' + SIZE_LADDER.map((sz) => '<button type="button" class="size-chip" data-act="size-toggle" data-size="' + sz + '">' + sz + '</button>').join('') + '</div>' +
+        '<div style="display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap">' +
+          '<input class="input" id="f-sizes" style="flex:1;min-width:180px" value="' + esc(p ? p.sizes.map((s) => s.size).join(', ') : 'S, M, L, XL') + '">' +
+          '<button type="button" class="btn sm" data-act="size-fix">' + icon('spark') + 'ظبط الناقص</button></div></div>' +
       (p ? '<div class="field full"><label>تعديل الكميات</label><div class="size-grid" style="margin-top:6px">' +
         sortSizes(p.sizes).map((s) => { const i = p.sizes.indexOf(s); return '<div class="size-opt" style="cursor:default"><b>' + esc(s.size) + '</b>' +
           '<div class="qty" style="justify-content:center;margin-top:6px"><button data-act="stock-" data-id="' + p.id + '" data-i="' + i + '">' + icon('minus') + '</button>' +
@@ -149,6 +153,7 @@ function productForm(pid) {
     '</div></div>' +
     '<div class="modal-foot"><button class="btn gold" data-act="save-product" data-id="' + (p ? p.id : '') + '">' + icon('check') + 'حفظ</button>' +
       '<button class="btn ghost" data-act="close-modal">' + icon('x') + 'إلغاء</button></div>');
+  setTimeout(() => { if (typeof sizeChipSync === 'function') sizeChipSync(); }, 60);
 }
 
 function codePreviewText(p) {
@@ -528,4 +533,79 @@ function renderWhReports() {
           '<td class="num">' + x.p.sizes.length + '</td><td class="num">' + x.qty + '</td><td class="num">' + money(x.qty * x.p.price) + '</td></tr>'),
         ['الإجمالي', '', '', '', String(whQty), money(whVal)]) +
     '</div>';
+}
+
+/* ============ سجل النشاط — كل عملية ومين عملها (للمالك بس) ============ */
+function actTime(ts) {
+  const d = new Date(ts);
+  return dayKey(d) + ' · ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+}
+function renderActivity() {
+  const all = actList();
+  const branches = DB().branches || [];
+  const br = UI.actBranch || 'all';
+  const kind = UI.actKind || 'all';
+  const q = normAr(UI.actQ || '');
+  let list = all.filter((a) => (br === 'all' || a.branch === br) && (kind === 'all' || a.kind === kind));
+  if (q) list = list.filter((a) => normAr((a.title || '') + ' ' + (a.detail || '') + ' ' + (a.by || '')).includes(q));
+  const today = list.filter((a) => dayKey(new Date(a.ts)) === dayKey(new Date()));
+  const cnt = (k) => list.filter((a) => a.kind === k).length;
+  const rows = list.slice(0, 200);
+  return '<div class="page-head"><div><h1>سجل النشاط</h1>' +
+      '<p>كل حركة في النظام: بيع، توريد، تكويد، تحويل، مرتجع — والوقت والفرع واللي عملها. الشاشة دي للمالك بس.</p></div>' +
+      '<div class="actions"><span class="chip gold">' + icon('clock') + all.length + ' حركة مسجّلة</span></div></div>' +
+    '<div class="stat-grid">' +
+      '<div class="stat"><div class="k">' + icon('clock') + 'النهاردة</div><div class="v">' + today.length + '</div><div class="d">حركة</div></div>' +
+      '<div class="stat"><div class="k">' + icon('receipt') + 'بيع</div><div class="v">' + cnt('sale') + '</div><div class="d">فاتورة</div></div>' +
+      '<div class="stat"><div class="k">' + icon('bag') + 'توريد</div><div class="v">' + cnt('supply') + '</div><div class="d">فاتورة شراء</div></div>' +
+      '<div class="stat"><div class="k">' + icon('scan') + 'تكويد</div><div class="v">' + cnt('code') + '</div><div class="d">عملية كود</div></div>' +
+    '</div>' +
+    '<div class="panel"><div class="panel-head"><h3>' + icon('clock') + 'الحركات</h3>' +
+      '<div class="more" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">' +
+        '<select class="input sm" id="act-branch"><option value="all"' + (br === 'all' ? ' selected' : '') + '>كل الفروع</option>' +
+          branches.map((b) => '<option value="' + b.id + '"' + (br === b.id ? ' selected' : '') + '>' + esc(b.name) + '</option>').join('') + '</select>' +
+        '<select class="input sm" id="act-kind"><option value="all"' + (kind === 'all' ? ' selected' : '') + '>كل العمليات</option>' +
+          Object.keys(ACT_KINDS).map((k) => '<option value="' + k + '"' + (kind === k ? ' selected' : '') + '>' + ACT_KINDS[k].label + '</option>').join('') + '</select>' +
+        '<input class="input sm" id="act-q" placeholder="دوّر باسم الموظف أو العملية" value="' + esc(UI.actQ || '') + '">' +
+      '</div></div>' +
+      '<div class="tbl-wrap"><table><thead><tr><th>الوقت</th><th>الفرع</th><th>اللي عملها</th><th>العملية</th><th>التفاصيل</th><th>المبلغ</th></tr></thead><tbody>' +
+      (rows.length ? rows.map((a) => {
+        const k = ACT_KINDS[a.kind] || { label: a.kind || 'حركة' };
+        return '<tr><td class="mono" style="white-space:nowrap">' + esc(actTime(a.ts)) + '</td>' +
+          '<td>' + esc(locName(a.branch)) + '</td>' +
+          '<td><b>' + esc(a.by || '—') + '</b>' + (a.role ? ' <span class="dim" style="font-size:11px">' + esc(roleLabel(a.role)) + '</span>' : '') + '</td>' +
+          '<td><span class="tag ' + (a.kind === 'sale' ? 'ok' : a.kind === 'code' ? 'gold' : '') + '">' + esc(k.label) + '</span></td>' +
+          '<td>' + esc(a.title || '') + (a.detail ? ' <span class="dim" style="font-size:11.5px">— ' + esc(a.detail) + '</span>' : '') + '</td>' +
+          '<td class="num">' + (a.amount ? egp(a.amount) : '<span class="dim">—</span>') + '</td></tr>';
+      }).join('') : '<tr><td colspan="6" class="dim">مفيش حركات مطابقة</td></tr>') +
+      '</tbody></table></div>' +
+      (list.length > rows.length ? '<div class="dim" style="font-size:11.5px;margin-top:8px">بيبان آخر ٢٠٠ حركة من ' + list.length + ' — ضيّق الفلتر لو محتاج أقدم</div>' : '') +
+    '</div>';
+}
+
+
+/* ============ المقاسات: حروف وأرقام + ظبط الناقص ============ */
+const SIZE_LADDER = ['S', 'M', 'L', 'XL', 'XXL', '3XL', '36', '38', '40', '42', '44', '46'];
+function sizeChipSync() {
+  const inp = $('#f-sizes'); if (!inp) return;
+  const have = String(inp.value || '').split(',').map((x) => x.trim()).filter(Boolean);
+  document.querySelectorAll('#f-size-chips .size-chip').forEach((b) => {
+    b.classList.toggle('on', have.includes(b.dataset.size));
+  });
+}
+function sizeToggle(sz) {
+  const inp = $('#f-sizes'); if (!inp || !sz) return;
+  let have = String(inp.value || '').split(',').map((x) => x.trim()).filter(Boolean);
+  have = have.includes(sz) ? have.filter((x) => x !== sz) : have.concat([sz]);
+  const order = SIZE_LADDER.filter((x) => have.includes(x)).concat(have.filter((x) => !SIZE_LADDER.includes(x)));
+  inp.value = order.join(', ');
+  sizeChipSync();
+}
+function sizeFix() {
+  const inp = $('#f-sizes'); if (!inp) return;
+  const have = String(inp.value || '').split(',').map((x) => x.trim()).filter(Boolean);
+  const add = SIZE_LADDER.filter((x) => !have.includes(x));
+  inp.value = SIZE_LADDER.concat(have.filter((x) => !SIZE_LADDER.includes(x))).join(', ');
+  sizeChipSync();
+  toast(add.length ? 'اتضاف ' + add.length + ' مقاس ناقص: ' + add.join(' · ') : 'كل المقاسات القياسية موجودة', add.length ? 'ok' : 'warn');
 }

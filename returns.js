@@ -168,6 +168,8 @@ function retDo() {
     if (v) addStock(v, s.branch, l.qty);
   });
   DB().returns.push(ret);
+  actAdd({ kind: 'return', title: 'مرتجع ' + ret.no, ref: ret.id, amount: ret.total,
+    detail: 'مرتجع على ' + (s.no || 'فاتورة') + ' — ' + (ret.lines || []).map((l) => l.name + ' ' + l.size + '×' + l.qty).join(' · ') });
   Store.save();
   closeModal();
   render();

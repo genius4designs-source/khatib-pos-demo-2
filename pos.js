@@ -267,6 +267,8 @@ function checkout() {
   };
   CART.forEach((l) => { const p = prodById(l.pid), v = variantOf(p, l.barcode); if (v) addStock(v, UI.branch, -l.qty); });
   DB().sales.push(sale);
+  actAdd({ kind: 'sale', title: 'فاتورة ' + sale.no, ref: sale.id, amount: sale.total,
+    detail: sale.items.map((i) => i.name + ' ' + i.size + '×' + i.qty).join(' · ') + ' — ' + (pay === 'cash' ? 'كاش' : pay === 'credit' ? 'آجل' : 'فيزا') });
   Store.save();
   CART = []; UI.discount = 0; UI.cash = 0; UI.cartOpen = false; UI.discOk = false; UI.custId = null;
   renderCart();

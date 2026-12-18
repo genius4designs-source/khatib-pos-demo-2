@@ -51,12 +51,13 @@ const NAV = [
   ['reports', 'التقارير', 'chart', 'reports'],
   ['whrep', 'تقارير المخزن', 'box', 'reports'],
   ['staff', 'المستخدمين', 'users', 'staff'],
+  ['activity', 'سجل النشاط', 'clock', 'activity'],
   ['settings', 'الإعدادات', 'gear', 'settings'],
 ];
 const isWarehouse = () => { const b = (DB().branches || []).find((x) => x.id === UI.branch); return !!(b && b.type === 'warehouse'); };
 /* سياق المخزن: تكويد وموردين وطباعة وتوزيع — سياق الفرع: بيع ومرتجعات ومخزون وخزنة */
-const WH_VIEWS = ['code', 'suppliers', 'transfers', 'stock', 'reports', 'whrep', 'alerts', 'settings', 'staff'];
-const SHOP_VIEWS = ['pos', 'sales', 'returns', 'transfers', 'stock', 'customers', 'alerts', 'reports', 'settings', 'staff'];
+const WH_VIEWS = ['code', 'suppliers', 'transfers', 'stock', 'reports', 'whrep', 'alerts', 'settings', 'staff', 'activity'];
+const SHOP_VIEWS = ['pos', 'sales', 'returns', 'transfers', 'stock', 'customers', 'alerts', 'reports', 'settings', 'staff', 'activity'];
 const BUILD = '17';
 const ROLE_VIEWS = {
   owner: null,                                   /* المالك: كل حاجة في أي مكان */
@@ -138,6 +139,7 @@ function renderView() {
   else if (v === 'customers') view.innerHTML = renderCustomers();
   else if (v === 'photoin') view.innerHTML = renderPhotoIn();
   else if (v === 'alerts') view.innerHTML = renderAlerts();
+  else if (v === 'activity') view.innerHTML = renderActivity();
   else if (v === 'receive') view.innerHTML = renderReceive();
   else if (v === 'reports') view.innerHTML = renderReports();
   else if (v === 'whrep') view.innerHTML = renderWhReports();
@@ -146,7 +148,8 @@ function renderView() {
   labelizeTables();
   if (v === 'receive') { const ps = $('#po-scan'); if (ps) ps.focus(); }
   const b = $('#barcode'); if (b) b.focus();
-}
+
+  if (typeof sizeChipSync === 'function' && $('#f-size-chips')) sizeChipSync();}
 
 /* ---------- التنقّل: مسار واحد لكل الشاشات، ومش بيسيب الشاشة فاضية لو حصل خطأ ---------- */
 function goView(v) {
@@ -257,6 +260,7 @@ function branchTheme(id) {
 /* ---------- delegated input / change ---------- */
 document.addEventListener('input', (e) => {
   const t = e.target, id = t.id;
+  if (id === 'act-q') { UI.actQ = t.value; clearTimeout(window.__actT); window.__actT = setTimeout(() => render(), 320); return; }
   if (t.dataset && t.dataset.num === '1') cleanNumField(t);
   if (t.dataset && t.dataset.lookup) { code3Refresh(); }
   if (t.dataset && t.dataset.act === 'lh-set') {
@@ -325,6 +329,8 @@ document.addEventListener('change', (e) => {
     if (t.value === 'custom') { toast('اكتب العرض بالمليمتر في الخانة اللي جنبه'); return; }
     b.paper = Number(t.value); Store.save(); toast('ورق الريسيت لفرع ' + b.name + ' بقى ' + b.paper + ' مم'); return;
   }
+  if (t.id === 'act-branch') { UI.actBranch = t.value; render(); return; }
+  if (t.id === 'act-kind') { UI.actKind = t.value; render(); return; }
   if (t.id === 'old-label-file') { handleOldLabel(t.files); t.value = ''; return; }
   if (t.id === 'pin-files') { const fs = t.files; t.value = ''; if (fs && fs.length && UI.photoIn) pinAddFiles(fs); return; }
   if (t.id === 'pin-sup') { if (UI.photoIn) UI.photoIn.supplierId = t.value; return; }
@@ -881,6 +887,9 @@ document.addEventListener('click', (e) => {
     case 'po-photo-rm': if (UI.po) { UI.po.photos.splice(+t.dataset.i, 1); render(); } break;
     case 'change-branch': UI.session = null; applyBranchAccent(null); try { sessionStorage.removeItem(SKEY); } catch (er) {} renderGate(); break;
     case 'nav': goView(t.dataset.view); break;
+    case 'qe-save': e.preventDefault(); qeSave(); break;
+    case 'size-toggle': e.preventDefault(); sizeToggle(t.dataset.size); break;
+    case 'size-fix': e.preventDefault(); sizeFix(); break;
     case 'more-sheet': moreSheet(); break;
     case 'theme': applyTheme(UI.theme === 'dark' ? 'light' : 'dark');
       try { localStorage.setItem(THEME_KEY, UI.theme); } catch (er) {}

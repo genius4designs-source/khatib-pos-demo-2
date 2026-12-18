@@ -6,7 +6,7 @@ const ROLES = {
   cashier: { label: 'كاشير', rank: 1, desc: 'بيع ومخزون وعملاء — من غير خصم ولا تقارير ولا موردين' },
 };
 const PERMS = {
-  owner: ['pos', 'sales', 'returns', 'transfers', 'stock', 'code', 'suppliers', 'customers', 'alerts', 'reports', 'whrep', 'staff', 'settings', 'discount', 'cost', 'price'],
+  owner: ['pos', 'sales', 'returns', 'transfers', 'stock', 'code', 'suppliers', 'customers', 'alerts', 'reports', 'whrep', 'staff', 'settings', 'activity', 'discount', 'cost', 'price'],
   manager: ['pos', 'sales', 'returns', 'transfers', 'stock', 'code', 'suppliers', 'customers', 'alerts', 'reports', 'staff', 'settings', 'discount', 'cost', 'price'],
   supervisor: ['code', 'suppliers', 'transfers', 'stock', 'reports', 'whrep', 'alerts'],
   cashier: ['pos', 'sales', 'stock', 'customers'],

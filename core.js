@@ -203,6 +203,43 @@ function logAdd(e) {
   if (d.log.length > 4000) d.log = d.log.slice(-4000);
   Store.save();
 }
+/* ---------- سجل النشاط: كل عملية ومين عملها وفي أي فرع ---------- */
+const ACT_KINDS = {
+  sale: { label: 'بيع', ic: 'receipt' },
+  return: { label: 'مرتجع', ic: 'refresh' },
+  supply: { label: 'توريد', ic: 'bag' },
+  code: { label: 'تكويد', ic: 'scan' },
+  transfer: { label: 'تحويل', ic: 'refresh' },
+  stock: { label: 'مخزون', ic: 'box' },
+  user: { label: 'مستخدم', ic: 'users' },
+};
+function actAdd(e) {
+  const d = DB();
+  d.activity = Array.isArray(d.activity) ? d.activity : [];
+  d.activity.push(Object.assign({
+    ts: Date.now(),
+    uid: UI.uid || '',
+    by: (typeof myName === 'function' ? myName() : ''),
+    role: (typeof myRole === 'function' ? myRole() : ''),
+    branch: UI.branch || '',
+  }, e));
+  if (d.activity.length > 5000) d.activity = d.activity.slice(-5000);
+  Store.save();
+}
+function actList() { return (DB().activity || []).slice().sort((a, b) => b.ts - a.ts); }
+function seedActivity(d) {
+  if (Array.isArray(d.activity) && d.activity.length) return d.activity;
+  const out = [];
+  (d.sales || []).forEach((sl) => out.push({ ts: sl.ts, uid: '', by: sl.by || 'منى', role: 'cashier', branch: sl.branch, kind: 'sale',
+    title: 'فاتورة ' + sl.no, detail: (sl.items || []).map((i) => i.name + ' ' + i.size + '×' + i.qty).join(' · '), ref: sl.id, amount: sl.total }));
+  (d.purchases || []).forEach((pu) => out.push({ ts: pu.ts, uid: '', by: 'سارة', role: 'manager', branch: 'wh', kind: 'supply',
+    title: 'توريد ' + (pu.no || ''), detail: (d.suppliers || []).map((x) => x.name)[0] || '', ref: pu.id, amount: pu.total }));
+  (d.transfers || []).forEach((tr) => out.push({ ts: tr.ts, uid: '', by: 'سارة', role: 'manager', branch: tr.from, kind: 'transfer',
+    title: 'تحويل ' + tr.no, detail: 'من ' + tr.from + ' إلى ' + tr.to, ref: tr.id }));
+  out.sort((a, b) => b.ts - a.ts);
+  d.activity = out.slice(0, 500);
+  return d.activity;
+}
 function seedLog(d) {
   if (Array.isArray(d.log) && d.log.length) return d.log;
   const out = [];
@@ -400,6 +437,7 @@ function migrate(d) {
   }
   /* سجل التكويد والطباعة — بيتولّد مرة واحدة ويتراكم بعده */
   d.log = seedLog(d);
+  seedActivity(d);
   return d;
 }
 
