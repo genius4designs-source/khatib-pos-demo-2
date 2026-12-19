@@ -603,7 +603,7 @@ function seed() {
   };
   for (let i = 0; i < 13; i++) {
     const ts = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, 11 + Math.floor(rnd() * 9), Math.floor(rnd() * 59)).getTime();
-    const b = pick(['b1', 'b1', 'b2', 'b3']);
+    const b = pick(['b1', 'b1', 'b2', 'b3', 'b4']);
     const items = []; const n = 1 + Math.floor(rnd() * 3);
     for (let k = 0; k < n; k++) items.push([Math.floor(rnd() * 20), Math.floor(rnd() * 2), 1]);
     mkSale(ts, b, items);
@@ -613,11 +613,21 @@ function seed() {
   for (let i = 0; i < todayCount; i++) {
     const back = Math.round(((todayCount - i) / todayCount) * 330); // up to ~5.5h back
     const ts = Date.now() - back * 60000 - Math.floor(rnd() * 8) * 60000;
-    const b = pick(['b1', 'b1', 'b2', 'b3']);
+    const b = pick(['b1', 'b1', 'b2', 'b3', 'b4']);
     const items = []; const n = 1 + Math.floor(rnd() * 3);
     for (let k = 0; k < n; k++) items.push([Math.floor(rnd() * 20), Math.floor(rnd() * 2), 1]);
     mkSale(ts, b, items);
   }
+  /* كل فرع يبان شغال النهاردة — أي فرع طلع صفر نزرع له ٣ فواتير */
+  const dayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  ['b1', 'b2', 'b3', 'b4'].forEach((bid, bi) => {
+    const cnt = sales.filter((x) => x.branch === bid && x.ts >= dayStart).length;
+    for (let k = cnt; k < 4; k++) {
+      const ts = Date.now() - (55 + k * 75 + bi * 11) * 60000;
+      const items = [[(bi * 5 + k * 3) % 20, k % 2, 1]];
+      mkSale(ts, bid, items);
+    }
+  });
   sales.sort((a, b) => a.ts - b.ts);
 
 
