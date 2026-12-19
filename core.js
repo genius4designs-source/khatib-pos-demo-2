@@ -359,6 +359,34 @@ function migrate(d) {
     if (!b.paper) b.paper = 80;
     if (!b.accent) b.accent = 'gold';
   });
+
+  /* تحويلات تجريبية — عشان شاشة التحويلات تبان فيها حركة في الديمو */
+  if (!d.seedTrn) {
+    d.seedTrn = 1;
+    const shops = (d.branches || []).filter((b) => b.type !== 'warehouse');
+    const pool = [];
+    (d.products || []).forEach((p) => (p.sizes || []).forEach((v) => { if (stockOf(v, 'wh') >= 3) pool.push({ p: p, v: v }); }));
+    const plan = [
+      { to: shops[0], status: 'received', ago: 5, by: 'سارة عبد الله', n: 2 },
+      { to: shops[1] || shops[0], status: 'transit', ago: 1, by: 'سارة عبد الله', n: 2 },
+      { to: shops[2] || shops[0], status: 'cancelled', ago: 3, by: 'منى حسن', n: 1 },
+    ];
+    let k = 0;
+    plan.forEach((pl, i) => {
+      if (!pl.to) return;
+      const lines = [];
+      for (let j = 0; j < pl.n && k < pool.length; j++, k++) {
+        const it = pool[k];
+        if (stockOf(it.v, 'wh') < 2) continue;
+        lines.push({ pid: it.p.id, name: it.p.name, size: it.v.size, qty: 2 });
+        if (pl.status !== 'cancelled') addStock(it.v, 'wh', -2);
+        if (pl.status === 'received') addStock(it.v, pl.to.id, 2);
+      }
+      if (!lines.length) return;
+      d.seq.trn = (d.seq.trn || 1000) + 1;
+      d.transfers.push({ id: 'trn-seed-' + i, no: 'TRN-' + d.seq.trn, ts: Date.now() - pl.ago * 86400000, from: 'wh', to: pl.to.id, status: pl.status, by: pl.by, lines: lines });
+    });
+  }
   /* أي فرع جديد بيتضاف للبيانات المحفوظة عند صاحبه — مش بس لو الجهاز فاضي */
   if (!Array.isArray(d.branches)) d.branches = [];
   REQUIRED_BRANCHES.forEach((rb) => {
