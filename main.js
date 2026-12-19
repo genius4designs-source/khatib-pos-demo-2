@@ -120,16 +120,17 @@ function renderGate() {
       '<div class="logo">' + logoSlot('lg') + '<span class="logo-txt"><b>' + esc(DB().settings.shop) + '</b><span>الخطيب ستور · ديور · بيانكو</span></span></div>' +
       '<div class="gate-hero"><h1>كل بيعة متسجلة.<br>وكل فرع تحت عينك.</h1>' +
         '<p>بيع بالباركود، فاتورة تطبع على ورق ٨٠ مم في ثانية، ومخزون بيقل لوحده — بيشتغل أوفلاين ويزامن أول ما النت يرجع.</p></div>' +
-      '<div class="gate-facts"><div><b>' + DB().branches.length + '</b><span>فروع</span></div><div><b>' + DB().products.length + '</b><span>صنف في الكتالوج</span></div><div><b>100%</b><span>أوفلاين</span></div></div>' +
+      '<div class="gate-facts"><div><b>' + DB().branches.filter((b) => b.type !== 'warehouse').length + '</b><span>فروع</span></div><div><b>' + DB().products.length + '</b><span>صنف في الكتالوج</span></div><div><b>100%</b><span>أوفلاين</span></div></div>' +
     '</div>' +
     '<div class="gate-panel"><div class="gate-card">' +
       '<div style="display:flex;align-items:center;gap:10px;margin-bottom:22px">' +
         '<span class="chip gold">' + icon('spark') + 'ديمو</span><span class="dim" style="font-size:12.5px">اختار الفرع عشان تبدأ</span></div>' +
       '<h2 style="font-size:20px;margin-bottom:4px">أهلاً بيك</h2><p class="muted" style="margin:0 0 4px;font-size:13px">اختار الفرع اللي هتشتغل عليه</p>' +
       '<div class="branch-list">' + DB().branches.map((b) => {
-        const st = stats(salesOn(new Date(), b.id));
+        const isWh = b.type === 'warehouse';
+        const st = isWh ? null : stats(salesOn(new Date(), b.id));
         return '<button class="branch-pick" data-act="pick-branch" data-id="' + b.id + '">' +
-          '<span class="b-ico">' + icon('bag') + '</span><span><b>' + esc(b.name) + '</b><small>' + st.n + ' فاتورة النهاردة · ' + egp(st.total) + '</small></span>' +
+          '<span class="b-ico">' + icon(isWh ? 'box' : 'bag') + '</span><span><b>' + esc(b.name) + '</b><small>' + (isWh ? 'المخزن المركزي — تكويد وتوزيع وطباعة' : st.n + ' فاتورة النهاردة · ' + egp(st.total)) + '</small></span>' +
           '<span class="go">' + icon('arrow') + '</span></button>';
       }).join('') + '</div>' +
       '<div class="dim" style="font-size:11.5px;text-align:center">نسخة الديمو — البيانات محفوظة على الجهاز نفسه</div>' +
