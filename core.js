@@ -273,7 +273,7 @@ const REQUIRED_BRANCHES = [
   { id: 'b2', name: 'ديور', addr: 'جرجا — شارع فاروق', phone: '01016060970', labelHeader: 'ديور', accent: 'red', paper: 80 },
   { id: 'b3', name: 'بيانكو', addr: 'جرجا — شارع فاروق', phone: '01016060970', labelHeader: 'بيانكو', accent: 'pink', paper: 80 },
   { id: 'b4', name: 'الخطيب كلاسيك', addr: 'جرجا — شارع فاروق', phone: '01016060970', labelHeader: 'ديور وبيانكو', accent: 'gold-light', paper: 80 },
-  { id: 'wh', name: 'المخزن', addr: 'المخزن المركزي', phone: '0100 000 0000', labelHeader: 'الخطيب ستور', accent: 'steel', paper: 80, type: 'warehouse' },
+  { id: 'wh', name: 'المخزن', addr: 'المخزن المركزي', phone: '01016060970', labelHeader: 'الخطيب ستور', accent: 'steel', paper: 80, type: 'warehouse' },
 ];
 
 
@@ -416,6 +416,11 @@ function migrate(d) {
     if (!b) return;
     if (/^الفرع (الرئيسي|الأول|الثاني|الثالث|الرابع)$/.test(String(b.addr || '').trim())) b.addr = 'جرجا — شارع فاروق';
     if (/^0100 000 000[0-9]$/.test(String(b.phone || '').trim()) && b.type !== 'warehouse') b.phone = '01016060970';
+
+  /* اسم المورد التجريبي القديم بيتغيّر على الأجهزة اللي عندها بيانات قديمة */
+  (d.suppliers || []).forEach((sp) => {
+    if (/مورد تجريبي/.test(String(sp.name || ''))) { sp.name = 'مؤسسة النور للأقمشة'; sp.phone = '0100 765 4321'; sp.notes = ''; }
+  });
   });
   ensureOldPrices(d);
   d.bcDistributed = 1;
@@ -427,7 +432,7 @@ function migrate(d) {
     (d.suppliers || []).forEach((sp) => {
       if (!sp) return;
       if (String(sp.no) === '107') sp.no = '201';
-      if (String(sp.no) === '107') { sp.no = '201'; sp.name = 'مورد تجريبي للأقمشة'; sp.phone = '0100 000 0000'; sp.notes = 'مورد وهمي — بيانات ديمو'; }
+      if (String(sp.no) === '107') { sp.no = '201'; sp.name = 'مؤسسة النور للأقمشة'; sp.phone = '0100 765 4321'; sp.notes = ''; }
     });
     (d.products || []).forEach((p) => {
       if (!p || !p.bc) return;
@@ -452,7 +457,7 @@ function migrate(d) {
     const P = d.products || [];
     const pick = (i) => (P[i] ? P[i].id : null);
     d.suppliers = [
-      { id: 'sp1', name: 'مورد تجريبي للأقمشة', phone: '0100 000 0000', notes: 'مورد وهمي — بيانات ديمو', items: [pick(0), pick(1), pick(3), pick(4), pick(15)].filter(Boolean) },
+      { id: 'sp1', name: 'مؤسسة النور للأقمشة', phone: '0100 765 4321', notes: '', items: [pick(0), pick(1), pick(3), pick(4), pick(15)].filter(Boolean) },
       { id: 'sp2', name: 'شركة الحرير للأقمشة والطرح', phone: '0111 987 6543', notes: 'طرح وشيل وإيشارب — توريد كل أسبوعين', items: [pick(10), pick(11), pick(12), pick(13), pick(14)].filter(Boolean) },
       { id: 'sp3', name: 'أتيليه ديزاين للسواريه', phone: '0122 456 7890', notes: 'فساتين سواريه وعبايات مطرزة — كميات محدودة', items: [pick(2), pick(5), pick(6)].filter(Boolean) },
       { id: 'sp4', name: 'الشرق للتريكو', phone: '0109 333 2211', notes: 'كارديجان وبلوزات — أسعار جملة من ١٢ قطعة', items: [pick(8), pick(9), pick(16), pick(17)].filter(Boolean) },
@@ -504,13 +509,13 @@ function seed() {
   const pick = (a) => a[Math.floor(rnd() * a.length)];
 
   const branches = [
-    { id: 'b1', name: 'الخطيب ستور', addr: 'الفرع الرئيسي', phone: '0100 000 0001', labelHeader: 'الخطيب ستور', accent: 'gold', paper: 80 },
-    { id: 'b2', name: 'ديور', addr: 'الفرع الثاني', phone: '0100 000 0002', labelHeader: 'ديور', accent: 'red', paper: 80 },
-    { id: 'b3', name: 'بيانكو', addr: 'الفرع الثالث', phone: '0100 000 0003', labelHeader: 'بيانكو', accent: 'pink', paper: 80 },
+    { id: 'b1', name: 'الخطيب ستور', addr: 'الفرع الرئيسي', phone: '01016060970', labelHeader: 'الخطيب ستور', accent: 'gold', paper: 80 },
+    { id: 'b2', name: 'ديور', addr: 'الفرع الثاني', phone: '01016060970', labelHeader: 'ديور', accent: 'red', paper: 80 },
+    { id: 'b3', name: 'بيانكو', addr: 'الفرع الثالث', phone: '01016060970', labelHeader: 'بيانكو', accent: 'pink', paper: 80 },
     /* الفرع الرابع: رأس ليبل مشترك «ديور وبيانكو» — نفس عائلة ألوان الخطيب ستور بدرجة أفتح */
     { id: 'b4', name: 'الخطيب كلاسيك', addr: 'الفرع الرابع', phone: '0100 000 0004', labelHeader: 'ديور وبيانكو', accent: 'gold-light', paper: 80 },
     /* المخزن المركزي: بيتكوّد ويطبع الليبلات ويوزّع على الفروع */
-    { id: 'wh', name: 'المخزن', addr: 'المخزن المركزي', phone: '0100 000 0000', labelHeader: 'الخطيب ستور', accent: 'steel', paper: 80, type: 'warehouse' },
+    { id: 'wh', name: 'المخزن', addr: 'المخزن المركزي', phone: '01016060970', labelHeader: 'الخطيب ستور', accent: 'steel', paper: 80, type: 'warehouse' },
   ];
 
   const defs = [
@@ -619,7 +624,7 @@ function seed() {
   /* ---------------- الموردين ---------------- */
   const day = 86400000;
   const suppliers = [
-    { id: 'sp1', name: 'مورد تجريبي للأقمشة', phone: '0100 000 0000', notes: 'مورد وهمي — بيانات ديمو', items: ['p1', 'p2', 'p4', 'p5', 'p16'] },
+    { id: 'sp1', name: 'مؤسسة النور للأقمشة', phone: '0100 765 4321', notes: '', items: ['p1', 'p2', 'p4', 'p5', 'p16'] },
     { id: 'sp2', name: 'شركة الحرير للأقمشة والطرح', phone: '0111 987 6543', notes: 'طرح وشيل وإيشارب — توريد كل أسبوعين', items: ['p11', 'p12', 'p13', 'p14', 'p15'] },
     { id: 'sp3', name: 'أتيليه ديزاين للسواريه', phone: '0122 456 7890', notes: 'فساتين سواريه وعبايات مطرزة — كميات محدودة', items: ['p3', 'p6', 'p7'] },
     { id: 'sp4', name: 'الشرق للتريكو', phone: '0109 333 2211', notes: 'كارديجان وبلوزات — أسعار جملة من ١٢ قطعة', items: ['p9', 'p10', 'p17', 'p18'] },
