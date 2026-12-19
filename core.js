@@ -368,7 +368,7 @@ function migrate(d) {
     (d.products || []).forEach((p) => (p.sizes || []).forEach((v) => { if (stockOf(v, 'wh') >= 3) pool.push({ p: p, v: v }); }));
     const plan = [
       { to: shops[0], status: 'received', ago: 5, by: 'سارة عبد الله', n: 2 },
-      { to: shops[1] || shops[0], status: 'transit', ago: 1, by: 'سارة عبد الله', n: 2 },
+      { to: shops[1] || shops[0], status: 'transit', ago: 0.18, by: 'سارة عبد الله', n: 2 },
       { to: shops[2] || shops[0], status: 'cancelled', ago: 3, by: 'منى حسن', n: 1 },
     ];
     let k = 0;

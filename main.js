@@ -552,8 +552,8 @@ function scanHintHTML(raw) {
 function p3Field(k, label, ph) {
   return '<div class="code3-f"><span class="code3-lb">' + label + '</span>' +
     '<input class="code3-in" ' + (k === 'type' ? 'id="barcode" ' : 'id="f-p-' + k + '" ') +
-    'data-p3="' + k + '" inputmode="numeric" autocomplete="off" placeholder="">' +
-    '<span class="code3-nm" id="nm-p-' + k + '">لسه</span></div>';
+    'data-p3="' + k + '" inputmode="numeric" autocomplete="off" placeholder="' + (ph || '') + '">' +
+    '<span class="code3-nm" id="nm-p-' + k + '">—</span></div>';
 }
 function p3Els() { return { type: $('#barcode'), sup: $('#f-p-sup'), model: $('#f-p-model') }; }
 function p3Read() { const f = p3Els(); return { type: (f.type || {}).value || '', sup: (f.sup || {}).value || '', model: (f.model || {}).value || '' }; }
